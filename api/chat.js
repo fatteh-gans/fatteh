@@ -455,6 +455,43 @@ async function supportInsertMessage(conversationId, sender, message) {
   });
 }
 
+
+async function notifyTelegramSupport(conversation, message) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const adminChatId = process.env.TELEGRAM_ADMIN_CHAT_ID;
+  if (!token || !adminChatId) return;
+
+  const text = [
+    "📩 PESAN CUSTOMER SERVICE FATTSXION",
+    "Nama: " + String(conversation.visitor_name || "Pengunjung").slice(0, 60),
+    "ID: " + conversation.id,
+    "",
+    message.trim().slice(0, 2000),
+    "",
+    "Balas pesan ini dengan fitur Reply untuk membalas pelanggan."
+  ].join("\n");
+
+  const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id: adminChatId, text })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.ok || !data.result?.message_id) {
+    throw new Error(data.description || "Telegram gagal menerima pesan Customer Service.");
+  }
+
+  await supabaseRequest("support_telegram_messages", {
+    method: "POST",
+    headers: { Prefer: "return=minimal" },
+    body: JSON.stringify({
+      telegram_chat_id: String(adminChatId),
+      telegram_message_id: data.result.message_id,
+      conversation_id: conversation.id
+    })
+  });
+}
+
 async function supportGetMessages(conversationId) {
   const params = new URLSearchParams({
     select: "id,sender,message,created_at",
@@ -555,6 +592,11 @@ module.exports = async (req, res) => {
       }
 
       await supportInsertMessage(conversation.id, "visitor", message);
+      try {
+        await notifyTelegramSupport(conversation, message);
+      } catch (telegramError) {
+        console.error("Telegram CS notification:", telegramError.message);
+      }
       return send(res, 200, { success: true, conversation_id: conversation.id });
     }
 
