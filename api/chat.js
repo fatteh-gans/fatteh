@@ -405,6 +405,64 @@ function isOwner(user) {
   );
 }
 
+
+const crypto = require("crypto");
+
+function hashSupportToken(token) {
+  return crypto.createHash("sha256").update(String(token)).digest("hex");
+}
+
+function validSupportToken(token) {
+  return typeof token === "string" && /^[a-f0-9]{64}$/i.test(token);
+}
+
+function validSupportMessage(message) {
+  return typeof message === "string" && message.trim().length > 0 && message.trim().length <= 2000;
+}
+
+async function supportGetConversation(id) {
+  if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const params = new URLSearchParams({
+    select: "id,visitor_name,visitor_token_hash,status,created_at,updated_at",
+    id: `eq.${id}`,
+    limit: "1"
+  });
+  const rows = await supabaseRequest(`support_conversations?${params}`);
+  return rows?.[0] || null;
+}
+
+async function supportInsertMessage(conversationId, sender, message) {
+  await supabaseRequest("support_messages", {
+    method: "POST",
+    headers: { Prefer: "return=minimal" },
+    body: JSON.stringify({
+      conversation_id: conversationId,
+      sender,
+      message: message.trim(),
+      read_by_owner: sender === "owner",
+      read_by_visitor: sender === "visitor"
+    })
+  });
+  await supabaseRequest(`support_conversations?id=eq.${encodeURIComponent(conversationId)}`, {
+    method: "PATCH",
+    headers: { Prefer: "return=minimal" },
+    body: JSON.stringify({
+      updated_at: new Date().toISOString(),
+      last_sender: sender
+    })
+  });
+}
+
+async function supportGetMessages(conversationId) {
+  const params = new URLSearchParams({
+    select: "id,sender,message,created_at",
+    conversation_id: `eq.${conversationId}`,
+    order: "created_at.asc",
+    limit: "200"
+  });
+  return await supabaseRequest(`support_messages?${params}`);
+}
+
 module.exports = async (req, res) => {
   const origin = req.headers.origin || "";
 
@@ -463,12 +521,111 @@ module.exports = async (req, res) => {
 
     const authUser = await getAuthenticatedUser(req);
     userId = authUser ? authUser.id : body.user_id;
+    const owner = isOwner(authUser);
+
+    if (action === "support_send") {
+      const message = String(body.message || "");
+      const token = body.visitor_token;
+      if (!validSupportToken(token) || !validSupportMessage(message)) {
+        return send(res, 400, { error: "Token atau pesan Customer Service tidak valid." });
+      }
+
+      let conversation = null;
+      if (body.conversation_id) {
+        conversation = await supportGetConversation(String(body.conversation_id));
+        if (!conversation || conversation.visitor_token_hash !== hashSupportToken(token)) {
+          return send(res, 403, { error: "Percakapan tidak ditemukan atau akses tidak valid." });
+        }
+      } else {
+        const visitorName = String(body.visitor_name || "Pengunjung").trim().slice(0, 60) || "Pengunjung";
+        const rows = await supabaseRequest("support_conversations", {
+          method: "POST",
+          headers: { Prefer: "return=representation" },
+          body: JSON.stringify({
+            visitor_name: visitorName,
+            visitor_token_hash: hashSupportToken(token),
+            status: "open",
+            last_sender: "visitor"
+          })
+        });
+        conversation = rows?.[0];
+        if (!conversation?.id) throw new Error("Gagal membuat percakapan Customer Service.");
+      }
+
+      await supportInsertMessage(conversation.id, "visitor", message);
+      return send(res, 200, { success: true, conversation_id: conversation.id });
+    }
+
+    if (action === "support_thread") {
+      const conversation = await supportGetConversation(String(body.conversation_id || ""));
+      if (!conversation) return send(res, 404, { error: "Percakapan tidak ditemukan." });
+
+      if (!owner) {
+        if (!validSupportToken(body.visitor_token) || conversation.visitor_token_hash !== hashSupportToken(body.visitor_token)) {
+          return send(res, 403, { error: "Akses percakapan tidak valid." });
+        }
+      }
+
+      const messages = await supportGetMessages(conversation.id);
+      const readFilter = new URLSearchParams({
+        conversation_id: `eq.${conversation.id}`,
+        sender: owner ? "eq.visitor" : "eq.owner"
+      });
+      const readField = owner ? "read_by_owner" : "read_by_visitor";
+      readFilter.set(readField, "eq.false");
+      await supabaseRequest(`support_messages?${readFilter}`, {
+        method: "PATCH",
+        headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({ [readField]: true })
+      });
+
+      return send(res, 200, { conversation, messages });
+    }
+
+    if (action === "support_owner_list") {
+      if (!owner) return send(res, 403, { error: "Hanya Owner yang dapat membuka inbox Customer Service." });
+      const params = new URLSearchParams({
+        select: "id,visitor_name,status,created_at,updated_at,last_sender",
+        order: "updated_at.desc",
+        limit: "50"
+      });
+      const conversations = await supabaseRequest(`support_conversations?${params}`);
+      const ids = conversations.map(item => item.id);
+      let latestMessages = [];
+      if (ids.length) {
+        const messageParams = new URLSearchParams({
+          select: "conversation_id,sender,message,created_at",
+          conversation_id: `in.(${ids.join(",")})`,
+          order: "created_at.desc",
+          limit: "200"
+        });
+        latestMessages = await supabaseRequest(`support_messages?${messageParams}`);
+      }
+      const latestByConversation = {};
+      for (const item of latestMessages) {
+        if (!latestByConversation[item.conversation_id]) latestByConversation[item.conversation_id] = item;
+      }
+      return send(res, 200, {
+        conversations: conversations.map(item => ({
+          ...item,
+          latest_message: latestByConversation[item.id] || null
+        }))
+      });
+    }
+
+    if (action === "support_reply") {
+      if (!owner) return send(res, 403, { error: "Hanya Owner yang dapat membalas Customer Service." });
+      const message = String(body.message || "");
+      if (!validSupportMessage(message)) return send(res, 400, { error: "Balasan harus berisi 1 sampai 2000 karakter." });
+      const conversation = await supportGetConversation(String(body.conversation_id || ""));
+      if (!conversation) return send(res, 404, { error: "Percakapan tidak ditemukan." });
+      await supportInsertMessage(conversation.id, "owner", message);
+      return send(res, 200, { success: true });
+    }
 
     if (!validUserId(userId)) {
       return send(res, 400, { error: "ID pengguna tidak valid." });
     }
-
-    const owner = isOwner(authUser);
 
     if (action === "status") {
       if (owner) {
