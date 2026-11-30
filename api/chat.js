@@ -376,7 +376,7 @@ module.exports = async (req, res) => {
 
   res.setHeader("Vary", "Origin");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
 
   if (req.method === "OPTIONS") {
     return res.status(204).end();
@@ -534,7 +534,7 @@ module.exports = async (req, res) => {
       await releaseQuota(userId);
     }
 
-    return send(res, 500, {
+    return send(res, error.status || 500, {
       error: error.message || "Terjadi kesalahan pada server."
     });
   }
