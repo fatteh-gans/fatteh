@@ -38,6 +38,10 @@ header p{max-width:90%;line-height:1.5}
   -webkit-background-clip:text;color:transparent;
 }
 header p{color:#c5d5f4;margin:10px 0}
+.clock-display{display:inline-flex;align-items:center;gap:9px;margin-top:9px;padding:9px 15px;border:1px solid rgba(130,180,255,.3);border-radius:14px;background:rgba(7,13,29,.58);box-shadow:0 6px 22px #0004;backdrop-filter:blur(8px)}
+.clock-icon{font-size:17px;color:#7dcfff}
+#liveClock{font-size:clamp(19px,4vw,25px);font-weight:800;letter-spacing:1.5px;font-variant-numeric:tabular-nums;color:#eef7ff}
+#liveClockDate{font-size:11px;color:#a9bddc;letter-spacing:.3px}
 .container{width:min(950px,94%);margin:25px auto}
 .menu-trigger{position:absolute;top:12px;left:14px;z-index:5;width:42px;height:42px;border:1px solid var(--border);border-radius:11px;background:rgba(8,14,29,.58);color:#eef4ff;font-size:23px;line-height:1}
 .chat-drawer-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.58);z-index:20;opacity:0;visibility:hidden;transition:.2s}
@@ -239,6 +243,10 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
   <button class="menu-trigger" id="menuTrigger" type="button" aria-label="Buka menu obrolan" aria-expanded="false">☰</button>
   <div class="logo">FattsXion AI Modern</div>
   <p>Personal AI Assistant · Smart · Creative · Helpful</p>
+  <div class="clock-display" aria-label="Jam realtime WIB">
+    <span class="clock-icon" aria-hidden="true">◷</span>
+    <div><div id="liveClock" role="timer" aria-live="off">--:--:--</div><div id="liveClockDate">Memuat waktu WIB...</div></div>
+  </div>
 </header>
 
 <div class="chat-drawer-backdrop" id="chatDrawerBackdrop"></div>
@@ -410,6 +418,19 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
 
 const API_URL = "https://fatteh.vercel.app/api/chat";
 const STATS_URL = "https://fatteh.vercel.app/api/stats";
+
+function updateLiveClock() {
+  const now = new Date();
+  $("liveClock").textContent = new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+  }).format(now);
+  $("liveClockDate").textContent = new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta", weekday: "long", day: "2-digit", month: "long", year: "numeric"
+  }).format(now) + " · WIB";
+}
+
+updateLiveClock();
+setInterval(updateLiveClock, 1000);
 const USER_KEY = "fattsxion_chat_user_id";
 
 function makeId() {
