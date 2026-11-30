@@ -846,7 +846,7 @@ $("chatForm").addEventListener("submit", async event => {
     const recallRequested = /\b(ingat|inget|mengingat|ingat-ingat|inget-inget|ingatkan|sebelumnya|obrolan lama|chat lama|percakapan lama|riwayat chat|riwayat obrolan|bahas yang kemarin|topik kemarin)\b/i.test(promptText);
     const payload = {
       // Kirim konteks hanya dari obrolan yang sedang dibuka.
-      messages: history.slice(0, -1).map(item => ({
+      messages: history.slice(-20).map(item => ({
         role: item.role,
         text: item.text
       })),
