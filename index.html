@@ -194,6 +194,9 @@ header{position:relative;padding-top:16px}
 }
 .support-widget{position:fixed;right:18px;bottom:18px;z-index:6;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
 .customer-service-button{background:linear-gradient(100deg,#168fe9,#8555ef);color:white;border:0;border-radius:50px;padding:14px 18px;font-weight:bold;box-shadow:0 5px 20px #0008}
+.customer-service-button{position:relative}
+.cs-unread-dot{position:absolute;top:2px;right:3px;width:11px;height:11px;background:#ff304f;border:2px solid #10172b;border-radius:50%;box-shadow:0 0 0 2px #ff304f55}
+.cs-unread-dot[hidden]{display:none}
 .support-popup{width:min(360px,calc(100vw - 28px));padding:13px;background:#10172b;border:1px solid var(--border);border-radius:16px;box-shadow:0 12px 40px #000b}
 .support-popup[hidden]{display:none}
 .support-popup-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
@@ -410,7 +413,7 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
     </form>
     <p class="support-note" id="csVisitorStatus">Percakapan tersimpan di perangkat ini. Jangan kirim password atau informasi rahasia.</p>
   </div>
-  <button class="customer-service-button" id="csOpenVisitor" type="button" aria-expanded="false">💬 Customer Service</button>
+  <button class="customer-service-button" id="csOpenVisitor" type="button" aria-expanded="false">💬 Customer Service<span class="cs-unread-dot" id="csUnreadDot" aria-label="Ada balasan baru" hidden></span></button>
 </section>
 
 <a class="whatsapp" href="https://wa.me/6285773060834"
@@ -789,7 +792,23 @@ async function loadVisitorSupportThread() {
       conversation_id: session.conversationId,
       visitor_token: session.token
     });
-    renderCSMessages($("csVisitorMessages"), data.messages || []);
+    const messages = data.messages || [];
+    renderCSMessages($("csVisitorMessages"), messages);
+    const latestOwnerReply = [...messages].reverse().find(item => item.sender === "owner");
+    const unreadKey = "fattsxion_support_seen_" + session.conversationId;
+    const lastSeen = localStorage.getItem(unreadKey) || "";
+    const popupOpen = !$("csVisitorPopup").hidden;
+    const dot = $("csUnreadDot");
+    if (latestOwnerReply?.created_at) {
+      if (popupOpen) {
+        localStorage.setItem(unreadKey, latestOwnerReply.created_at);
+        dot.hidden = true;
+      } else {
+        dot.hidden = !(latestOwnerReply.created_at > lastSeen);
+      }
+    } else {
+      dot.hidden = true;
+    }
   } catch (error) {
     $("csVisitorStatus").textContent = error.message;
   }
