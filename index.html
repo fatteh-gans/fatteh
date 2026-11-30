@@ -691,6 +691,28 @@ async function loadHistory() {
   saveCurrentConversation();
 }
 
+function lastChatActivityKey() {
+  return "fattsxion_last_chat_activity_" + userId;
+}
+
+function checkReturnPout() {
+  const lastActivity = Number(localStorage.getItem(lastChatActivityKey()) || 0);
+  const hasChatted = history.some(item => item.role === "user");
+  const oneHour = 60 * 60 * 1000;
+
+  if (!hasChatted || !lastActivity || Date.now() - lastActivity < oneHour) return;
+
+  localStorage.setItem(lastChatActivityKey(), String(Date.now()));
+  addMessage(
+    "assistant",
+    "Cieee, akhirnya muncul juga! Aku kira kamu lupa jalan ke sini... hmph! 😤💢 (｡•́︿•̀｡)\n\nUdah ah, sini cerita. Mau bahas apa hari ini? 💗"
+  );
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) checkReturnPout();
+});
+
 async function compressImage(file) {
   const allowed = ["image/jpeg", "image/png", "image/webp"];
 
@@ -810,6 +832,8 @@ $("chatForm").addEventListener("submit", async event => {
   const imageToSend = selectedImage;
 
   if (!promptText && !imageToSend) return;
+
+  localStorage.setItem(lastChatActivityKey(), String(Date.now()));
 
   busy = true;
   $("sendBtn").disabled = true;
@@ -1035,7 +1059,7 @@ if (video) {
    MULAI APLIKASI
 ========================= */
 
-loadHistory();
+loadHistory().then(checkReturnPout).catch(error => console.error("Load chat:", error));
 loadQuota();
 loadStats();
 recordVisit();
