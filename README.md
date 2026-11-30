@@ -1,2 +1,0 @@
-# fatteh
-punya fatteh
