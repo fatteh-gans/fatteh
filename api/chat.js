@@ -405,7 +405,7 @@ module.exports = async (req, res) => {
     if (action === "signup" || action === "login") {
       const email = String(body.email || "").trim().toLowerCase();
       const password = String(body.password || "");
-      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || password.length < 8 || password.length > 128) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 8 || password.length > 128) {
         return send(res, 400, { error: "Email tidak valid atau password harus 8-128 karakter." });
       }
       const authData = action === "signup"
