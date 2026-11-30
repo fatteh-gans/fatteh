@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -32,6 +31,7 @@ header h1 {
   color: #70baff;
   font-size: 30px;
   letter-spacing: 1px;
+  text-shadow: 0 0 18px #287bd5;
 }
 
 header p {
@@ -61,11 +61,38 @@ main {
 }
 
 .panel {
-  margin-top: 22px;
+  position: relative;
+  margin-top: 25px;
   padding: 18px;
   background: #11182a;
   border: 1px solid #26395d;
   border-radius: 16px;
+  isolation: isolate;
+}
+
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 18px;
+  background: linear-gradient(
+    120deg,
+    #287bd5,
+    #9b45ff,
+    #00d9ff,
+    #287bd5
+  );
+  background-size: 300% 300%;
+  animation: neon 5s linear infinite;
+  z-index: -1;
+  filter: blur(7px);
+  opacity: .65;
+}
+
+@keyframes neon {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
 }
 
 .heading {
@@ -78,6 +105,7 @@ main {
 .heading h2 {
   color: #80baff;
   font-size: 21px;
+  text-shadow: 0 0 12px #287bd5;
 }
 
 .status {
@@ -92,6 +120,7 @@ main {
   background: #090f1e;
   border-radius: 12px;
   border: 1px solid #202e49;
+  box-shadow: inset 0 0 18px #142c50;
 }
 
 .msg {
@@ -115,6 +144,7 @@ main {
   background: #252d43;
   margin-right: auto;
   border-bottom-left-radius: 3px;
+  border-left: 3px solid #6c8cff;
 }
 
 form {
@@ -137,6 +167,7 @@ input {
 
 input:focus {
   border-color: #419cff;
+  box-shadow: 0 0 12px #287bd566;
 }
 
 button {
@@ -147,11 +178,18 @@ button {
   color: white;
   font-weight: bold;
   cursor: pointer;
+  transition: .2s;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 15px #287bd588;
 }
 
 button:disabled {
   opacity: .5;
   cursor: not-allowed;
+  transform: none;
 }
 
 .info {
@@ -161,11 +199,125 @@ button:disabled {
   text-align: center;
 }
 
+/* DONASI */
+.section-title {
+  color: #80baff;
+  font-size: 21px;
+  margin-bottom: 12px;
+}
+
+.donate-card {
+  margin-top: 24px;
+  padding: 20px;
+  background: linear-gradient(145deg, #11182a, #17132e);
+  border: 1px solid #443477;
+  border-radius: 16px;
+  box-shadow: 0 0 18px #6745c522;
+}
+
+.donate-card p {
+  color: #b7c2dc;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.dana-number {
+  margin-top: 15px;
+  padding: 14px;
+  background: #090f1e;
+  border: 1px solid #344563;
+  border-radius: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.dana-number strong {
+  color: #70baff;
+  letter-spacing: 1px;
+  overflow-wrap: anywhere;
+}
+
+.dana-number button {
+  padding: 10px 13px;
+  white-space: nowrap;
+}
+
+.qris-box {
+  margin-top: 17px;
+  padding: 25px 15px;
+  min-height: 180px;
+  border: 1px dashed #6745c5;
+  border-radius: 13px;
+  text-align: center;
+  background: #090f1e;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+
+.qris-box .qris-icon {
+  font-size: 38px;
+}
+
+.qris-box strong {
+  color: #b99aff;
+}
+
+.qris-box small {
+  color: #8492ae;
+  line-height: 1.5;
+}
+
+.donate-note {
+  margin-top: 12px;
+  font-size: 11px !important;
+  color: #8492ae !important;
+  text-align: center;
+}
+
+/* KONTAK */
+.contact-card {
+  margin-top: 22px;
+  padding: 20px;
+  background: #11182a;
+  border: 1px solid #26395d;
+  border-radius: 16px;
+}
+
+.contact-card p {
+  color: #b7c2dc;
+  font-size: 14px;
+  margin-bottom: 15px;
+}
+
+.contact-link {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  padding: 13px;
+  margin-top: 10px;
+  color: white;
+  font-weight: bold;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #167b50, #087d91);
+  transition: .2s;
+}
+
+.contact-link:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 15px #00d9a555;
+}
+
 footer {
   text-align: center;
   padding: 25px 10px;
   color: #78849e;
   font-size: 13px;
+  line-height: 1.8;
 }
 
 @media(max-width:500px) {
@@ -184,6 +336,21 @@ footer {
   button {
     padding: 12px;
   }
+
+  .dana-number {
+    flex-wrap: wrap;
+  }
+}
+
+@media(prefers-reduced-motion: reduce) {
+  .panel::before {
+    animation: none;
+  }
+
+  button,
+  .contact-link {
+    transition: none;
+  }
 }
 </style>
 </head>
@@ -192,7 +359,7 @@ footer {
 
 <header>
   <h1>FattsXion AI</h1>
-  <p>Welcom To My AI FattsXion</p>
+  <p>Welcome To My AI FattsXion</p>
 </header>
 
 <main>
@@ -203,6 +370,7 @@ footer {
     </video>
   </div>
 
+  <!-- CHAT AI -->
   <section class="panel">
 
     <div class="heading">
@@ -233,10 +401,64 @@ footer {
 
   </section>
 
+  <!-- DONASI -->
+  <section class="donate-card">
+
+    <h2 class="section-title">💜 Dukung Developer</h2>
+
+    <p>
+      Jika kamu suka dengan FattsXion AI, kamu bisa memberikan
+      dukungan donasi untuk membantu pengembangan website ini.
+      Berapa pun dukungannya sangat berarti!
+    </p>
+
+    <div class="dana-number">
+      <strong id="danaNumber">089502012689</strong>
+      <button type="button" onclick="copyDana()">Salin</button>
+    </div>
+
+    <div class="qris-box">
+      <div class="qris-icon">▦</div>
+      <strong>QRIS DANA Bisnis</strong>
+      <small>
+        QRIS akan ditambahkan oleh developer.<br>
+        Silakan gunakan nomor DANA sementara.
+      </small>
+    </div>
+
+    <p class="donate-note">
+      Terima kasih sudah mendukung pengembangan FattsXion Hub ❤️
+    </p>
+
+  </section>
+
+  <!-- KONTAK -->
+  <section class="contact-card">
+
+    <h2 class="section-title">📞 Hubungi Developer</h2>
+
+    <p>
+      Ada pertanyaan, saran, atau ingin menghubungi developer?
+      Silakan klik tombol WhatsApp berikut.
+    </p>
+
+    <a
+      class="contact-link"
+      href="https://wa.me/6285773060834"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      Chat WhatsApp Developer
+    </a>
+
+  </section>
+
 </main>
 
 <footer>
   © 2026 FattsXion Hub · All Rights Reserved
+  <br>
+  Developed with ❤️ by FattsXion
 </footer>
 
 <script>
@@ -258,6 +480,16 @@ function addMessage(text, type) {
   chat.scrollTop = chat.scrollHeight;
 
   return div;
+}
+
+async function copyDana() {
+  const number = "089502012689";
+  try {
+    await navigator.clipboard.writeText(number);
+    alert("Nomor DANA berhasil disalin!");
+  } catch (error) {
+    alert("Gagal menyalin. Nomor DANA: " + number);
+  }
 }
 
 form.addEventListener("submit", async function(e) {
