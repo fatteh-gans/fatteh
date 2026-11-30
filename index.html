@@ -693,24 +693,20 @@ async function loadHistory() {
   const chats = getSavedChats();
   const activeId = localStorage.getItem("fattsxion_active_chat_" + userId) || activeChatId;
   const savedActive = chats.find(chat => chat.id === activeId);
+
   if (savedActive) {
     renderSavedConversation(savedActive);
     return;
   }
 
-  try {
-    const data = await apiRequest({ action: "history" });
-    activeChatId = makeId();
-    localStorage.setItem("fattsxion_active_chat_" + userId, activeChatId);
-    renderHistory(data.history || []);
-    saveCurrentConversation();
-  } catch (error) {
-    console.error("History:", error);
-    activeChatId = makeId();
-    localStorage.setItem("fattsxion_active_chat_" + userId, activeChatId);
-    renderHistory([]);
-    saveCurrentConversation();
-  }
+  // Jangan tarik riwayat global akun ke obrolan baru.
+  // Setiap obrolan hanya memakai konteks percakapannya sendiri.
+  activeChatId = makeId();
+  localStorage.setItem("fattsxion_active_chat_" + userId, activeChatId);
+  history = [];
+  chatBox.innerHTML = "";
+  addMessage("assistant", "Halo! Gue FattsXion AI. Ada yang bisa gue bantu?", false);
+  saveCurrentConversation();
 }
 
 async function compressImage(file) {
@@ -847,14 +843,30 @@ $("chatForm").addEventListener("submit", async event => {
   input.value = "";
 
   try {
+    const recallRequested = /\b(ingat|inget|mengingat|ingat-ingat|inget-inget|ingatkan|sebelumnya|obrolan lama|chat lama|percakapan lama|riwayat chat|riwayat obrolan|bahas yang kemarin|topik kemarin)\b/i.test(promptText);
     const payload = {
-      messages: [{
-        role: "user",
-        text: promptText || "Tolong analisis gambar yang saya kirim."
-      }],
+      // Kirim konteks hanya dari obrolan yang sedang dibuka.
+      messages: history.slice(0, -1).map(item => ({
+        role: item.role,
+        text: item.text
+      })),
       mode: localStorage.getItem("fattsxion_persona_" + userId) || "santai",
       customPersona: localStorage.getItem("fattsxion_custom_persona_" + userId) || ""
     };
+
+    // Riwayat obrolan lain hanya dikirim jika pengguna meminta AI mengingatnya.
+    if (recallRequested) {
+      payload.previousConversations = getSavedChats()
+        .filter(chat => chat.id !== activeChatId && Array.isArray(chat.messages) && chat.messages.length)
+        .slice(0, 8)
+        .map(chat => ({
+          title: String(chat.title || "Obrolan lama").slice(0, 80),
+          messages: chat.messages.slice(-6).map(item => ({
+            role: item.role === "assistant" ? "assistant" : "user",
+            text: String(item.text || "").slice(0, 600)
+          }))
+        }));
+    }
 
     if (imageToSend) {
       payload.image = imageToSend;
