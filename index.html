@@ -50,10 +50,6 @@ header p{color:#c5d5f4;margin:10px 0}
 .drawer-list{overflow-y:auto;display:flex;flex-direction:column;gap:7px}
 .drawer-chat{width:100%;text-align:left;background:transparent;color:#dce7fb;border:1px solid transparent;border-radius:9px;padding:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .drawer-chat:hover,.drawer-chat.active{background:#192744;border-color:var(--border)}
-.drawer-chat-row{display:flex;align-items:center;gap:5px}
-.drawer-chat-row .drawer-chat{flex:1;min-width:0}
-.drawer-delete-chat{flex:0 0 34px;width:34px;height:34px;border:1px solid rgba(255,110,130,.22);border-radius:8px;background:#351c2b;color:#ff9bad;font-size:14px}
-.drawer-delete-chat:hover{background:#542337}
 .drawer-empty{color:var(--muted);font-size:13px;padding:8px}
 .drawer-persona{padding:12px 0 14px;border-bottom:1px solid var(--border)}
 .persona-label{display:block;color:#cbd8f0;font-size:12px;margin:10px 0 6px}
@@ -281,10 +277,7 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
       <button type="submit">Kirim</button>
     </form>
   </section>
-  <div class="drawer-head">
-    <div class="muted">Obrolan sebelumnya</div>
-    <button class="tool-btn" id="deleteAllChatsBtn" type="button" title="Hapus semua obrolan">🗑️ Semua</button>
-  </div>
+  <div class="muted">Obrolan sebelumnya</div>
   <div class="drawer-list" id="drawerChatList">
     <div class="drawer-empty">Belum ada obrolan tersimpan.</div>
   </div>
@@ -561,9 +554,6 @@ function renderChatList() {
     return;
   }
   chats.forEach(chat => {
-    const row = document.createElement("div");
-    row.className = "drawer-chat-row";
-
     const button = document.createElement("button");
     button.type = "button";
     button.className = "drawer-chat" + (chat.id === activeChatId ? " active" : "");
@@ -573,58 +563,8 @@ function renderChatList() {
       renderSavedConversation(chat);
       closeChatDrawer();
     });
-
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "drawer-delete-chat";
-    remove.textContent = "🗑";
-    remove.title = "Hapus obrolan ini";
-    remove.setAttribute("aria-label", "Hapus obrolan " + (chat.title || "tanpa judul"));
-    remove.addEventListener("click", event => {
-      event.stopPropagation();
-      deleteSavedConversation(chat.id);
-    });
-
-    row.append(button, remove);
-    list.append(row);
+    list.append(button);
   });
-}
-
-function deleteSavedConversation(chatId) {
-  const chats = getSavedChats();
-  const target = chats.find(chat => chat.id === chatId);
-  if (!target) return;
-  if (!confirm('Hapus obrolan "' + (target.title || "Obrolan baru") + '"? Tindakan ini tidak bisa dibatalkan.')) return;
-
-  const remaining = chats.filter(chat => chat.id !== chatId);
-  localStorage.setItem(chatStorageKey(), JSON.stringify(remaining));
-
-  if (activeChatId === chatId) {
-    activeChatId = makeId();
-    localStorage.setItem("fattsxion_active_chat_" + userId, activeChatId);
-    history = [];
-    chatBox.innerHTML = "";
-    addMessage("assistant", "Halo! Gue FattsXion AI. Ada yang bisa gue bantu?", false);
-    saveCurrentConversation();
-  } else {
-    renderChatList();
-  }
-}
-
-$("deleteAllChatsBtn").addEventListener("click", () => {
-  const chats = getSavedChats();
-  if (!chats.length) {
-    alert("Belum ada obrolan yang bisa dihapus.");
-    return;
-  }
-  if (!confirm("Hapus semua obrolan lama? Tindakan ini tidak bisa dibatalkan.")) return;
-  localStorage.setItem(chatStorageKey(), JSON.stringify([]));
-  activeChatId = makeId();
-  localStorage.setItem("fattsxion_active_chat_" + userId, activeChatId);
-  history = [];
-  chatBox.innerHTML = "";
-  addMessage("assistant", "Halo! Gue FattsXion AI. Ada yang bisa gue bantu?", false);
-  saveCurrentConversation();
 }
 
 function openChatDrawer() {
