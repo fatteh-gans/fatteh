@@ -178,10 +178,28 @@ header{position:relative;padding-top:16px}
 .donate{text-align:center}
 .donate img{max-width:230px;width:80%;border-radius:12px}
 .whatsapp{
-  position:fixed;right:18px;bottom:18px;z-index:5;
+  position:fixed;right:18px;bottom:78px;z-index:5;
   background:#18bd68;color:white;text-decoration:none;
   border-radius:50px;padding:14px 18px;font-weight:bold;
   box-shadow:0 5px 20px #0008;
+}
+.support-widget{position:fixed;right:18px;bottom:18px;z-index:6;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.customer-service-button{background:linear-gradient(100deg,#168fe9,#8555ef);color:white;border:0;border-radius:50px;padding:14px 18px;font-weight:bold;box-shadow:0 5px 20px #0008}
+.support-popup{width:min(360px,calc(100vw - 28px));padding:13px;background:#10172b;border:1px solid var(--border);border-radius:16px;box-shadow:0 12px 40px #000b}
+.support-popup[hidden]{display:none}
+.support-popup-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.support-popup-head strong{display:block;font-size:15px}
+.support-popup-head small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.support-name{width:100%;background:#0b1326;color:white;border:1px solid var(--border);border-radius:10px;padding:10px}
+.support-popup .support-chat-box{height:260px;margin:10px 0}
+.support-popup .support-form input{width:0}
+.support-popup .support-form button{padding:0 12px}
+.support-popup .support-note{font-size:11px}
+@media(max-width:550px){
+  .whatsapp{bottom:76px;right:14px;padding:12px 16px}
+  .support-widget{right:14px;bottom:14px}
+  .customer-service-button{padding:12px 16px}
+  .support-popup{width:min(360px,calc(100vw - 28px))}
 }
 footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
 @media(max-width:550px){
@@ -323,20 +341,6 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
     <p class="muted">Jangan masukkan kata sandi, API key, atau data pribadi sensitif.</p>
   </section>
 
-  <section class="card" id="customerService">
-    <h2 class="section-title">💬 Customer Service FattsXion</h2>
-    <p class="support-note">Ada kendala, pertanyaan, atau saran? Kirim pesan langsung ke Owner. Balasan akan muncul di percakapan ini.</p>
-    <input id="csVisitorName" maxlength="60" placeholder="Nama kamu (opsional)" style="width:100%;margin-top:8px;background:#0b1326;color:white;border:1px solid var(--border);border-radius:10px;padding:11px">
-    <div class="support-chat-box" id="csVisitorMessages" aria-live="polite">
-      <div class="support-note">Halo! Tulis pesanmu di bawah. Tim Owner akan membalas secepatnya.</div>
-    </div>
-    <form class="support-form" id="csVisitorForm">
-      <input id="csVisitorInput" maxlength="2000" placeholder="Tulis pesan ke Customer Service..." autocomplete="off" required>
-      <button type="submit">Kirim</button>
-    </form>
-    <p class="support-note" id="csVisitorStatus">Percakapan tersimpan di perangkat ini. Jangan kirim password atau informasi rahasia.</p>
-  </section>
-
   <section class="card">
     <h2 class="section-title">📊 Statistik Website</h2>
     <div class="stats">
@@ -377,6 +381,25 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
   </section>
 
 </main>
+
+<section class="support-widget" id="customerService" aria-label="Customer Service">
+  <div class="support-popup" id="csVisitorPopup" hidden>
+    <div class="support-popup-head">
+      <div><strong>💬 Customer Service</strong><small>Chat langsung dengan Owner</small></div>
+      <button class="tool-btn" id="csCloseVisitor" type="button" aria-label="Tutup Customer Service">✕</button>
+    </div>
+    <input id="csVisitorName" maxlength="60" placeholder="Nama kamu (opsional)" class="support-name">
+    <div class="support-chat-box" id="csVisitorMessages" aria-live="polite">
+      <div class="support-note">Halo! Tulis pesanmu di bawah. Owner akan membalas di sini.</div>
+    </div>
+    <form class="support-form" id="csVisitorForm">
+      <input id="csVisitorInput" maxlength="2000" placeholder="Tulis pesan..." autocomplete="off" required>
+      <button type="submit">Kirim</button>
+    </form>
+    <p class="support-note" id="csVisitorStatus">Percakapan tersimpan di perangkat ini. Jangan kirim password atau informasi rahasia.</p>
+  </div>
+  <button class="customer-service-button" id="csOpenVisitor" type="button" aria-expanded="false">💬 Customer Service</button>
+</section>
 
 <a class="whatsapp" href="https://wa.me/6285773060834"
    target="_blank" rel="noopener">WhatsApp</a>
@@ -852,6 +875,20 @@ $("csOwnerPanelBtn").addEventListener("click", async () => {
   }
 });
 $("csCloseOwnerPanel").addEventListener("click", () => $("csOwnerPanel").classList.remove("open"));
+
+$("csOpenVisitor").addEventListener("click", () => {
+  const popup = $("csVisitorPopup");
+  popup.hidden = !popup.hidden;
+  $("csOpenVisitor").setAttribute("aria-expanded", String(!popup.hidden));
+  if (!popup.hidden) {
+    $("csVisitorInput").focus();
+    loadVisitorSupportThread();
+  }
+});
+$("csCloseVisitor").addEventListener("click", () => {
+  $("csVisitorPopup").hidden = true;
+  $("csOpenVisitor").setAttribute("aria-expanded", "false");
+});
 
 function updateCSOwnerAccess() {
   $("csOwnerPanelBtn").hidden = !authSession?.access_token;
