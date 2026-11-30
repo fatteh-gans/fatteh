@@ -1,18 +1,35 @@
 
 export default async function handler(req, res) {
+  const allowedOrigins = [
+    "https://fattsxion.my.id",
+    "https://www.fattsxion.my.id",
+    "https://fatteh-gans.github.io"
+  ];
+
+  const origin = req.headers.origin || "";
+  if (allowedOrigins.includes(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+  }
+
+  res.setHeader("Vary", "Origin");
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+
+  if (req.method === "OPTIONS") {
+    return res.status(204).end();
+  }
+
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-
-  if (!apiKey) {
-    return res.status(500).json({ error: "API key belum dipasang di Vercel" });
-  }
-
   try {
-    const { messages } = req.body || {};
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return res.status(500).json({ error: "API key belum dipasang" });
+    }
 
+    const messages = req.body?.messages;
     if (!Array.isArray(messages) || !messages.length) {
       return res.status(400).json({ error: "Pesan kosong" });
     }
@@ -23,7 +40,7 @@ export default async function handler(req, res) {
     }));
 
     const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
       {
         method: "POST",
         headers: {
@@ -33,7 +50,7 @@ export default async function handler(req, res) {
         body: JSON.stringify({
           systemInstruction: {
             parts: [{
-              text: "Kamu adalah FattsXion AI. Jawab dengan ramah, jelas, akurat, dan gunakan bahasa pengguna."
+              text: "Kamu adalah FattsXion AI. Jawab ramah, jelas, akurat, dan gunakan bahasa pengguna."
             }]
           },
           contents
