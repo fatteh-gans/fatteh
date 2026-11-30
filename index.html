@@ -118,6 +118,13 @@ select,.tool-btn{
 .auth-row input{flex:1;min-width:100px;background:rgba(8,14,29,.55);color:white;border:1px solid rgba(130,160,220,.25);border-radius:7px;padding:6px;font-size:11px}
 .auth-status{font-size:10px;color:#c0cde4;margin-top:5px;line-height:1.35}
 .auth-panel button{margin-top:5px;padding:6px 8px;font-size:11px}
+.chat-drawer .auth-panel{position:static;top:auto;right:auto;width:100%;max-width:none;margin:0;padding:10px;background:rgba(11,19,38,.72);border:1px solid rgba(130,160,220,.22);box-shadow:none}
+.chat-drawer .auth-row{flex-direction:column}
+.chat-drawer .auth-row input{box-sizing:border-box;width:100%;min-width:0;padding:9px;font-size:12px}
+.chat-drawer .auth-row button{flex:1}
+.chat-drawer .auth-status{font-size:11px}
+.drawer-account{margin:16px 0;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.drawer-section-title{margin:0 0 8px}
 header{position:relative;padding-top:16px}
 @media(max-width:700px){
   header{padding:14px 12px 20px;display:flex;flex-direction:column;align-items:center}
@@ -162,18 +169,6 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
 
 <header>
   <button class="menu-trigger" id="menuTrigger" type="button" aria-label="Buka menu obrolan" aria-expanded="false">☰</button>
-  <div class="auth-panel">
-    <div class="auth-row">
-      <input id="authEmail" type="email" autocomplete="email" placeholder="Email akun Owner">
-      <input id="authPassword" type="password" autocomplete="current-password" placeholder="Password (min. 8 karakter)">
-    </div>
-    <div class="auth-row">
-      <button class="tool-btn" id="loginBtn" type="button">🔐 Login</button>
-      <button class="tool-btn" id="signupBtn" type="button">Daftar akun</button>
-      <button class="tool-btn" id="logoutBtn" type="button" hidden>Logout</button>
-    </div>
-    <div class="auth-status" id="authStatus">Login untuk akses Owner. Pengunjung tetap bisa memakai mode tamu dengan kuota normal.</div>
-  </div>
   <div class="logo">FattsXion AI Modern</div>
   <p>Personal AI Assistant · Smart · Creative · Helpful</p>
 </header>
@@ -185,6 +180,22 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
     <button class="tool-btn" id="closeDrawer" type="button" aria-label="Tutup menu">✕</button>
   </div>
   <button class="drawer-action" id="newChatBtn" type="button">＋ Obrolan baru</button>
+  <section class="drawer-account">
+    <div class="muted drawer-section-title">🔐 Akun</div>
+    <div class="auth-panel">
+      <div class="auth-row">
+        <input id="authEmail" type="email" autocomplete="email" placeholder="Email akun Owner">
+        <input id="authPassword" type="password" autocomplete="current-password" placeholder="Password (min. 8 karakter)">
+      </div>
+      <div class="auth-row">
+        <button class="tool-btn" id="loginBtn" type="button">🔐 Login</button>
+        <button class="tool-btn" id="signupBtn" type="button">Daftar akun</button>
+        <button class="tool-btn" id="logoutBtn" type="button" hidden>Logout</button>
+      </div>
+      <div class="auth-status" id="authStatus">Login untuk akses Owner. Pengunjung tetap bisa memakai mode tamu dengan kuota normal.</div>
+    </div>
+
+  </section>
   <div class="muted">Obrolan sebelumnya</div>
   <div class="drawer-list" id="drawerChatList">
     <div class="drawer-empty">Belum ada obrolan tersimpan.</div>
