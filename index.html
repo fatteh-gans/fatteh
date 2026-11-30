@@ -3,132 +3,149 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#080b16">
-<title>FattsXion AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FattsXion Hub</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#080b16;color:#f4f6ff;font-family:Arial,sans-serif;height:100dvh}
-.app{max-width:850px;height:100dvh;margin:auto;display:flex;flex-direction:column;background:#0c1120;border-inline:1px solid #ffffff12}
-header{padding:17px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff15}
-.logo{font-size:20px;font-weight:900}.logo span{color:#49caff}
-.status{font-size:11px;color:#70e7b0}
-.video{width:100%;aspect-ratio:16/9;background:#111a31;overflow:hidden}
-.video video{width:100%;height:100%;display:block;object-fit:cover}
-.chat{flex:1;overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:16px}
-.welcome{text-align:center;margin:auto 0;color:#9aa9c8}
-.welcome h2{color:white;font-size:26px}
-.welcome p{font-size:13px;line-height:1.7}
-.message{max-width:85%;padding:13px 15px;border-radius:15px;font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
-.bot{align-self:flex-start;background:#18233d;border:1px solid #31466c;border-bottom-left-radius:4px}
-.user{align-self:flex-end;background:linear-gradient(120deg,#176bb0,#6747bd);border-bottom-right-radius:4px}
-.composer{padding:14px;display:flex;gap:10px;border-top:1px solid #ffffff15}
-textarea{flex:1;resize:none;min-height:48px;max-height:110px;padding:14px;background:#151d30;color:white;border:1px solid #ffffff20;border-radius:13px;outline:none;font:14px Arial}
-textarea:focus{border-color:#49caff}
-button{width:52px;border:0;border-radius:13px;background:linear-gradient(135deg,#28a9ed,#8757e8);color:white;font-size:20px;cursor:pointer}
+body{margin:0;background:#080b16;color:#f4f6ff;font-family:Arial,sans-serif}
+header{padding:24px 18px;text-align:center;background:linear-gradient(135deg,#101d40,#251044)}
+header h1{margin:0;color:#70baff}
+header p{color:#c2c9df}
+main{width:min(850px,94%);margin:24px auto}
+.video{width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:14px;background:#111}
+.video video{width:100%;height:100%;object-fit:cover}
+.panel{margin-top:22px;padding:18px;background:#11182a;border:1px solid #26395d;border-radius:16px}
+h2{margin-top:0;color:#80baff}
+#chat{height:340px;overflow-y:auto;padding:10px;background:#090f1e;border-radius:10px}
+.msg{padding:11px 13px;margin:9px 0;border-radius:12px;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere}
+.user{background:#174b83;margin-left:auto}
+.ai{background:#252d43;margin-right:auto}
+form{display:flex;gap:8px;margin-top:12px}
+input{flex:1;min-width:0;padding:13px;border:1px solid #344563;border-radius:10px;background:#080e1c;color:white}
+button{padding:12px 17px;border:0;border-radius:10px;background:#287bd5;color:white;font-weight:bold}
 button:disabled{opacity:.5}
-.note{text-align:center;padding:0 10px 10px;color:#677694;font-size:10px}
+footer{text-align:center;padding:25px;color:#78849e;font-size:13px}
 </style>
 </head>
 <body>
-<div class="app">
+
 <header>
- <div class="logo">FATTS<span>XION</span> AI</div>
- <div class="status">● ONLINE</div>
+<h1>FattsXion Hub</h1>
+<p>Welcome to my personal website</p>
 </header>
 
+<main>
 <div class="video">
- <video autoplay muted loop playsinline preload="auto">
-  <source src="./video.mp4" type="video/mp4">
- </video>
+<video autoplay muted loop playsinline preload="auto">
+<source src="./video.mp4" type="video/mp4">
+</video>
 </div>
 
-<div class="chat" id="chat">
- <div class="welcome" id="welcome">
-  <h2>FattsXion AI</h2>
-  <p>Asisten digital pribadi kamu.<br>Mulai percakapan dengan mengetik pesan.</p>
- </div>
+<section class="panel">
+<h2>FattsXion AI</h2>
+<div id="chat">
+<div class="msg ai">Halo! Saya FattsXion AI. Ada yang bisa saya bantu?</div>
 </div>
 
-<form class="composer" id="form">
- <textarea id="prompt" placeholder="Tanyakan sesuatu kepada AI..." required></textarea>
- <button id="send" type="submit">➤</button>
+<form id="form">
+<input id="message" placeholder="Tulis pesan..." autocomplete="off" required>
+<button id="send">Kirim</button>
 </form>
-<div class="note">FattsXion AI · Powered by Gemini</div>
-</div>
+</section>
+</main>
+
+<footer>© 2026 FattsXion Hub</footer>
 
 <script>
-const API_URL = "https://fattsxion-ai.viruscooroonaa.workers.dev/chat";
+/* MASUKKAN API KEY DI BARIS INI */
+const API_KEY = "AQ.Ab8RN6Lvp578FzDiOOBMx1ESNI3rFzQ4Cd2IKbvuoPaqG6d68A";
 
-const form = document.getElementById("form");
-const promptBox = document.getElementById("prompt");
+const MODEL = "gemini-3.8-flash";
 const chat = document.getElementById("chat");
+const form = document.getElementById("form");
+const input = document.getElementById("message");
 const send = document.getElementById("send");
 
 let history = [];
 
 function addMessage(text, type) {
-  const el = document.createElement("div");
-  el.className = "message " + type;
-  el.textContent = text;
-  chat.appendChild(el);
+  const div = document.createElement("div");
+  div.className = "msg " + type;
+  div.textContent = text;
+  chat.appendChild(div);
   chat.scrollTop = chat.scrollHeight;
-  return el;
+  return div;
 }
 
-form.addEventListener("submit", async e => {
+form.addEventListener("submit", async (e) => {
   e.preventDefault();
 
-  const message = promptBox.value.trim();
-  if (!message || send.disabled) return;
+  const prompt = input.value.trim();
+  if (!prompt || send.disabled) return;
 
-  document.getElementById("welcome")?.remove();
-
-  addMessage(message, "user");
-  history.push({role:"user", text:message});
-
-  promptBox.value = "";
-  send.disabled = true;
-
-  const loading = addMessage("FattsXion AI sedang berpikir...", "bot");
-
-  try {
-    const res = await fetch(API_URL, {
-      method: "POST",
-      headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({
-        messages: history
-      })
-    });
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      throw new Error(data.error || "Server AI mengalami masalah.");
-    }
-
-    if (!data.reply) {
-      throw new Error("AI tidak memberikan jawaban.");
-    }
-
-    loading.textContent = data.reply;
-    history.push({role:"assistant", text:data.reply});
-
-  } catch (error) {
-    loading.textContent = "Gagal menghubungkan AI: " + error.message;
+  if (API_KEY === "MASUKKAN_API_KEY_KAMU") {
+    addMessage("API key belum dimasukkan.", "ai");
+    return;
   }
 
-  send.disabled = false;
-  promptBox.focus();
-  chat.scrollTop = chat.scrollHeight;
-});
+  addMessage(prompt, "user");
+  input.value = "";
+  send.disabled = true;
 
-promptBox.addEventListener("keydown", e => {
-  if (e.key === "Enter" && !e.shiftKey) {
-    e.preventDefault();
-    form.requestSubmit();
+  const loading = addMessage("FattsXion AI sedang berpikir...", "ai");
+
+  history.push({
+    role: "user",
+    parts: [{ text: prompt }]
+  });
+
+  try {
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": API_KEY
+        },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{
+              text: "Kamu adalah FattsXion AI. Jawab dengan ramah, jelas, akurat, dan gunakan bahasa pengguna."
+            }]
+          },
+          contents: history.slice(-12)
+        })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error?.message || "API gagal merespons");
+    }
+
+    const reply =
+      data.candidates?.[0]?.content?.parts
+        ?.map(part => part.text || "")
+        .join("") || "AI tidak memberikan jawaban.";
+
+    loading.textContent = reply;
+
+    history.push({
+      role: "model",
+      parts: [{ text: reply }]
+    });
+
+  } catch (error) {
+    loading.textContent = "Gagal: " + error.message;
+    history.pop();
+  } finally {
+    send.disabled = false;
+    input.focus();
   }
 });
 </script>
+
 </body>
 </html>
