@@ -198,24 +198,6 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
     <button class="tool-btn" id="closeDrawer" type="button" aria-label="Tutup menu">✕</button>
   </div>
   <button class="drawer-action" id="newChatBtn" type="button">＋ Obrolan baru</button>
-  <section class="drawer-persona">
-    <div class="muted drawer-section-title">🎭 Atur karakter AI</div>
-    <label class="persona-label" for="personaPreset">Pilih gaya bicara</label>
-    <select id="personaPreset" class="persona-select">
-      <option value="santai">😎 Santai dan ramah</option>
-      <option value="imut">🥰 Imut dan ceria</option>
-      <option value="marah">😤 Galak dan gampang kesal (bercanda)</option>
-      <option value="cuek">😐 Cuek dan singkat</option>
-      <option value="formal">🎩 Formal dan profesional</option>
-      <option value="guru">📚 Sabar seperti guru</option>
-      <option value="roasting">🔥 Humor dan roasting ringan</option>
-      <option value="custom">✍️ Buat karakter sendiri</option>
-    </select>
-    <label class="persona-label" for="customPersona">Deskripsikan karakter AI</label>
-    <textarea id="customPersona" class="persona-textarea" rows="3" maxlength="500" placeholder="Contoh: bicara imut, ceria, pakai emoji secukupnya..."></textarea>
-    <button class="drawer-action persona-save" id="savePersonaBtn" type="button">Simpan gaya AI</button>
-    <div class="auth-status" id="personaStatus">Gaya AI tersimpan di perangkat ini.</div>
-  </section>
   <section class="drawer-account">
     <div class="muted drawer-section-title">🔐 Akun</div>
     <div class="auth-panel">
@@ -599,7 +581,6 @@ function setAuthSession(session, user) {
     if (user?.id) {
       userId = user.id;
       localStorage.setItem(USER_KEY, userId);
-      if ($("personaPreset")) loadPersonaSettings();
     }
     $("authStatus").textContent = "Login sebagai " + (user?.email || "akun Supabase") + ".";
     $("loginBtn").hidden = true;
@@ -850,8 +831,8 @@ $("chatForm").addEventListener("submit", async event => {
         role: item.role,
         text: item.text
       })),
-      mode: localStorage.getItem("fattsxion_persona_" + userId) || "santai",
-      customPersona: localStorage.getItem("fattsxion_custom_persona_" + userId) || ""
+      mode: "imut",
+      customPersona: ""
     };
 
     // Riwayat obrolan lain hanya dikirim jika pengguna meminta AI mengingatnya.
@@ -905,26 +886,6 @@ $("chatForm").addEventListener("submit", async event => {
     loadQuota();
   }
 });
-
-function loadPersonaSettings() {
-  const preset = localStorage.getItem("fattsxion_persona_" + userId) || "santai";
-  const custom = localStorage.getItem("fattsxion_custom_persona_" + userId) || "";
-  $("personaPreset").value = preset;
-  $("customPersona").value = custom;
-  $("customPersona").disabled = false;
-}
-$("savePersonaBtn").addEventListener("click", () => {
-  const preset = $("personaPreset").value;
-  const custom = $("customPersona").value.trim().slice(0, 500);
-  if (preset === "custom" && !custom) {
-    $("personaStatus").textContent = "Tulis dulu karakter AI yang kamu inginkan.";
-    return;
-  }
-  localStorage.setItem("fattsxion_persona_" + userId, preset);
-  localStorage.setItem("fattsxion_custom_persona_" + userId, custom);
-  $("personaStatus").textContent = "Gaya AI berhasil disimpan. Berlaku untuk chat berikutnya.";
-});
-loadPersonaSettings();
 
 $("copyDana").addEventListener("click", async () => {
   try {
