@@ -64,6 +64,65 @@ main {
   object-fit: cover;
 }
 
+/* STATISTIK */
+.stats-section {
+  margin-top: 25px;
+  padding: 20px;
+  background: linear-gradient(145deg, #11182a, #17132e);
+  border: 1px solid #354b80;
+  border-radius: 16px;
+  box-shadow: 0 0 20px #287bd522;
+}
+
+.section-title {
+  color: #80baff;
+  font-size: 21px;
+  margin-bottom: 16px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.stat-card {
+  min-width: 0;
+  padding: 17px 10px;
+  text-align: center;
+  background: #090f1e;
+  border: 1px solid #344563;
+  border-radius: 13px;
+  box-shadow: inset 0 0 15px #142c5033;
+}
+
+.stat-icon {
+  font-size: 24px;
+  margin-bottom: 9px;
+}
+
+.stat-number {
+  color: #80c5ff;
+  font-size: 25px;
+  font-weight: bold;
+  text-shadow: 0 0 12px #287bd5;
+  overflow-wrap: anywhere;
+}
+
+.stat-label {
+  color: #9eacc8;
+  font-size: 11px;
+  margin-top: 8px;
+  line-height: 1.5;
+}
+
+.stats-note {
+  color: #7889a8;
+  font-size: 11px;
+  text-align: center;
+  margin-top: 14px;
+}
+
 /* CHAT */
 .panel {
   position: relative;
@@ -103,7 +162,7 @@ main {
   margin-bottom: 15px;
 }
 
-.heading h2, .section-title {
+.heading h2 {
   color: #80baff;
   font-size: 21px;
 }
@@ -333,6 +392,12 @@ footer {
   #chat { height: 350px; }
   button { padding: 12px; }
 
+  .stats-section { padding: 13px; }
+  .stats-grid { gap: 7px; }
+  .stat-card { padding: 14px 5px; }
+  .stat-number { font-size: 20px; }
+  .stat-label { font-size: 10px; }
+
   .whatsapp-float {
     right: 15px;
     bottom: 17px;
@@ -363,6 +428,35 @@ footer {
       <source src="./video.mp4" type="video/mp4">
     </video>
   </div>
+
+  <!-- STATISTIK PENGGUNA -->
+  <section class="stats-section">
+    <h2 class="section-title">📊 Statistik FattsXion</h2>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">👥</div>
+        <div class="stat-number" id="uniqueVisitors">-</div>
+        <div class="stat-label">Pengunjung Unik</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon">🌐</div>
+        <div class="stat-number" id="totalVisits">-</div>
+        <div class="stat-label">Total Kunjungan</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon">💬</div>
+        <div class="stat-number" id="totalMessages">-</div>
+        <div class="stat-label">Pesan AI</div>
+      </div>
+    </div>
+
+    <p class="stats-note" id="statsStatus">
+      Memuat statistik...
+    </p>
+  </section>
 
   <!-- CHAT AI -->
   <section class="panel">
@@ -417,12 +511,6 @@ footer {
         Scan QRIS DANA Bisnis berikut untuk memberikan dukungan.
       </p>
 
-      <!--
-        GANTI NAMA FILE qris-dana.png
-        DENGAN FOTO QRIS DANA BISNIS MILIKMU.
-        Upload gambarnya sejajar dengan index.html.
-      -->
-
       <img
         id="qrisImage"
         src="./qris-dana.png"
@@ -461,6 +549,7 @@ footer {
 
 <script>
 const API_URL = "https://fatteh.vercel.app/api/chat";
+const STATS_API_URL = "https://fatteh.vercel.app/api/stats";
 
 const chat = document.getElementById("chat");
 const form = document.getElementById("form");
@@ -468,6 +557,93 @@ const input = document.getElementById("message");
 const send = document.getElementById("send");
 
 let history = [];
+
+const numberFormat = new Intl.NumberFormat("id-ID");
+
+function renderStats(stats) {
+  if (!stats) return;
+
+  document.getElementById("uniqueVisitors").textContent =
+    numberFormat.format(stats.unique_visitors ?? 0);
+
+  document.getElementById("totalVisits").textContent =
+    numberFormat.format(stats.total_visits ?? 0);
+
+  document.getElementById("totalMessages").textContent =
+    numberFormat.format(stats.total_ai_messages ?? 0);
+
+  document.getElementById("statsStatus").textContent =
+    "Statistik berhasil diperbarui";
+}
+
+async function statsRequest(action, extra = {}) {
+  const response = await fetch(STATS_API_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      action,
+      ...extra
+    })
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error || "Gagal mengambil statistik");
+  }
+
+  return data;
+}
+
+function getVisitorId() {
+  const storageKey = "fattsxion_visitor_id";
+
+  try {
+    let visitorId = localStorage.getItem(storageKey);
+
+    if (!visitorId) {
+      visitorId = (
+        window.crypto && crypto.randomUUID
+          ? crypto.randomUUID()
+          : "visitor-" + Date.now() + "-" +
+            Math.random().toString(36).slice(2)
+      );
+
+      localStorage.setItem(storageKey, visitorId);
+    }
+
+    return visitorId;
+  } catch (error) {
+    return "visitor-" + Date.now() + "-" +
+      Math.random().toString(36).slice(2);
+  }
+}
+
+async function initializeStats() {
+  const status = document.getElementById("statsStatus");
+
+  try {
+    const stats = await statsRequest("visit", {
+      visitor_id: getVisitorId()
+    });
+
+    renderStats(stats);
+  } catch (error) {
+    status.textContent = "Statistik belum dapat dimuat";
+    console.error("Stats error:", error);
+  }
+}
+
+async function recordAIMessage() {
+  try {
+    const stats = await statsRequest("message");
+    renderStats(stats);
+  } catch (error) {
+    console.error("Gagal mencatat pesan AI:", error);
+  }
+}
 
 function addMessage(text, type) {
   const div = document.createElement("div");
@@ -503,6 +679,10 @@ qrisImage.onerror = function() {
   qrisPlaceholder.style.display = "flex";
 };
 
+/* CATAT KUNJUNGAN */
+initializeStats();
+
+/* CHAT AI */
 form.addEventListener("submit", async function(e) {
   e.preventDefault();
 
@@ -551,6 +731,9 @@ form.addEventListener("submit", async function(e) {
       text: data.reply
     });
 
+    // Hitung satu pesan setiap AI berhasil menjawab.
+    recordAIMessage();
+
   } catch (error) {
     loading.textContent = "Gagal: " + error.message;
     history.pop();
@@ -564,4 +747,4 @@ form.addEventListener("submit", async function(e) {
 </script>
 
 </body>
-</html>
+  </html>
