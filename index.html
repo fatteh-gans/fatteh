@@ -147,6 +147,7 @@ select,.tool-btn{
 .support-form input,.support-form textarea{min-width:0;flex:1;background:#0b1326;color:white;border:1px solid var(--border);border-radius:10px;padding:11px}
 .support-form textarea{resize:vertical;min-height:64px}
 .support-form button{background:linear-gradient(100deg,#168fe9,#8555ef);color:white;border:0;border-radius:10px;padding:0 14px;font-weight:bold}
+.chat-drawer{overflow-y:auto}
 .support-owner-panel{display:none;border-top:1px solid var(--border);padding-top:12px;margin-top:6px;min-height:180px}
 .support-owner-panel.open{display:block}
 .support-thread-head{font-size:13px;color:#cbd8f0;margin:8px 0}
@@ -856,6 +857,7 @@ function updateCSOwnerAccess() {
   $("csOwnerPanelBtn").hidden = !authSession?.access_token;
 }
 updateCSOwnerAccess();
+if (getCSsession().conversationId) loadVisitorSupportThread();
 
 csPollTimer = setInterval(() => {
   if (document.hidden) return;
