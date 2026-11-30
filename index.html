@@ -20,23 +20,32 @@ body {
   min-height: 100vh;
 }
 
+/* HEADER BACKGROUND */
 header {
-  padding: 30px 15px;
+  min-height: 220px;
+  padding: 65px 15px;
   text-align: center;
-  background: linear-gradient(135deg, #101d40, #251044);
-  border-bottom: 1px solid #25375d;
+  position: relative;
+  overflow: hidden;
+  background:
+    linear-gradient(120deg, rgba(5,10,25,.82), rgba(30,12,65,.78)),
+    url("./header-bg.jpg") center/cover no-repeat,
+    linear-gradient(135deg, #101d40, #251044);
+  border-bottom: 1px solid #354b80;
 }
 
 header h1 {
-  color: #70baff;
-  font-size: 30px;
-  letter-spacing: 1px;
-  text-shadow: 0 0 18px #287bd5;
+  position: relative;
+  color: #80c5ff;
+  font-size: 34px;
+  letter-spacing: 2px;
+  text-shadow: 0 0 15px #287bd5, 0 0 30px #6745c5;
 }
 
 header p {
-  margin-top: 8px;
-  color: #c2c9df;
+  position: relative;
+  margin-top: 10px;
+  color: #d4dcf5;
   font-size: 14px;
 }
 
@@ -60,6 +69,7 @@ main {
   object-fit: cover;
 }
 
+/* CHAT PANEL */
 .panel {
   position: relative;
   margin-top: 25px;
@@ -76,11 +86,7 @@ main {
   inset: -2px;
   border-radius: 18px;
   background: linear-gradient(
-    120deg,
-    #287bd5,
-    #9b45ff,
-    #00d9ff,
-    #287bd5
+    120deg, #287bd5, #9b45ff, #00d9ff, #287bd5
   );
   background-size: 300% 300%;
   animation: neon 5s linear infinite;
@@ -102,10 +108,10 @@ main {
   margin-bottom: 15px;
 }
 
-.heading h2 {
+.heading h2,
+.section-title {
   color: #80baff;
   font-size: 21px;
-  text-shadow: 0 0 12px #287bd5;
 }
 
 .status {
@@ -178,18 +184,11 @@ button {
   color: white;
   font-weight: bold;
   cursor: pointer;
-  transition: .2s;
-}
-
-button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 0 15px #287bd588;
 }
 
 button:disabled {
   opacity: .5;
   cursor: not-allowed;
-  transform: none;
 }
 
 .info {
@@ -200,14 +199,8 @@ button:disabled {
 }
 
 /* DONASI */
-.section-title {
-  color: #80baff;
-  font-size: 21px;
-  margin-bottom: 12px;
-}
-
 .donate-card {
-  margin-top: 24px;
+  margin-top: 25px;
   padding: 20px;
   background: linear-gradient(145deg, #11182a, #17132e);
   border: 1px solid #443477;
@@ -219,6 +212,7 @@ button:disabled {
   color: #b7c2dc;
   font-size: 14px;
   line-height: 1.6;
+  margin-top: 10px;
 }
 
 .dana-number {
@@ -241,7 +235,6 @@ button:disabled {
 
 .dana-number button {
   padding: 10px 13px;
-  white-space: nowrap;
 }
 
 .qris-box {
@@ -259,7 +252,7 @@ button:disabled {
   gap: 10px;
 }
 
-.qris-box .qris-icon {
+.qris-icon {
   font-size: 38px;
 }
 
@@ -272,44 +265,40 @@ button:disabled {
   line-height: 1.5;
 }
 
-.donate-note {
-  margin-top: 12px;
-  font-size: 11px !important;
-  color: #8492ae !important;
-  text-align: center;
-}
-
-/* KONTAK */
-.contact-card {
-  margin-top: 22px;
-  padding: 20px;
-  background: #11182a;
-  border: 1px solid #26395d;
-  border-radius: 16px;
-}
-
-.contact-card p {
-  color: #b7c2dc;
-  font-size: 14px;
-  margin-bottom: 15px;
-}
-
-.contact-link {
-  display: block;
-  text-align: center;
-  text-decoration: none;
-  padding: 13px;
-  margin-top: 10px;
+/* WHATSAPP FLOATING */
+.whatsapp-float {
+  position: fixed;
+  right: 20px;
+  bottom: 22px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #20c875;
   color: white;
-  font-weight: bold;
-  border-radius: 11px;
-  background: linear-gradient(135deg, #167b50, #087d91);
+  text-decoration: none;
+  box-shadow: 0 0 18px #20c87599;
+  z-index: 9999;
+  animation: floatWA 2.5s ease-in-out infinite;
   transition: .2s;
 }
 
-.contact-link:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 0 15px #00d9a555;
+.whatsapp-float svg {
+  width: 29px;
+  height: 29px;
+  fill: currentColor;
+}
+
+.whatsapp-float:hover {
+  box-shadow: 0 0 25px #20c875;
+  scale: 1.08;
+}
+
+@keyframes floatWA {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -7px; }
 }
 
 footer {
@@ -322,7 +311,12 @@ footer {
 
 @media(max-width:500px) {
   header h1 {
-    font-size: 25px;
+    font-size: 27px;
+  }
+
+  header {
+    min-height: 190px;
+    padding: 55px 12px;
   }
 
   .panel {
@@ -340,16 +334,19 @@ footer {
   .dana-number {
     flex-wrap: wrap;
   }
+
+  .whatsapp-float {
+    right: 15px;
+    bottom: 17px;
+    width: 52px;
+    height: 52px;
+  }
 }
 
 @media(prefers-reduced-motion: reduce) {
-  .panel::before {
+  .panel::before,
+  .whatsapp-float {
     animation: none;
-  }
-
-  button,
-  .contact-link {
-    transition: none;
   }
 }
 </style>
@@ -364,6 +361,7 @@ footer {
 
 <main>
 
+  <!-- VIDEO -->
   <div class="video">
     <video autoplay muted loop playsinline preload="auto">
       <source src="./video.mp4" type="video/mp4">
@@ -407,8 +405,8 @@ footer {
     <h2 class="section-title">💜 Dukung Developer</h2>
 
     <p>
-      Jika kamu suka dengan FattsXion AI, kamu bisa memberikan
-      dukungan donasi untuk membantu pengembangan website ini.
+      Suka dengan FattsXion AI? Kamu bisa mendukung
+      pengembangan website ini melalui donasi.
       Berapa pun dukungannya sangat berarti!
     </p>
 
@@ -422,38 +420,27 @@ footer {
       <strong>QRIS DANA Bisnis</strong>
       <small>
         QRIS akan ditambahkan oleh developer.<br>
-        Silakan gunakan nomor DANA sementara.
+        Terima kasih atas dukunganmu!
       </small>
     </div>
-
-    <p class="donate-note">
-      Terima kasih sudah mendukung pengembangan FattsXion Hub ❤️
-    </p>
-
-  </section>
-
-  <!-- KONTAK -->
-  <section class="contact-card">
-
-    <h2 class="section-title">📞 Hubungi Developer</h2>
-
-    <p>
-      Ada pertanyaan, saran, atau ingin menghubungi developer?
-      Silakan klik tombol WhatsApp berikut.
-    </p>
-
-    <a
-      class="contact-link"
-      href="https://wa.me/6285773060834"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      Chat WhatsApp Developer
-    </a>
 
   </section>
 
 </main>
+
+<!-- WHATSAPP FLOATING BUTTON -->
+<a
+  class="whatsapp-float"
+  href="https://wa.me/6285773060834"
+  target="_blank"
+  rel="noopener noreferrer"
+  aria-label="Hubungi developer melalui WhatsApp"
+  title="Hubungi Developer"
+>
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M20.5 3.5A11.8 11.8 0 0 0 12.1 0C5.6 0 .3 5.3.3 11.8c0 2.1.5 4.1 1.6 5.9L0 24l6.5-1.7a11.8 11.8 0 0 0 5.6 1.4h.1c6.5 0 11.8-5.3 11.8-11.8 0-3.2-1.3-6.2-3.5-8.4zM12.1 21.7c-1.7 0-3.4-.5-4.8-1.3l-.4-.2-3.9 1 1-3.8-.3-.4a9.8 9.8 0 1 1 8.4 4.7zm5.4-7.3c-.3-.1-1.6-.8-1.9-.9-.3-.1-.5-.1-.7.2-.2.3-.7.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.4-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5-.1-.1-.7-1.5-.9-2-.2-.5-.5-.4-.7-.4h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.1 3c.1.2 2 3.1 4.8 4.3.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.6-.7 1.9-1.3.2-.6.2-1.1.2-1.3-.1-.2-.3-.3-.6-.4z"/>
+  </svg>
+</a>
 
 <footer>
   © 2026 FattsXion Hub · All Rights Reserved
@@ -475,20 +462,19 @@ function addMessage(text, type) {
   const div = document.createElement("div");
   div.className = "msg " + type;
   div.textContent = text;
-
   chat.appendChild(div);
   chat.scrollTop = chat.scrollHeight;
-
   return div;
 }
 
 async function copyDana() {
   const number = "089502012689";
+
   try {
     await navigator.clipboard.writeText(number);
     alert("Nomor DANA berhasil disalin!");
   } catch (error) {
-    alert("Gagal menyalin. Nomor DANA: " + number);
+    alert("Salin nomor DANA ini: " + number);
   }
 }
 
@@ -496,11 +482,9 @@ form.addEventListener("submit", async function(e) {
   e.preventDefault();
 
   const prompt = input.value.trim();
-
   if (!prompt || send.disabled) return;
 
   addMessage(prompt, "user");
-
   input.value = "";
   send.disabled = true;
 
