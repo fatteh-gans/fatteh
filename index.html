@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#080b18">
 <title>FattsXion Hub | AI Assistant</title>
+
 <style>
 :root {
   --bg:#080b18;
@@ -57,6 +58,7 @@ select,.tool-btn{
   border:1px solid var(--border);border-radius:10px;padding:9px 11px;
 }
 .tool-btn:hover,.send:hover{filter:brightness(1.2)}
+.tool-btn:disabled{opacity:.5;cursor:not-allowed}
 .chat-box{
   height:390px;overflow-y:auto;padding:12px;
   background:#080e1d;border:1px solid var(--border);border-radius:14px;
@@ -126,6 +128,7 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
 }
 </style>
 </head>
+
 <body>
 
 <header>
@@ -138,11 +141,13 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
   <section class="card">
     <video
       class="hero-video"
+      id="heroVideo"
       src="video.mp4"
       autoplay
       muted
       loop
       playsinline
+      webkit-playsinline
       controls
       preload="auto">
     </video>
@@ -191,12 +196,15 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
         maxlength="4000"
         placeholder="Tulis pesan..."
         autocomplete="off">
-      <button class="tool-btn" type="button" id="uploadBtn" aria-label="Upload gambar">📷</button>
+
+      <button class="tool-btn" type="button" id="uploadBtn">📷</button>
+
       <input
         type="file"
         id="imageInput"
         accept="image/png,image/jpeg,image/webp"
         hidden>
+
       <button class="send" id="sendBtn" type="submit">Kirim</button>
     </form>
 
@@ -209,7 +217,7 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
     <div class="stats">
       <div class="stat">
         <strong id="visitors">-</strong>
-        <span>Pengunjung</span>
+        <span>Pengunjung unik</span>
       </div>
       <div class="stat">
         <strong id="visits">-</strong>
@@ -220,6 +228,7 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
         <span>Pesan AI</span>
       </div>
     </div>
+    <p class="muted" id="statsStatus">Memuat statistik...</p>
   </section>
 
   <section class="card donate">
@@ -228,16 +237,15 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
     <p><strong>DANA: 089502012689</strong></p>
     <button class="tool-btn" id="copyDana" type="button">Salin nomor DANA</button>
     <p>
-      <img
-        src="qris-dana.png"
-        alt="QRIS DANA"
-        onerror="this.style.display='none'">
+      <img src="qris-dana.png" alt="QRIS DANA"
+           onerror="this.style.display='none'">
     </p>
   </section>
 
 </main>
 
-<a class="whatsapp" href="https://wa.me/6285773060834" target="_blank" rel="noopener">WhatsApp</a>
+<a class="whatsapp" href="https://wa.me/6285773060834"
+   target="_blank" rel="noopener">WhatsApp</a>
 
 <footer>© 2026 FattsXion Hub · Made with technology</footer>
 
@@ -517,7 +525,7 @@ $("chatForm").addEventListener("submit", async event => {
 
   if (promptText) {
     addMessage("user", promptText);
-  } else if (imageToSend) {
+  } else {
     addMessage("user", "Tolong analisis gambar ini.");
   }
 
@@ -545,6 +553,7 @@ $("chatForm").addEventListener("submit", async event => {
 
     updateQuota(data.quota);
     clearPreview();
+
     recordAIMessage();
 
   } catch (error) {
@@ -625,28 +634,39 @@ $("copyDana").addEventListener("click", async () => {
   }
 });
 
+/* =========================
+   STATISTIK WEBSITE
+========================= */
+
 async function loadStats() {
   try {
-    const response = await fetch(STATS_URL);
+    const response = await fetch(
+      STATS_URL + "?t=" + Date.now(),
+      { cache: "no-store" }
+    );
 
     if (!response.ok) {
       throw new Error("Gagal mengambil statistik.");
     }
 
     const data = await response.json();
-    const stats = data.stats || data;
 
     $("visitors").textContent =
-      stats.visitors ?? stats.total_visitors ?? "-";
+      Number(data.unique_visitors ?? 0).toLocaleString("id-ID");
 
     $("visits").textContent =
-      stats.visits ?? stats.total_visits ?? "-";
+      Number(data.total_visits ?? 0).toLocaleString("id-ID");
 
     $("aiMessages").textContent =
-      stats.ai_messages ?? stats.messages ?? "-";
+      Number(data.total_ai_messages ?? 0).toLocaleString("id-ID");
+
+    $("statsStatus").textContent =
+      "Statistik berhasil diperbarui.";
 
   } catch (error) {
     console.error("Stats:", error);
+    $("statsStatus").textContent =
+      "Statistik gagal dimuat. Coba beberapa saat lagi.";
   }
 }
 
@@ -665,10 +685,13 @@ async function recordVisit() {
       })
     });
 
-    if (response.ok) {
-      sessionStorage.setItem(key, "1");
-      loadStats();
+    if (!response.ok) {
+      throw new Error("Gagal mencatat kunjungan.");
     }
+
+    sessionStorage.setItem(key, "1");
+    await loadStats();
+
   } catch (error) {
     console.error("Visit:", error);
   }
@@ -676,7 +699,7 @@ async function recordVisit() {
 
 async function recordAIMessage() {
   try {
-    await fetch(STATS_URL, {
+    const response = await fetch(STATS_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -685,36 +708,74 @@ async function recordAIMessage() {
       })
     });
 
-    loadStats();
+    if (!response.ok) {
+      throw new Error("Gagal mencatat pesan AI.");
+    }
+
+    await loadStats();
+
   } catch (error) {
     console.error("AI stats:", error);
   }
 }
 
-const video = document.querySelector(".hero-video");
+/* =========================
+   VIDEO AUTOPLAY
+========================= */
+
+const video = $("heroVideo");
+
+async function playHeroVideo() {
+  if (!video) return;
+
+  video.muted = true;
+  video.setAttribute("muted", "");
+  video.setAttribute("playsinline", "");
+  video.setAttribute("autoplay", "");
+
+  try {
+    await video.play();
+  } catch (error) {
+    console.log(
+      "Browser membatasi autoplay. Pengguna dapat menekan tombol play.",
+      error
+    );
+  }
+}
 
 if (video) {
-  video.muted = true;
+  video.addEventListener("loadeddata", playHeroVideo);
+  video.addEventListener("canplay", playHeroVideo);
 
-  const playVideo = () => {
-    video.play().catch(error => {
-      console.log("Autoplay tidak diizinkan browser:", error);
-    });
-  };
+  document.addEventListener("DOMContentLoaded", playHeroVideo);
 
-  playVideo();
+  window.addEventListener("load", playHeroVideo);
 
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && video.paused) {
-      playVideo();
+      playHeroVideo();
     }
   });
+
+  window.addEventListener("pageshow", () => {
+    if (video.paused) playHeroVideo();
+  });
+
+  playHeroVideo();
 }
+
+/* =========================
+   MULAI APLIKASI
+========================= */
 
 loadHistory();
 loadQuota();
 loadStats();
 recordVisit();
+
+/* Perbarui statistik setiap 30 detik */
+setInterval(loadStats, 30000);
 </script>
+
 </body>
 </html>
