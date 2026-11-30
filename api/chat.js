@@ -255,23 +255,25 @@ function makeGeminiContents(history, prompt, image) {
       typeof image.base64 !== "string" ||
       typeof image.mimeType !== "string"
     ) {
-      throw new Error("Format gambar tidak valid.");
+      throw new Error("Format lampiran tidak valid.");
     }
 
     const mime = image.mimeType.toLowerCase();
-    const allowed = ["image/jpeg", "image/png", "image/webp"];
+    const allowed = ["image/jpeg", "image/png", "image/webp", "application/pdf", "text/plain"];
 
     if (!allowed.includes(mime)) {
-      throw new Error("Format gambar harus JPG, PNG, atau WebP.");
+      throw new Error("Format lampiran harus JPG, PNG, WebP, PDF, atau TXT.");
     }
 
-    const base64 = image.base64.replace(/^data:image\/\w+;base64,/, "");
+    const base64 = image.base64.replace(/^data:[^;]+;base64,/, "");
 
+    const maxBase64Length = mime === "application/pdf" ? 3_600_000
+      : mime === "text/plain" ? 140_000 : 5_500_000;
     if (
       !/^[A-Za-z0-9+/]+={0,2}$/.test(base64) ||
-      base64.length > 5_500_000
+      base64.length > maxBase64Length
     ) {
-      throw new Error("Ukuran atau isi gambar tidak valid. Coba gambar yang lebih kecil.");
+      throw new Error("Ukuran atau isi lampiran tidak valid. Periksa batas ukuran file.");
     }
 
     parts.push({
