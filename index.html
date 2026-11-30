@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -61,14 +60,33 @@ footer{text-align:center;padding:25px 10px;color:#78849e;font-size:13px;line-hei
 </style>
 </head>
 <body>
-<header><h1>FattsXion AI</h1><p>Welcome To My AI FattsXion</p></header>
+<header>
+<h1>FattsXion AI</h1>
+<p>Welcome To My AI FattsXion</p>
+</header>
+
 <main>
-<div class="video"><video autoplay muted loop playsinline preload="auto"><source src="./video.mp4" type="video/mp4"></video></div>
+<div class="video">
+<video autoplay muted loop playsinline preload="auto">
+<source src="./video.mp4" type="video/mp4">
+</video>
+</div>
 
 <section class="panel">
-<div class="heading"><h2>FattsXion AI</h2><span class="status">● Online</span></div>
-<div class="quota"><span id="quotaText">Sisa chat: memuat...</span><span id="quotaReset">Reset: --</span></div>
-<div id="chat"><div class="msg ai">Mau Tau Tentang Apa Bro?. Gua Tau Semua!!!</div></div>
+<div class="heading">
+<h2>FattsXion AI</h2>
+<span class="status">● Online</span>
+</div>
+
+<div class="quota">
+<span id="quotaText">Sisa chat: memuat...</span>
+<span id="quotaReset">Reset: --</span>
+</div>
+
+<div id="chat">
+<div class="msg ai">Mau Tau Tentang Apa Bro?. Gua Tau Semua!!!</div>
+</div>
+
 <form id="form">
 <input id="message" type="text" placeholder="Tulis pesan..." autocomplete="off" required>
 <button id="send" type="submit">Kirim</button>
@@ -79,197 +97,363 @@ footer{text-align:center;padding:25px 10px;color:#78849e;font-size:13px;line-hei
 <section class="donate-card">
 <h2 class="section-title">💜 Dukung Developer</h2>
 <p class="donate-description">Bantu FattsXion AI terus berkembang! Donasi kamu akan digunakan untuk mendukung pengembangan dan pemeliharaan website ini. Terima kasih atas dukunganmu!</p>
+
 <div class="dana-box">
 <div class="dana-label">DONASI MELALUI DANA</div>
 <div class="dana-number">089502012689</div>
 <button class="dana-button" type="button" onclick="copyDana()">Salin Nomor DANA</button>
 </div>
+
 <div class="qris-section">
 <h3>▦ DONASI VIA QRIS</h3>
 <p>Scan QRIS DANA Bisnis berikut untuk memberikan dukungan.</p>
 <img id="qrisImage" src="./qris-dana.png" alt="QRIS DANA Bisnis">
-<div class="qris-placeholder" id="qrisPlaceholder"><span>▦</span><strong>QRIS DANA Bisnis</strong><small>QRIS belum ditambahkan developer</small></div>
+<div class="qris-placeholder" id="qrisPlaceholder">
+<span>▦</span>
+<strong>QRIS DANA Bisnis</strong>
+<small>QRIS belum ditambahkan developer</small>
+</div>
 </div>
 </section>
 
 <section class="stats-section">
 <h2 class="section-title">📊 Statistik FattsXion</h2>
 <div class="stats-grid">
-<div class="stat-card"><div class="stat-icon">👥</div><div class="stat-number" id="uniqueVisitors">-</div><div class="stat-label">Pengunjung Unik</div></div>
-<div class="stat-card"><div class="stat-icon">🌐</div><div class="stat-number" id="totalVisits">-</div><div class="stat-label">Total Kunjungan</div></div>
-<div class="stat-card"><div class="stat-icon">💬</div><div class="stat-number" id="totalMessages">-</div><div class="stat-label">Pesan AI</div></div>
+<div class="stat-card">
+<div class="stat-icon">👥</div>
+<div class="stat-number" id="uniqueVisitors">-</div>
+<div class="stat-label">Pengunjung Unik</div>
+</div>
+<div class="stat-card">
+<div class="stat-icon">🌐</div>
+<div class="stat-number" id="totalVisits">-</div>
+<div class="stat-label">Total Kunjungan</div>
+</div>
+<div class="stat-card">
+<div class="stat-icon">💬</div>
+<div class="stat-number" id="totalMessages">-</div>
+<div class="stat-label">Pesan AI</div>
+</div>
 </div>
 <p class="stats-note" id="statsStatus">Memuat statistik...</p>
 </section>
 </main>
 
 <a class="whatsapp-float" href="https://wa.me/6285773060834" target="_blank" rel="noopener noreferrer" aria-label="Hubungi developer" title="Hubungi Developer">
-<svg viewBox="0 0 24 24"><path d="M20.5 3.5A11.8 11.8 0 0 0 12.1 0C5.6 0 .3 5.3.3 11.8c0 2.1.5 4.1 1.6 5.9L0 24l6.5-1.7a11.8 11.8 0 0 0 5.6 1.4h.1c6.5 0 11.8-5.3 11.8-11.8 0-3.2-1.3-6.2-3.5-8.4zM12.1 21.7c-1.7 0-3.4-.5-4.8-1.3l-.4-.2-3.9 1 1-3.8-.3-.4a9.8 9.8 0 1 1 8.4 4.7z"/></svg>
+<svg viewBox="0 0 24 24">
+<path d="M20.5 3.5A11.8 11.8 0 0 0 12.1 0C5.6 0 .3 5.3.3 11.8c0 2.1.5 4.1 1.6 5.9L0 24l6.5-1.7a11.8 11.8 0 0 0 5.6 1.4h.1c6.5 0 11.8-5.3 11.8-11.8 0-3.2-1.3-6.2-3.5-8.4zM12.1 21.7c-1.7 0-3.4-.5-4.8-1.3l-.4-.2-3.9 1 1-3.8-.3-.4a9.8 9.8 0 1 1 8.4 4.7z"/>
+</svg>
 </a>
+
 <footer>© 2026 FattsXion Hub · All Rights Reserved<br>Developed with ❤️ by FattsXion</footer>
 
 <script>
-const API_URL="https://fatteh.vercel.app/api/chat";
-const STATS_API_URL="https://fatteh.vercel.app/api/stats";
-const chat=document.getElementById("chat");
-const form=document.getElementById("form");
-const input=document.getElementById("message");
-const send=document.getElementById("send");
-const HISTORY_KEY="fattsxion_chat_history_v1";
-const USER_KEY="fattsxion_chat_user_id";
-const numberFormat=new Intl.NumberFormat("id-ID");
+"use strict";
 
-function makeId(){
- return window.crypto&&crypto.randomUUID?crypto.randomUUID():
- "user-"+Date.now()+"-"+Math.random().toString(36).slice(2);
-}
-function getUserId(){
- try{
-  let id=localStorage.getItem(USER_KEY);
-  if(!id){id=makeId();localStorage.setItem(USER_KEY,id);}
-  return id;
- }catch(e){return makeId();}
-}
-const userId=getUserId();
+const API_URL = "https://fatteh.vercel.app/api/chat";
+const STATS_API_URL = "https://fatteh.vercel.app/api/stats";
 
-function loadHistory(){
- try{
-  const saved=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");
-  return Array.isArray(saved)?saved.filter(x=>x&&(x.role==="user"||x.role==="assistant")&&typeof x.text==="string").slice(-40):[];
- }catch(e){return [];}
-}
-let history=loadHistory();
-function saveHistory(){
- try{localStorage.setItem(HISTORY_KEY,JSON.stringify(history.slice(-40));}
- catch(e){console.warn("Riwayat tidak bisa disimpan:",e);}
-}
-function addMessage(text,type){
- const div=document.createElement("div");
- div.className="msg "+type;
- div.textContent=text;
- chat.appendChild(div);
- chat.scrollTop=chat.scrollHeight;
- return div;
-}
-function restoreChat(){
- if(!history.length)return;
- chat.innerHTML="";
- history.forEach(item=>addMessage(item.text,item.role==="user"?"user":"ai"));
+const chat = document.getElementById("chat");
+const form = document.getElementById("form");
+const input = document.getElementById("message");
+const send = document.getElementById("send");
+
+const HISTORY_KEY = "fattsxion_chat_history_v1";
+const USER_KEY = "fattsxion_chat_user_id";
+const numberFormat = new Intl.NumberFormat("id-ID");
+
+function makeId() {
+  return window.crypto && crypto.randomUUID
+    ? crypto.randomUUID()
+    : "user-" + Date.now() + "-" + Math.random().toString(36).slice(2);
 }
 
-function renderStats(stats){
- if(!stats)return;
- document.getElementById("uniqueVisitors").textContent=numberFormat.format(stats.unique_visitors??0);
- document.getElementById("totalVisits").textContent=numberFormat.format(stats.total_visits??0);
- document.getElementById("totalMessages").textContent=numberFormat.format(stats.total_ai_messages??0);
- document.getElementById("statsStatus").textContent="Statistik berhasil diperbarui";
-}
-async function statsRequest(action,extra={}){
- const response=await fetch(STATS_API_URL,{
-  method:"POST",headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({action,...extra})
- });
- const data=await response.json();
- if(!response.ok)throw new Error(data.error||"Gagal mengambil statistik");
- return data;
-}
-function getVisitorId(){
- const key="fattsxion_visitor_id";
- try{
-  let id=localStorage.getItem(key);
-  if(!id){id=makeId();localStorage.setItem(key,id);}
-  return id;
- }catch(e){return makeId();}
-}
-async function initializeStats(){
- try{renderStats(await statsRequest("visit",{visitor_id:getVisitorId()}));}
- catch(e){document.getElementById("statsStatus").textContent="Statistik belum dapat dimuat";console.error(e);}
-}
-async function recordAIMessage(){
- try{renderStats(await statsRequest("message"));}
- catch(e){console.error("Gagal mencatat pesan AI:",e);}
-}
-async function copyDana(){
- const number="089502012689";
- try{await navigator.clipboard.writeText(number);alert("Nomor DANA berhasil disalin!");}
- catch(e){alert("Silakan salin nomor DANA: "+number);}
+function getStoredId(key) {
+  try {
+    let id = localStorage.getItem(key);
+    if (!id) {
+      id = makeId();
+      localStorage.setItem(key, id);
+    }
+    return id;
+  } catch (error) {
+    return makeId();
+  }
 }
 
-const qrisImage=document.getElementById("qrisImage");
-const qrisPlaceholder=document.getElementById("qrisPlaceholder");
-qrisImage.onload=()=>{qrisImage.style.display="block";qrisPlaceholder.style.display="none";};
-qrisImage.onerror=()=>{qrisImage.style.display="none";qrisPlaceholder.style.display="flex";};
+const userId = getStoredId(USER_KEY);
+const visitorId = getStoredId("fattsxion_visitor_id");
 
-function updateQuota(data){
- const q=data?.quota||data?.data?.quota||data;
- if(!q||typeof q.remaining!=="number")return;
- document.getElementById("quotaText").innerHTML="Sisa chat: <strong>"+q.remaining+"/10</strong>";
- const reset=document.getElementById("quotaReset");
- if(q.reset_at){
-  const date=new Date(q.reset_at);
-  reset.textContent="Reset: "+(Number.isNaN(date.getTime())?"--":date.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}));
- }else reset.textContent="Reset setiap 3 jam";
+function loadHistory() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+
+    if (!Array.isArray(saved)) return [];
+
+    return saved
+      .filter(item =>
+        item &&
+        (item.role === "user" || item.role === "assistant") &&
+        typeof item.text === "string"
+      )
+      .slice(-40);
+  } catch (error) {
+    console.warn("Riwayat gagal dibaca:", error);
+    return [];
+  }
 }
-async function refreshQuota(){
- try{
-  const response=await fetch(API_URL,{
-   method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({action:"status",user_id:userId})
+
+let history = loadHistory();
+
+function saveHistory() {
+  try {
+    localStorage.setItem(
+      HISTORY_KEY,
+      JSON.stringify(history.slice(-40))
+    );
+  } catch (error) {
+    console.warn("Riwayat tidak bisa disimpan:", error);
+  }
+}
+
+function addMessage(text, type) {
+  const div = document.createElement("div");
+  div.className = "msg " + type;
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div;
+}
+
+function restoreChat() {
+  if (!history.length) return;
+
+  chat.innerHTML = "";
+
+  history.forEach(item => {
+    addMessage(
+      item.text,
+      item.role === "user" ? "user" : "ai"
+    );
   });
-  const data=await response.json();
-  if(response.ok)updateQuota(data);
-  else document.getElementById("quotaText").textContent="Kuota belum dapat dimuat";
- }catch(e){
-  document.getElementById("quotaText").textContent="Kuota belum dapat dimuat";
-  console.error("Quota status:",e);
- }
+}
+
+function renderStats(stats) {
+  if (!stats) throw new Error("Data statistik kosong");
+
+  document.getElementById("uniqueVisitors").textContent =
+    numberFormat.format(stats.unique_visitors ?? 0);
+
+  document.getElementById("totalVisits").textContent =
+    numberFormat.format(stats.total_visits ?? 0);
+
+  document.getElementById("totalMessages").textContent =
+    numberFormat.format(stats.total_ai_messages ?? 0);
+
+  document.getElementById("statsStatus").textContent =
+    "Statistik berhasil diperbarui";
+}
+
+async function statsRequest(action, extra = {}) {
+  const response = await fetch(STATS_API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action, ...extra })
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error || "Gagal mengambil statistik");
+  }
+
+  return data;
+}
+
+async function initializeStats() {
+  const status = document.getElementById("statsStatus");
+
+  try {
+    status.textContent = "Memuat statistik...";
+
+    const data = await statsRequest("visit", {
+      visitor_id: visitorId
+    });
+
+    renderStats(data);
+  } catch (error) {
+    status.textContent = "Statistik gagal dimuat";
+    console.error("Statistik:", error);
+  }
+}
+
+async function recordAIMessage() {
+  try {
+    const data = await statsRequest("message");
+    renderStats(data);
+  } catch (error) {
+    console.error("Gagal mencatat pesan AI:", error);
+  }
+}
+
+async function copyDana() {
+  const number = "089502012689";
+
+  try {
+    await navigator.clipboard.writeText(number);
+    alert("Nomor DANA berhasil disalin!");
+  } catch (error) {
+    alert("Silakan salin nomor DANA: " + number);
+  }
+}
+
+const qrisImage = document.getElementById("qrisImage");
+const qrisPlaceholder = document.getElementById("qrisPlaceholder");
+
+qrisImage.onload = () => {
+  qrisImage.style.display = "block";
+  qrisPlaceholder.style.display = "none";
+};
+
+qrisImage.onerror = () => {
+  qrisImage.style.display = "none";
+  qrisPlaceholder.style.display = "flex";
+};
+
+function updateQuota(data) {
+  const quota = data?.quota || data?.data?.quota || data;
+
+  if (!quota || typeof quota.remaining !== "number") {
+    throw new Error("Format data kuota tidak sesuai");
+  }
+
+  document.getElementById("quotaText").innerHTML =
+    "Sisa chat: <strong>" + quota.remaining + "/10</strong>";
+
+  const reset = document.getElementById("quotaReset");
+
+  if (quota.reset_at) {
+    const date = new Date(quota.reset_at);
+
+    reset.textContent = Number.isNaN(date.getTime())
+      ? "Reset: --"
+      : "Reset: " + date.toLocaleTimeString("id-ID", {
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+  } else {
+    reset.textContent = "Reset setiap 3 jam";
+  }
+}
+
+async function refreshQuota() {
+  const quotaText = document.getElementById("quotaText");
+
+  try {
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "status",
+        user_id: userId
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Kuota gagal dimuat");
+    }
+
+    updateQuota(data);
+  } catch (error) {
+    quotaText.textContent = "Kuota gagal dimuat";
+    console.error("Quota status:", error);
+  }
 }
 
 restoreChat();
 initializeStats();
 refreshQuota();
 
-form.addEventListener("submit",async function(e){
- e.preventDefault();
- const prompt=input.value.trim();
- if(!prompt||send.disabled)return;
+form.addEventListener("submit", async function(event) {
+  event.preventDefault();
 
- addMessage(prompt,"user");
- input.value="";
- send.disabled=true;
- const loading=addMessage("FattsXion AI sedang berpikir...","ai");
- history.push({role:"user",text:prompt});
- saveHistory();
+  const prompt = input.value.trim();
 
- try{
-  const response=await fetch(API_URL,{
-   method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({user_id:userId,messages:history.slice(-12)})
+  if (!prompt || send.disabled) return;
+
+  addMessage(prompt, "user");
+  input.value = "";
+  send.disabled = true;
+
+  const loading = addMessage(
+    "FattsXion AI sedang berpikir...",
+    "ai"
+  );
+
+  history.push({
+    role: "user",
+    text: prompt
   });
-  const data=await response.json();
-  if(data.quota)updateQuota(data.quota);
-  else if(typeof data.remaining==="number")updateQuota(data);
 
-  if(!response.ok)throw new Error(data.error||"Backend gagal merespons.");
-  if(!data.reply)throw new Error("Jawaban AI kosong.");
+  saveHistory();
 
-  loading.textContent=data.reply;
-  history.push({role:"assistant",text:data.reply});
-  saveHistory();
-  recordAIMessage();
-  if(data.quota)updateQuota(data.quota);
-  else if(typeof data.remaining==="number")updateQuota(data);
-  else refreshQuota();
- }catch(error){
-  loading.textContent="Gagal: "+error.message;
-  history.pop();
-  saveHistory();
-  refreshQuota();
- }finally{
-  send.disabled=false;
-  input.focus();
-  chat.scrollTop=chat.scrollHeight;
- }
+  try {
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        user_id: userId,
+        messages: history.slice(-12)
+      })
+    });
+
+    const data = await response.json();
+
+    if (data.quota || typeof data.remaining === "number") {
+      updateQuota(data);
+    }
+
+    if (!response.ok) {
+      throw new Error(data.error || "Backend gagal merespons.");
+    }
+
+    if (!data.reply) {
+      throw new Error("Jawaban AI kosong.");
+    }
+
+    loading.textContent = data.reply;
+
+    history.push({
+      role: "assistant",
+      text: data.reply
+    });
+
+    saveHistory();
+
+    await recordAIMessage();
+
+    if (data.quota || typeof data.remaining === "number") {
+      updateQuota(data);
+    } else {
+      refreshQuota();
+    }
+
+  } catch (error) {
+    loading.textContent = "Gagal: " + error.message;
+
+    history.pop();
+    saveHistory();
+
+    refreshQuota();
+    console.error("Chat error:", error);
+
+  } finally {
+    send.disabled = false;
+    input.focus();
+    chat.scrollTop = chat.scrollHeight;
+  }
 });
 </script>
 </body>
