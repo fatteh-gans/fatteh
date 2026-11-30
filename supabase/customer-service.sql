@@ -36,3 +36,17 @@ revoke all on public.support_conversations from anon, authenticated;
 revoke all on public.support_messages from anon, authenticated;
 grant all on public.support_conversations to service_role;
 grant all on public.support_messages to service_role;
+
+
+-- Pemetaan pesan Telegram agar Owner cukup membalas dengan fitur Reply.
+create table if not exists public.support_telegram_messages (
+  telegram_chat_id text not null,
+  telegram_message_id bigint not null,
+  conversation_id uuid not null references public.support_conversations(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (telegram_chat_id, telegram_message_id)
+);
+
+alter table public.support_telegram_messages enable row level security;
+revoke all on public.support_telegram_messages from anon, authenticated;
+grant all on public.support_telegram_messages to service_role;
