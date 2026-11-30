@@ -35,6 +35,18 @@ header{
 }
 header p{color:#c5d5f4;margin:10px 0}
 .container{width:min(950px,94%);margin:25px auto}
+.menu-trigger{position:absolute;top:12px;left:14px;z-index:5;width:42px;height:42px;border:1px solid var(--border);border-radius:11px;background:rgba(8,14,29,.58);color:#eef4ff;font-size:23px;line-height:1}
+.chat-drawer-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.58);z-index:20;opacity:0;visibility:hidden;transition:.2s}
+.chat-drawer-backdrop.open{opacity:1;visibility:visible}
+.chat-drawer{position:fixed;top:0;left:0;bottom:0;width:min(320px,86vw);padding:20px 14px;background:#0d1529;border-right:1px solid var(--border);z-index:21;transform:translateX(-105%);transition:transform .22s ease;display:flex;flex-direction:column;gap:12px;box-shadow:12px 0 35px #0006}
+.chat-drawer.open{transform:translateX(0)}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.drawer-head h3{margin:0;font-size:19px}
+.drawer-action{width:100%;text-align:left;background:#172541;color:#eef4ff;border:1px solid var(--border);border-radius:10px;padding:11px 12px}
+.drawer-list{overflow-y:auto;display:flex;flex-direction:column;gap:7px}
+.drawer-chat{width:100%;text-align:left;background:transparent;color:#dce7fb;border:1px solid transparent;border-radius:9px;padding:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drawer-chat:hover,.drawer-chat.active{background:#192744;border-color:var(--border)}
+.drawer-empty{color:var(--muted);font-size:13px;padding:8px}
 .card{
   background:linear-gradient(145deg,var(--panel),#0c1224);
   border:1px solid var(--border);border-radius:18px;
@@ -149,6 +161,7 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
 <body>
 
 <header>
+  <button class="menu-trigger" id="menuTrigger" type="button" aria-label="Buka menu obrolan" aria-expanded="false">☰</button>
   <div class="auth-panel">
     <div class="auth-row">
       <input id="authEmail" type="email" autocomplete="email" placeholder="Email akun Owner">
@@ -164,6 +177,19 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
   <div class="logo">FattsXion AI Modern</div>
   <p>Personal AI Assistant · Smart · Creative · Helpful</p>
 </header>
+
+<div class="chat-drawer-backdrop" id="chatDrawerBackdrop"></div>
+<aside class="chat-drawer" id="chatDrawer" aria-label="Menu obrolan" aria-hidden="true">
+  <div class="drawer-head">
+    <h3>💬 Obrolan</h3>
+    <button class="tool-btn" id="closeDrawer" type="button" aria-label="Tutup menu">✕</button>
+  </div>
+  <button class="drawer-action" id="newChatBtn" type="button">＋ Obrolan baru</button>
+  <div class="muted">Obrolan sebelumnya</div>
+  <div class="drawer-list" id="drawerChatList">
+    <div class="drawer-empty">Belum ada obrolan tersimpan.</div>
+  </div>
+</aside>
 
 <main class="container">
 
@@ -309,6 +335,7 @@ if (!userId) {
 }
 
 let history = [];
+let activeChatId = localStorage.getItem("fattsxion_active_chat_" + userId) || "";
 let selectedImage = null;
 let previewUrl = null;
 let busy = false;
@@ -326,7 +353,10 @@ function addMessage(role, text, save = true) {
     text: String(text || "")
   };
 
-  if (save) history.push(item);
+  if (save) {
+    history.push(item);
+    saveCurrentConversation();
+  }
 
   const bubble = document.createElement("div");
   bubble.className = "msg " + (item.role === "user" ? "user" : "ai");
@@ -364,6 +394,112 @@ function addMessage(role, text, save = true) {
   chatBox.append(bubble);
   scrollChat();
 }
+
+function chatStorageKey() {
+  return "fattsxion_chats_" + userId;
+}
+
+function getSavedChats() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(chatStorageKey()) || "[]");
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCurrentConversation() {
+  if (!activeChatId) activeChatId = makeId();
+  localStorage.setItem("fattsxion_active_chat_" + userId, activeChatId);
+  const chats = getSavedChats();
+  const firstUserMessage = history.find(item => item.role === "user")?.text || "";
+  const title = firstUserMessage ? firstUserMessage.slice(0, 42) : "Obrolan baru";
+  const existingIndex = chats.findIndex(chat => chat.id === activeChatId);
+  const record = { id: activeChatId, title, updatedAt: Date.now(), messages: history };
+  if (existingIndex >= 0) chats[existingIndex] = record;
+  else chats.unshift(record);
+  chats.sort((a, b) => b.updatedAt - a.updatedAt);
+  localStorage.setItem(chatStorageKey(), JSON.stringify(chats.slice(0, 40)));
+  renderChatList();
+}
+
+function renderSavedConversation(chat) {
+  if (!chat) return;
+  activeChatId = chat.id;
+  localStorage.setItem("fattsxion_active_chat_" + userId, activeChatId);
+  history = Array.isArray(chat.messages) ? chat.messages.slice() : [];
+  chatBox.innerHTML = "";
+  if (!history.length) {
+    addMessage("assistant", "Halo! Gue FattsXion AI. Ada yang bisa gue bantu?", false);
+  } else {
+    history.forEach(item => addMessage(item.role, item.text, false));
+  }
+  renderChatList();
+}
+
+function renderChatList() {
+  const list = $("drawerChatList");
+  if (!list) return;
+  const chats = getSavedChats();
+  list.innerHTML = "";
+  if (!chats.length) {
+    const empty = document.createElement("div");
+    empty.className = "drawer-empty";
+    empty.textContent = "Belum ada obrolan tersimpan.";
+    list.append(empty);
+    return;
+  }
+  chats.forEach(chat => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "drawer-chat" + (chat.id === activeChatId ? " active" : "");
+    button.textContent = chat.title || "Obrolan baru";
+    button.title = button.textContent;
+    button.addEventListener("click", () => {
+      renderSavedConversation(chat);
+      closeChatDrawer();
+    });
+    list.append(button);
+  });
+}
+
+function openChatDrawer() {
+  $("chatDrawer").classList.add("open");
+  $("chatDrawerBackdrop").classList.add("open");
+  $("chatDrawer").setAttribute("aria-hidden", "false");
+  $("menuTrigger").setAttribute("aria-expanded", "true");
+  renderChatList();
+}
+
+function closeChatDrawer() {
+  $("chatDrawer").classList.remove("open");
+  $("chatDrawerBackdrop").classList.remove("open");
+  $("chatDrawer").setAttribute("aria-hidden", "true");
+  $("menuTrigger").setAttribute("aria-expanded", "false");
+}
+
+$("menuTrigger").addEventListener("click", openChatDrawer);
+$("closeDrawer").addEventListener("click", closeChatDrawer);
+$("chatDrawerBackdrop").addEventListener("click", closeChatDrawer);
+$("newChatBtn").addEventListener("click", () => {
+  if (busy) {
+    alert("Tunggu balasan AI selesai sebelum membuat obrolan baru.");
+    return;
+  }
+  if (history.length) saveCurrentConversation();
+  activeChatId = makeId();
+  localStorage.setItem("fattsxion_active_chat_" + userId, activeChatId);
+  history = [];
+  chatBox.innerHTML = "";
+  addMessage("assistant", "Obrolan baru dimulai. Ada yang ingin kamu bahas?", false);
+  saveCurrentConversation();
+  closeChatDrawer();
+  $("messageInput").focus();
+});
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") closeChatDrawer();
+});
 
 function renderHistory(rows) {
   history = [];
@@ -516,12 +652,26 @@ async function loadQuota() {
 }
 
 async function loadHistory() {
+  const chats = getSavedChats();
+  const activeId = localStorage.getItem("fattsxion_active_chat_" + userId) || activeChatId;
+  const savedActive = chats.find(chat => chat.id === activeId);
+  if (savedActive) {
+    renderSavedConversation(savedActive);
+    return;
+  }
+
   try {
     const data = await apiRequest({ action: "history" });
+    activeChatId = makeId();
+    localStorage.setItem("fattsxion_active_chat_" + userId, activeChatId);
     renderHistory(data.history || []);
+    saveCurrentConversation();
   } catch (error) {
     console.error("History:", error);
+    activeChatId = makeId();
+    localStorage.setItem("fattsxion_active_chat_" + userId, activeChatId);
     renderHistory([]);
+    saveCurrentConversation();
   }
 }
 
@@ -719,10 +869,12 @@ $("clearBtn").addEventListener("click", async () => {
     await apiRequest({ action: "clear_history" });
 
     history = [];
+    localStorage.removeItem(chatStorageKey());
+    activeChatId = makeId();
+    localStorage.setItem("fattsxion_active_chat_" + userId, activeChatId);
     chatBox.innerHTML = "";
-
-    addMessage("assistant", "Riwayat chat sudah dibersihkan.");
-    history = [];
+    addMessage("assistant", "Riwayat chat sudah dibersihkan.", false);
+    saveCurrentConversation();
   } catch (error) {
     alert("Gagal menghapus riwayat: " + error.message);
   }
