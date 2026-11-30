@@ -311,6 +311,62 @@ async function callGemini(contents, systemPrompt) {
   throw new Error(lastError);
 }
 
+
+function getAuthKey() {
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY;
+  if (!key) throw new Error("SUPABASE_PUBLISHABLE_KEY belum dipasang di Vercel.");
+  return key;
+}
+
+async function supabaseAuthRequest(path, body) {
+  const { url } = getSupabaseConfig();
+  const response = await fetch(`${url}/auth/v1/${path}`, {
+    method: "POST",
+    headers: {
+      apikey: getAuthKey(),
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(body)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.msg || data.message || data.error_description || data.error || "Autentikasi Supabase gagal.");
+  }
+  return data;
+}
+
+async function getAuthenticatedUser(req) {
+  const header = req.headers.authorization || req.headers.Authorization || "";
+  const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+  if (!token) return null;
+
+  const { url } = getSupabaseConfig();
+  const response = await fetch(`${url}/auth/v1/user`, {
+    headers: {
+      apikey: getAuthKey(),
+      Authorization: `Bearer ${token}`
+    }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.id) {
+    const error = new Error("Sesi login tidak valid atau sudah kedaluwarsa. Silakan login kembali.");
+    error.status = 401;
+    throw error;
+  }
+  return data;
+}
+
+function isOwner(user) {
+  const ownerEmail = (process.env.OWNER_EMAIL || "").trim().toLowerCase();
+  return Boolean(
+    user &&
+    ownerEmail &&
+    user.email &&
+    user.email.toLowerCase() === ownerEmail &&
+    user.email_confirmed_at
+  );
+}
+
 module.exports = async (req, res) => {
   const origin = req.headers.origin || "";
 
@@ -345,13 +401,43 @@ module.exports = async (req, res) => {
     }
 
     const action = body.action || "chat";
-    userId = body.user_id;
+
+    if (action === "signup" || action === "login") {
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.password || "");
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || password.length < 8 || password.length > 128) {
+        return send(res, 400, { error: "Email tidak valid atau password harus 8-128 karakter." });
+      }
+      const authData = action === "signup"
+        ? await supabaseAuthRequest("signup", { email, password })
+        : await supabaseAuthRequest("token?grant_type=password", { email, password });
+      return send(res, 200, {
+        user: authData.user || null,
+        session: authData.access_token ? {
+          access_token: authData.access_token,
+          refresh_token: authData.refresh_token,
+          expires_at: authData.expires_at,
+          token_type: authData.token_type
+        } : null,
+        needs_email_confirmation: !authData.access_token
+      });
+    }
+
+    const authUser = await getAuthenticatedUser(req);
+    userId = authUser ? authUser.id : body.user_id;
 
     if (!validUserId(userId)) {
       return send(res, 400, { error: "ID pengguna tidak valid." });
     }
 
+    const owner = isOwner(authUser);
+
     if (action === "status") {
+      if (owner) {
+        return send(res, 200, {
+          quota: { allowed: true, remaining: "unlimited", owner: true }
+        });
+      }
       const quota = await getQuota(userId);
       return send(res, 200, { quota });
     }
@@ -398,16 +484,21 @@ module.exports = async (req, res) => {
       return send(res, 400, { error: "Pesan tidak boleh kosong." });
     }
 
-    const quota = await consumeQuota(userId);
+    let quota;
+    if (owner) {
+      quota = { allowed: true, remaining: "unlimited", owner: true };
+    } else {
+      quota = await consumeQuota(userId);
 
-    if (!quota?.allowed) {
-      return send(res, 429, {
-        error: "Kuota chat habis. Tunggu sampai waktu reset.",
-        quota
-      });
+      if (!quota?.allowed) {
+        return send(res, 429, {
+          error: "Kuota chat habis. Tunggu sampai waktu reset.",
+          quota
+        });
+      }
+
+      quotaConsumed = true;
     }
-
-    quotaConsumed = true;
 
     const [history, memories] = await Promise.all([
       loadHistory(userId),
