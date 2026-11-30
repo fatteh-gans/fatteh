@@ -11,8 +11,6 @@
   --bg:#080b18;
   --panel:#10172b;
   --panel2:#151f38;
-  --blue:#32aaff;
-  --purple:#9b65ff;
   --text:#eef4ff;
   --muted:#9ba9c4;
   --border:rgba(120,160,255,.18);
@@ -45,7 +43,7 @@ header p{color:#c5d5f4;margin:10px 0}
 .section-title{font-size:20px;font-weight:800;margin:0 0 14px}
 .muted{color:var(--muted);font-size:13px}
 .hero-video{
-  width:100%;max-height:270px;object-fit:cover;
+  display:block;width:100%;max-height:320px;object-fit:cover;
   border-radius:13px;background:#050812;
 }
 .chat-head{
@@ -81,7 +79,7 @@ select,.tool-btn{
   border-radius:7px;padding:5px 9px;font-size:11px;
 }
 .chat-form{display:flex;gap:8px;margin-top:12px}
-.chat-form input{
+.chat-form input[type="text"]{
   flex:1;min-width:0;background:#0b1326;color:white;
   border:1px solid var(--border);border-radius:12px;padding:13px;
 }
@@ -99,7 +97,7 @@ select,.tool-btn{
 #typing{display:none;color:#9bb9e8;font-size:13px;margin:10px}
 .mascot{
   width:65px;height:65px;object-fit:contain;
-  float:right;margin:0 0 8px 10px;
+  border-radius:12px;
 }
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .stat{
@@ -138,7 +136,16 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
 <main class="container">
 
   <section class="card">
-    <video class="hero-video" src="video.mp4" controls playsinline preload="metadata"></video>
+    <video
+      class="hero-video"
+      src="video.mp4"
+      autoplay
+      muted
+      loop
+      playsinline
+      controls
+      preload="auto">
+    </video>
     <p class="muted">Welcome to FattsXion Hub.</p>
   </section>
 
@@ -158,9 +165,9 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
         <option value="guru">📚 Guru</option>
         <option value="roasting">🔥 Roasting</option>
       </select>
-      <button class="tool-btn" id="rememberBtn">🧠 Simpan memori</button>
-      <button class="tool-btn" id="clearBtn">🗑️ Hapus chat</button>
-      <button class="tool-btn" id="exportBtn">📥 Ekspor</button>
+      <button class="tool-btn" id="rememberBtn" type="button">🧠 Simpan memori</button>
+      <button class="tool-btn" id="clearBtn" type="button">🗑️ Hapus chat</button>
+      <button class="tool-btn" id="exportBtn" type="button">📥 Ekspor</button>
     </div>
 
     <div class="chat-box" id="chatBox" aria-live="polite">
@@ -169,6 +176,7 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
         Halo! Gue FattsXion AI. Ada yang bisa gue bantu?
       </div>
     </div>
+
     <div id="typing">AI sedang berpikir...</div>
 
     <div id="imagePreview">
@@ -177,9 +185,18 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
     </div>
 
     <form class="chat-form" id="chatForm">
-      <input id="messageInput" type="text" maxlength="4000" placeholder="Tulis pesan..." autocomplete="off">
+      <input
+        id="messageInput"
+        type="text"
+        maxlength="4000"
+        placeholder="Tulis pesan..."
+        autocomplete="off">
       <button class="tool-btn" type="button" id="uploadBtn" aria-label="Upload gambar">📷</button>
-      <input type="file" id="imageInput" accept="image/png,image/jpeg,image/webp" hidden>
+      <input
+        type="file"
+        id="imageInput"
+        accept="image/png,image/jpeg,image/webp"
+        hidden>
       <button class="send" id="sendBtn" type="submit">Kirim</button>
     </form>
 
@@ -190,9 +207,18 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
   <section class="card">
     <h2 class="section-title">📊 Statistik Website</h2>
     <div class="stats">
-      <div class="stat"><strong id="visitors">-</strong><span>Pengunjung</span></div>
-      <div class="stat"><strong id="visits">-</strong><span>Kunjungan</span></div>
-      <div class="stat"><strong id="aiMessages">-</strong><span>Pesan AI</span></div>
+      <div class="stat">
+        <strong id="visitors">-</strong>
+        <span>Pengunjung</span>
+      </div>
+      <div class="stat">
+        <strong id="visits">-</strong>
+        <span>Kunjungan</span>
+      </div>
+      <div class="stat">
+        <strong id="aiMessages">-</strong>
+        <span>Pesan AI</span>
+      </div>
     </div>
   </section>
 
@@ -200,13 +226,19 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
     <h2 class="section-title">💙 Dukung FattsXion</h2>
     <p class="muted">Dukungan kamu membantu pengembangan website ini.</p>
     <p><strong>DANA: 089502012689</strong></p>
-    <button class="tool-btn" id="copyDana">Salin nomor DANA</button>
-    <p><img src="qris-dana.png" alt="QRIS DANA" onerror="this.style.display='none'"></p>
+    <button class="tool-btn" id="copyDana" type="button">Salin nomor DANA</button>
+    <p>
+      <img
+        src="qris-dana.png"
+        alt="QRIS DANA"
+        onerror="this.style.display='none'">
+    </p>
   </section>
 
 </main>
 
 <a class="whatsapp" href="https://wa.me/6285773060834" target="_blank" rel="noopener">WhatsApp</a>
+
 <footer>© 2026 FattsXion Hub · Made with technology</footer>
 
 <script>
@@ -216,58 +248,68 @@ const API_URL = "https://fatteh.vercel.app/api/chat";
 const STATS_URL = "https://fatteh.vercel.app/api/stats";
 const USER_KEY = "fattsxion_chat_user_id";
 
-function makeId(){
+function makeId() {
   return crypto.randomUUID
     ? crypto.randomUUID()
     : "fx-" + Date.now() + "-" + Math.random().toString(36).slice(2);
 }
 
 let userId = localStorage.getItem(USER_KEY);
-if(!userId){
+
+if (!userId) {
   userId = makeId();
-  localStorage.setItem(USER_KEY,userId);
+  localStorage.setItem(USER_KEY, userId);
 }
 
 let history = [];
 let selectedImage = null;
+let previewUrl = null;
 let busy = false;
 
 const $ = id => document.getElementById(id);
 const chatBox = $("chatBox");
 
-function scrollChat(){
+function scrollChat() {
   chatBox.scrollTop = chatBox.scrollHeight;
 }
 
-function addMessage(role,text){
-  const item = {role,text:String(text || "")};
-  history.push(item);
+function addMessage(role, text, save = true) {
+  const item = {
+    role: role === "user" ? "user" : "assistant",
+    text: String(text || "")
+  };
+
+  if (save) history.push(item);
 
   const bubble = document.createElement("div");
-  bubble.className = "msg " + (role === "user" ? "user" : "ai");
+  bubble.className = "msg " + (item.role === "user" ? "user" : "ai");
 
   const label = document.createElement("small");
-  label.textContent = role === "user" ? "KAMU" : "FATTSXION AI";
+  label.textContent = item.role === "user" ? "KAMU" : "FATTSXION AI";
 
   const content = document.createElement("div");
   content.textContent = item.text;
 
-  bubble.append(label,content);
+  bubble.append(label, content);
 
-  if(role !== "user"){
+  if (item.role !== "user") {
     const actions = document.createElement("div");
     actions.className = "msg-actions";
+
     const copy = document.createElement("button");
+    copy.type = "button";
     copy.textContent = "Salin";
+
     copy.onclick = async () => {
-      try{
+      try {
         await navigator.clipboard.writeText(item.text);
         copy.textContent = "Tersalin!";
-        setTimeout(()=>copy.textContent="Salin",1200);
-      }catch{
+        setTimeout(() => copy.textContent = "Salin", 1200);
+      } catch {
         alert("Gagal menyalin jawaban.");
       }
     };
+
     actions.append(copy);
     bubble.append(actions);
   }
@@ -276,267 +318,397 @@ function addMessage(role,text){
   scrollChat();
 }
 
-function renderHistory(rows){
+function renderHistory(rows) {
   history = [];
   chatBox.innerHTML = "";
 
-  if(!Array.isArray(rows) || rows.length === 0){
-    addMessage("assistant","Halo! Gue FattsXion AI. Ada yang bisa gue bantu?");
+  if (!Array.isArray(rows) || rows.length === 0) {
+    addMessage("assistant", "Halo! Gue FattsXion AI. Ada yang bisa gue bantu?");
     history = [];
     return;
   }
 
-  rows.slice().reverse().forEach(row=>{
+  rows.forEach(row => {
     const role = row.role === "user" ? "user" : "assistant";
-    addMessage(role,row.message || "");
+    addMessage(role, row.message || "");
   });
 }
 
-async function apiRequest(payload){
-  const response = await fetch(API_URL,{
-    method:"POST",
-    headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({...payload,user_id:userId})
+async function apiRequest(payload) {
+  const response = await fetch(API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ...payload,
+      user_id: userId
+    })
   });
 
   let data;
-  try{data = await response.json();}
-  catch{throw new Error("Respons server tidak valid.");}
 
-  if(!response.ok){
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("Respons server tidak valid.");
+  }
+
+  if (!response.ok) {
     throw new Error(data.error || data.message || "Server mengalami masalah.");
   }
+
   return data;
 }
 
-function updateQuota(quota){
-  if(!quota) return;
+function updateQuota(quota) {
+  if (!quota) return;
+
   const remaining = quota.remaining;
+
   $("quota").textContent =
     remaining === undefined
       ? "Kuota chat aktif"
       : `Sisa kuota: ${remaining} dari 10 pesan`;
 }
 
-async function loadQuota(){
-  try{
-    const data = await apiRequest({action:"status"});
+async function loadQuota() {
+  try {
+    const data = await apiRequest({ action: "status" });
     updateQuota(data.quota || data);
-  }catch{
+  } catch (error) {
+    console.error("Quota:", error);
     $("quota").textContent = "Kuota belum dapat dimuat.";
   }
 }
 
-async function loadHistory(){
-  try{
-    const data = await apiRequest({action:"history"});
-    const rows = data.history || data.messages || [];
-    renderHistory(rows);
-  }catch(error){
-    console.error("History:",error);
+async function loadHistory() {
+  try {
+    const data = await apiRequest({ action: "history" });
+    renderHistory(data.history || []);
+  } catch (error) {
+    console.error("History:", error);
     renderHistory([]);
   }
 }
 
-async function compressImage(file){
-  if(!file.type.match(/^image\/(jpeg|png|webp)$/)){
+async function compressImage(file) {
+  const allowed = ["image/jpeg", "image/png", "image/webp"];
+
+  if (!allowed.includes(file.type)) {
     throw new Error("Gunakan gambar JPG, PNG, atau WebP.");
   }
 
+  if (file.size > 10 * 1024 * 1024) {
+    throw new Error("Ukuran gambar asli maksimal 10 MB.");
+  }
+
   const imageURL = URL.createObjectURL(file);
-  try{
+
+  try {
     const img = new Image();
     img.src = imageURL;
     await img.decode();
 
     const maxSide = 1280;
-    const scale = Math.min(1,maxSide / Math.max(img.width,img.height));
+    const scale = Math.min(
+      1,
+      maxSide / Math.max(img.width, img.height)
+    );
+
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(img.width * scale);
     canvas.height = Math.round(img.height * scale);
 
     const ctx = canvas.getContext("2d");
-    ctx.drawImage(img,0,0,canvas.width,canvas.height);
 
-    const blob = await new Promise(resolve=>
-      canvas.toBlob(resolve,"image/jpeg",0.72)
-    );
-    if(!blob) throw new Error("Gagal memproses gambar.");
-    if(blob.size > 3 * 1024 * 1024){
-      throw new Error("Ukuran gambar masih terlalu besar.");
+    if (!ctx) {
+      throw new Error("Browser tidak mendukung pemrosesan gambar.");
     }
 
-    const base64 = await new Promise((resolve,reject)=>{
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+    const blob = await new Promise(resolve => {
+      canvas.toBlob(resolve, "image/jpeg", 0.72);
+    });
+
+    if (!blob) {
+      throw new Error("Gagal memproses gambar.");
+    }
+
+    if (blob.size > 3 * 1024 * 1024) {
+      throw new Error("Gambar terlalu besar setelah dikompres.");
+    }
+
+    const base64 = await new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onload = ()=>resolve(String(reader.result).split(",")[1]);
-      reader.onerror = reject;
+
+      reader.onload = () => {
+        resolve(String(reader.result).split(",")[1]);
+      };
+
+      reader.onerror = () => reject(new Error("Gagal membaca gambar."));
       reader.readAsDataURL(blob);
     });
 
-    return {base64,mimeType:"image/jpeg"};
-  }finally{
+    return {
+      base64,
+      mimeType: "image/jpeg"
+    };
+  } finally {
     URL.revokeObjectURL(imageURL);
   }
 }
 
-$("uploadBtn").addEventListener("click",()=>$("imageInput").click());
+function clearPreview() {
+  selectedImage = null;
+  $("imageInput").value = "";
 
-$("imageInput").addEventListener("change",async event=>{
+  if (previewUrl) {
+    URL.revokeObjectURL(previewUrl);
+    previewUrl = null;
+  }
+
+  $("previewImg").removeAttribute("src");
+  $("imagePreview").style.display = "none";
+}
+
+$("uploadBtn").addEventListener("click", () => {
+  $("imageInput").click();
+});
+
+$("imageInput").addEventListener("change", async event => {
   const file = event.target.files[0];
-  if(!file) return;
 
-  try{
+  if (!file) return;
+
+  try {
+    $("uploadBtn").disabled = true;
     selectedImage = await compressImage(file);
-    $("previewImg").src = URL.createObjectURL(file);
+
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+
+    previewUrl = URL.createObjectURL(file);
+    $("previewImg").src = previewUrl;
     $("imagePreview").style.display = "block";
-  }catch(error){
+  } catch (error) {
     alert(error.message);
-    selectedImage = null;
-    event.target.value = "";
+    clearPreview();
+  } finally {
+    $("uploadBtn").disabled = false;
   }
 });
 
-$("removeImage").addEventListener("click",()=>{
-  selectedImage = null;
-  $("imageInput").value = "";
-  $("previewImg").removeAttribute("src");
-  $("imagePreview").style.display = "none";
-});
+$("removeImage").addEventListener("click", clearPreview);
 
-$("chatForm").addEventListener("submit",async event=>{
+$("chatForm").addEventListener("submit", async event => {
   event.preventDefault();
-  if(busy) return;
+
+  if (busy) return;
 
   const input = $("messageInput");
   const promptText = input.value.trim();
-  if(!promptText && !selectedImage) return;
+  const imageToSend = selectedImage;
+
+  if (!promptText && !imageToSend) return;
 
   busy = true;
   $("sendBtn").disabled = true;
+  $("uploadBtn").disabled = true;
   $("typing").style.display = "block";
 
-  if(promptText) addMessage("user",promptText);
-  if(selectedImage) addMessage("user","[Gambar dilampirkan]");
+  if (promptText) {
+    addMessage("user", promptText);
+  } else if (imageToSend) {
+    addMessage("user", "Tolong analisis gambar ini.");
+  }
+
   input.value = "";
 
-  try{
+  try {
     const payload = {
-      messages:[{role:"user",text:promptText || "Tolong analisis gambar ini."}],
-      mode:$("mode").value
+      messages: [{
+        role: "user",
+        text: promptText || "Tolong analisis gambar yang saya kirim."
+      }],
+      mode: $("mode").value
     };
-    if(selectedImage) payload.image = selectedImage;
+
+    if (imageToSend) {
+      payload.image = imageToSend;
+    }
 
     const data = await apiRequest(payload);
-    addMessage("assistant",data.reply || "AI tidak memberikan jawaban.");
+
+    addMessage(
+      "assistant",
+      data.reply || "AI tidak memberikan jawaban."
+    );
+
     updateQuota(data.quota);
-    selectedImage = null;
-    $("imageInput").value = "";
-    $("previewImg").removeAttribute("src");
-    $("imagePreview").style.display = "none";
+    clearPreview();
     recordAIMessage();
-  }catch(error){
-    addMessage("assistant","Terjadi kesalahan: " + error.message);
-  }finally{
+
+  } catch (error) {
+    console.error("Chat error:", error);
+    addMessage("assistant", "Terjadi kesalahan: " + error.message);
+  } finally {
     busy = false;
     $("sendBtn").disabled = false;
+    $("uploadBtn").disabled = false;
     $("typing").style.display = "none";
     loadQuota();
   }
 });
 
-$("rememberBtn").addEventListener("click",async()=>{
+$("rememberBtn").addEventListener("click", async () => {
   const memory = prompt("Tulis informasi yang ingin disimpan AI:");
-  if(!memory || !memory.trim()) return;
 
-  try{
-    await apiRequest({action:"remember",memory:memory.trim()});
-    alert("Memori berhasil dikirim ke server.");
-  }catch(error){
+  if (!memory || !memory.trim()) return;
+
+  try {
+    await apiRequest({
+      action: "remember",
+      memory: memory.trim()
+    });
+
+    alert("Memori berhasil disimpan.");
+  } catch (error) {
     alert("Gagal menyimpan memori: " + error.message);
   }
 });
 
-$("clearBtn").addEventListener("click",async()=>{
-  if(!confirm("Hapus semua riwayat chat akun ini?")) return;
+$("clearBtn").addEventListener("click", async () => {
+  if (!confirm("Hapus semua riwayat chat akun ini?")) return;
 
-  try{
-    await apiRequest({action:"clear_history"});
+  try {
+    await apiRequest({ action: "clear_history" });
+
     history = [];
     chatBox.innerHTML = "";
-    addMessage("assistant","Riwayat chat sudah dibersihkan.");
+
+    addMessage("assistant", "Riwayat chat sudah dibersihkan.");
     history = [];
-  }catch(error){
+  } catch (error) {
     alert("Gagal menghapus riwayat: " + error.message);
   }
 });
 
-$("exportBtn").addEventListener("click",()=>{
-  const text = history.map(item=>
-    (item.role === "user" ? "Kamu" : "FattsXion AI") + ":\n" + item.text
-  ).join("\n\n");
+$("exportBtn").addEventListener("click", () => {
+  const text = history.map(item => {
+    const label = item.role === "user" ? "Kamu" : "FattsXion AI";
+    return `${label}:\n${item.text}`;
+  }).join("\n\n");
 
-  const blob = new Blob([text],{type:"text/plain;charset=utf-8"});
+  const blob = new Blob([text], {
+    type: "text/plain;charset=utf-8"
+  });
+
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
+
   link.href = url;
   link.download = "fattsxion-chat.txt";
   link.click();
-  URL.revokeObjectURL(url);
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
-$("copyDana").addEventListener("click",async()=>{
-  try{
+$("copyDana").addEventListener("click", async () => {
+  try {
     await navigator.clipboard.writeText("089502012689");
     $("copyDana").textContent = "Berhasil disalin!";
-    setTimeout(()=>$("copyDana").textContent="Salin nomor DANA",1500);
-  }catch{
+
+    setTimeout(() => {
+      $("copyDana").textContent = "Salin nomor DANA";
+    }, 1500);
+  } catch {
     alert("Nomor DANA: 089502012689");
   }
 });
 
-async function loadStats(){
-  try{
+async function loadStats() {
+  try {
     const response = await fetch(STATS_URL);
-    if(!response.ok) return;
+
+    if (!response.ok) {
+      throw new Error("Gagal mengambil statistik.");
+    }
+
     const data = await response.json();
     const stats = data.stats || data;
 
-    $("visitors").textContent = stats.visitors ?? stats.total_visitors ?? "-";
-    $("visits").textContent = stats.visits ?? stats.total_visits ?? "-";
-    $("aiMessages").textContent = stats.ai_messages ?? stats.messages ?? "-";
-  }catch(error){
-    console.error("Stats:",error);
+    $("visitors").textContent =
+      stats.visitors ?? stats.total_visitors ?? "-";
+
+    $("visits").textContent =
+      stats.visits ?? stats.total_visits ?? "-";
+
+    $("aiMessages").textContent =
+      stats.ai_messages ?? stats.messages ?? "-";
+
+  } catch (error) {
+    console.error("Stats:", error);
   }
 }
 
-async function recordVisit(){
+async function recordVisit() {
   const key = "fattsxion_visit_recorded";
-  if(sessionStorage.getItem(key)) return;
 
-  try{
-    await fetch(STATS_URL,{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({action:"visit",visitor_id:userId})
+  if (sessionStorage.getItem(key)) return;
+
+  try {
+    const response = await fetch(STATS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "visit",
+        visitor_id: userId
+      })
     });
-    sessionStorage.setItem(key,"1");
-    loadStats();
-  }catch(error){
-    console.error("Visit:",error);
+
+    if (response.ok) {
+      sessionStorage.setItem(key, "1");
+      loadStats();
+    }
+  } catch (error) {
+    console.error("Visit:", error);
   }
 }
 
-async function recordAIMessage(){
-  try{
-    await fetch(STATS_URL,{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({action:"message",visitor_id:userId})
+async function recordAIMessage() {
+  try {
+    await fetch(STATS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "message",
+        visitor_id: userId
+      })
     });
+
     loadStats();
-  }catch(error){
-    console.error("AI stats:",error);
+  } catch (error) {
+    console.error("AI stats:", error);
   }
+}
+
+const video = document.querySelector(".hero-video");
+
+if (video) {
+  video.muted = true;
+
+  const playVideo = () => {
+    video.play().catch(error => {
+      console.log("Autoplay tidak diizinkan browser:", error);
+    });
+  };
+
+  playVideo();
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && video.paused) {
+      playVideo();
+    }
+  });
 }
 
 loadHistory();
