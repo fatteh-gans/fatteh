@@ -856,16 +856,26 @@ $("chatForm").addEventListener("submit", async event => {
 
     // Riwayat obrolan lain hanya dikirim jika pengguna meminta AI mengingatnya.
     if (recallRequested) {
-      payload.previousConversations = getSavedChats()
+      const ignoredRecallWords = new Set(["ingat", "inget", "obrolan", "percakapan", "sebelumnya", "tentang", "yang", "kita", "chat", "lama", "tolong", "coba", "dong", "kemarin", "riwayat"]);
+      const recallTerms = (promptText.toLowerCase().match(/[a-z0-9]{3,}/g) || [])
+        .filter(term => !ignoredRecallWords.has(term));
+      const relevantChats = getSavedChats()
         .filter(chat => chat.id !== activeChatId && Array.isArray(chat.messages) && chat.messages.length)
-        .slice(0, 8)
-        .map(chat => ({
-          title: String(chat.title || "Obrolan lama").slice(0, 80),
-          messages: chat.messages.slice(-6).map(item => ({
-            role: item.role === "assistant" ? "assistant" : "user",
-            text: String(item.text || "").slice(0, 600)
-          }))
-        }));
+        .map(chat => {
+          const searchable = (String(chat.title || "") + " " + chat.messages.map(item => String(item.text || "")).join(" ")).toLowerCase();
+          const score = recallTerms.reduce((total, term) => total + (searchable.includes(term) ? 1 : 0), 0);
+          return { ...chat, recallScore: score };
+        })
+        .sort((a, b) => b.recallScore - a.recallScore || b.updatedAt - a.updatedAt)
+        .slice(0, 8);
+
+      payload.previousConversations = relevantChats.map(chat => ({
+        title: String(chat.title || "Obrolan lama").slice(0, 80),
+        messages: chat.messages.slice(-6).map(item => ({
+          role: item.role === "assistant" ? "assistant" : "user",
+          text: String(item.text || "").slice(0, 600)
+        }))
+      }));
     }
 
     if (imageToSend) {
