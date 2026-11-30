@@ -24,10 +24,14 @@ body{
 button,input,select{font:inherit}
 button{cursor:pointer}
 header{
-  min-height:230px;padding:45px 18px 35px;text-align:center;
-  background:linear-gradient(135deg,rgba(5,9,25,.88),rgba(30,15,65,.76)),url("header-bg.jpg") center/cover;
-  border-bottom:1px solid var(--border);
+  position:relative;min-height:230px;padding:58px 18px 35px;text-align:center;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background-image:linear-gradient(135deg,rgba(5,9,25,.72),rgba(30,15,65,.62)),url("header-bg.jpg");
+  background-position:center center;background-size:cover;background-repeat:no-repeat;
+  border-bottom:1px solid var(--border);overflow:hidden;
 }
+header .logo,header p{position:relative;z-index:1}
+header p{max-width:90%;line-height:1.5}
 .logo{
   font-size:clamp(28px,6vw,48px);font-weight:900;
   background:linear-gradient(90deg,#38c4ff,#a77aff);
@@ -57,11 +61,13 @@ header p{color:#c5d5f4;margin:10px 0}
 .muted{color:var(--muted);font-size:13px}
 .intro-copy{max-width:760px;margin:12px auto 2px;color:#c5d2ec;font-size:14px;line-height:1.75;text-align:center}
 .intro-copy strong{color:#e7efff}
+.hero-card{overflow:hidden}
 .hero-video{
   display:block;width:100%;height:auto;aspect-ratio:16 / 9;
   max-height:none;object-fit:cover;
   border-radius:13px;background:#050812;
 }
+.hero-caption{margin:12px 0 0;text-align:center;line-height:1.5}
 .chat-head{
   display:flex;align-items:center;justify-content:space-between;
   gap:12px;flex-wrap:wrap;
@@ -154,6 +160,13 @@ header{position:relative;padding-top:16px}
 }
 footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
 @media(max-width:550px){
+  .container{width:100%;margin:16px auto}
+  .hero-card{
+    width:100vw;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);
+    padding:0;border-left:0;border-right:0;border-radius:0;
+  }
+  .hero-video{width:100%;aspect-ratio:16 / 9;border-radius:0}
+  .hero-caption{padding:0 16px 14px;margin-top:12px}
   .chat-box{height:55vh;min-height:300px}
   .msg{max-width:95%}
   .stats{gap:6px}
@@ -217,7 +230,7 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
       preload="auto"
       oncontextmenu="return false">
     </video>
-    <p class="muted">Welcome To FattsXion AI Cerdas</p>
+    <p class="muted hero-caption">Welcome To FattsXion AI Cerdas</p>
   </section>
 
   <section class="card" id="assistant">
