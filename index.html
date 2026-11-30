@@ -20,22 +20,18 @@ body {
   min-height: 100vh;
 }
 
-/* HEADER BACKGROUND */
 header {
   min-height: 220px;
   padding: 65px 15px;
   text-align: center;
-  position: relative;
-  overflow: hidden;
   background:
-    linear-gradient(120deg, rgba(5,10,25,.82), rgba(30,12,65,.78)),
+    linear-gradient(120deg, #050a19d9, #1e0c41c9),
     url("./header-bg.jpg") center/cover no-repeat,
     linear-gradient(135deg, #101d40, #251044);
   border-bottom: 1px solid #354b80;
 }
 
 header h1 {
-  position: relative;
   color: #80c5ff;
   font-size: 34px;
   letter-spacing: 2px;
@@ -43,7 +39,6 @@ header h1 {
 }
 
 header p {
-  position: relative;
   margin-top: 10px;
   color: #d4dcf5;
   font-size: 14px;
@@ -69,7 +64,7 @@ main {
   object-fit: cover;
 }
 
-/* CHAT PANEL */
+/* CHAT */
 .panel {
   position: relative;
   margin-top: 25px;
@@ -108,8 +103,7 @@ main {
   margin-bottom: 15px;
 }
 
-.heading h2,
-.section-title {
+.heading h2, .section-title {
   color: #80baff;
   font-size: 21px;
 }
@@ -198,74 +192,99 @@ button:disabled {
   text-align: center;
 }
 
-/* DONASI */
+/* DONATION */
 .donate-card {
   margin-top: 25px;
   padding: 20px;
   background: linear-gradient(145deg, #11182a, #17132e);
-  border: 1px solid #443477;
+  border: 1px solid #6745a5;
   border-radius: 16px;
-  box-shadow: 0 0 18px #6745c522;
+  box-shadow: 0 0 20px #6745c522;
 }
 
-.donate-card p {
+.donate-description {
   color: #b7c2dc;
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 1.7;
   margin-top: 10px;
 }
 
-.dana-number {
-  margin-top: 15px;
-  padding: 14px;
+.dana-box {
+  margin-top: 18px;
+  padding: 17px;
   background: #090f1e;
   border: 1px solid #344563;
-  border-radius: 12px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
+  border-radius: 13px;
 }
 
-.dana-number strong {
+.dana-label {
+  color: #8492ae;
+  font-size: 12px;
+}
+
+.dana-number {
   color: #70baff;
+  font-size: 21px;
+  font-weight: bold;
+  margin: 10px 0 15px;
   letter-spacing: 1px;
-  overflow-wrap: anywhere;
 }
 
-.dana-number button {
-  padding: 10px 13px;
+.dana-button {
+  width: 100%;
+  background: linear-gradient(135deg, #087de0, #0756b5);
 }
 
-.qris-box {
-  margin-top: 17px;
-  padding: 25px 15px;
-  min-height: 180px;
-  border: 1px dashed #6745c5;
+.qris-section {
+  margin-top: 22px;
+  padding: 18px;
+  background: #090f1e;
+  border: 1px solid #443477;
   border-radius: 13px;
   text-align: center;
-  background: #090f1e;
+}
+
+.qris-section h3 {
+  color: #b99aff;
+  margin-bottom: 8px;
+}
+
+.qris-section p {
+  color: #8492ae;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+#qrisImage {
+  display: none;
+  width: 100%;
+  max-width: 280px;
+  margin: 15px auto;
+  border-radius: 12px;
+  background: white;
+  padding: 10px;
+}
+
+.qris-placeholder {
+  margin: 15px auto 0;
+  width: 100%;
+  max-width: 280px;
+  min-height: 190px;
+  border: 1px dashed #6745c5;
+  border-radius: 12px;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   gap: 10px;
-}
-
-.qris-icon {
-  font-size: 38px;
-}
-
-.qris-box strong {
   color: #b99aff;
 }
 
-.qris-box small {
-  color: #8492ae;
-  line-height: 1.5;
+.qris-placeholder span {
+  font-size: 42px;
 }
 
-/* WHATSAPP FLOATING */
+/* WHATSAPP */
 .whatsapp-float {
   position: fixed;
   right: 20px;
@@ -282,7 +301,6 @@ button:disabled {
   box-shadow: 0 0 18px #20c87599;
   z-index: 9999;
   animation: floatWA 2.5s ease-in-out infinite;
-  transition: .2s;
 }
 
 .whatsapp-float svg {
@@ -291,14 +309,9 @@ button:disabled {
   fill: currentColor;
 }
 
-.whatsapp-float:hover {
-  box-shadow: 0 0 25px #20c875;
-  scale: 1.08;
-}
-
 @keyframes floatWA {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 -7px; }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
 }
 
 footer {
@@ -310,30 +323,15 @@ footer {
 }
 
 @media(max-width:500px) {
-  header h1 {
-    font-size: 27px;
-  }
-
   header {
     min-height: 190px;
     padding: 55px 12px;
   }
 
-  .panel {
-    padding: 13px;
-  }
-
-  #chat {
-    height: 350px;
-  }
-
-  button {
-    padding: 12px;
-  }
-
-  .dana-number {
-    flex-wrap: wrap;
-  }
+  header h1 { font-size: 27px; }
+  .panel { padding: 13px; }
+  #chat { height: 350px; }
+  button { padding: 12px; }
 
   .whatsapp-float {
     right: 15px;
@@ -344,8 +342,7 @@ footer {
 }
 
 @media(prefers-reduced-motion: reduce) {
-  .panel::before,
-  .whatsapp-float {
+  .panel::before, .whatsapp-float {
     animation: none;
   }
 }
@@ -361,7 +358,6 @@ footer {
 
 <main>
 
-  <!-- VIDEO -->
   <div class="video">
     <video autoplay muted loop playsinline preload="auto">
       <source src="./video.mp4" type="video/mp4">
@@ -370,7 +366,6 @@ footer {
 
   <!-- CHAT AI -->
   <section class="panel">
-
     <div class="heading">
       <h2>FattsXion AI</h2>
       <span class="status">● Online</span>
@@ -393,52 +388,68 @@ footer {
       <button id="send" type="submit">Kirim</button>
     </form>
 
-    <p class="info">
-      FattsXion AI · Powered by FattsXion
-    </p>
-
+    <p class="info">FattsXion AI · Powered by FattsXion</p>
   </section>
 
   <!-- DONASI -->
   <section class="donate-card">
-
     <h2 class="section-title">💜 Dukung Developer</h2>
 
-    <p>
-      Suka dengan FattsXion AI? Kamu bisa mendukung
-      pengembangan website ini melalui donasi.
-      Berapa pun dukungannya sangat berarti!
+    <p class="donate-description">
+      Bantu FattsXion AI terus berkembang!
+      Donasi kamu akan digunakan untuk mendukung
+      pengembangan dan pemeliharaan website ini.
+      Terima kasih atas dukunganmu!
     </p>
 
-    <div class="dana-number">
-      <strong id="danaNumber">089502012689</strong>
-      <button type="button" onclick="copyDana()">Salin</button>
+    <div class="dana-box">
+      <div class="dana-label">DONASI MELALUI DANA</div>
+      <div class="dana-number">089502012689</div>
+
+      <button class="dana-button" type="button" onclick="copyDana()">
+        Salin Nomor DANA
+      </button>
     </div>
 
-    <div class="qris-box">
-      <div class="qris-icon">▦</div>
-      <strong>QRIS DANA Bisnis</strong>
-      <small>
-        QRIS akan ditambahkan oleh developer.<br>
-        Terima kasih atas dukunganmu!
-      </small>
-    </div>
+    <div class="qris-section">
+      <h3>▦ DONASI VIA QRIS</h3>
+      <p>
+        Scan QRIS DANA Bisnis berikut untuk memberikan dukungan.
+      </p>
 
+      <!--
+        GANTI NAMA FILE qris-dana.png
+        DENGAN FOTO QRIS DANA BISNIS MILIKMU.
+        Upload gambarnya sejajar dengan index.html.
+      -->
+
+      <img
+        id="qrisImage"
+        src="./qris-dana.png"
+        alt="QRIS DANA Bisnis"
+      >
+
+      <div class="qris-placeholder" id="qrisPlaceholder">
+        <span>▦</span>
+        <strong>QRIS DANA Bisnis</strong>
+        <small>QRIS belum ditambahkan developer</small>
+      </div>
+    </div>
   </section>
 
 </main>
 
-<!-- WHATSAPP FLOATING BUTTON -->
+<!-- WHATSAPP FLOATING -->
 <a
   class="whatsapp-float"
   href="https://wa.me/6285773060834"
   target="_blank"
   rel="noopener noreferrer"
-  aria-label="Hubungi developer melalui WhatsApp"
+  aria-label="Hubungi developer"
   title="Hubungi Developer"
 >
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M20.5 3.5A11.8 11.8 0 0 0 12.1 0C5.6 0 .3 5.3.3 11.8c0 2.1.5 4.1 1.6 5.9L0 24l6.5-1.7a11.8 11.8 0 0 0 5.6 1.4h.1c6.5 0 11.8-5.3 11.8-11.8 0-3.2-1.3-6.2-3.5-8.4zM12.1 21.7c-1.7 0-3.4-.5-4.8-1.3l-.4-.2-3.9 1 1-3.8-.3-.4a9.8 9.8 0 1 1 8.4 4.7zm5.4-7.3c-.3-.1-1.6-.8-1.9-.9-.3-.1-.5-.1-.7.2-.2.3-.7.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.4-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5-.1-.1-.7-1.5-.9-2-.2-.5-.5-.4-.7-.4h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.1 3c.1.2 2 3.1 4.8 4.3.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.6-.7 1.9-1.3.2-.6.2-1.1.2-1.3-.1-.2-.3-.3-.6-.4z"/>
+  <svg viewBox="0 0 24 24">
+    <path d="M20.5 3.5A11.8 11.8 0 0 0 12.1 0C5.6 0 .3 5.3.3 11.8c0 2.1.5 4.1 1.6 5.9L0 24l6.5-1.7a11.8 11.8 0 0 0 5.6 1.4h.1c6.5 0 11.8-5.3 11.8-11.8 0-3.2-1.3-6.2-3.5-8.4zM12.1 21.7c-1.7 0-3.4-.5-4.8-1.3l-.4-.2-3.9 1 1-3.8-.3-.4a9.8 9.8 0 1 1 8.4 4.7z"/>
   </svg>
 </a>
 
@@ -474,9 +485,23 @@ async function copyDana() {
     await navigator.clipboard.writeText(number);
     alert("Nomor DANA berhasil disalin!");
   } catch (error) {
-    alert("Salin nomor DANA ini: " + number);
+    alert("Silakan salin nomor DANA: " + number);
   }
 }
+
+/* TAMPILKAN QRIS JIKA FILE TERSEDIA */
+const qrisImage = document.getElementById("qrisImage");
+const qrisPlaceholder = document.getElementById("qrisPlaceholder");
+
+qrisImage.onload = function() {
+  qrisImage.style.display = "block";
+  qrisPlaceholder.style.display = "none";
+};
+
+qrisImage.onerror = function() {
+  qrisImage.style.display = "none";
+  qrisPlaceholder.style.display = "flex";
+};
 
 form.addEventListener("submit", async function(e) {
   e.preventDefault();
@@ -512,9 +537,7 @@ form.addEventListener("submit", async function(e) {
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(
-        data.error || "Backend gagal merespons."
-      );
+      throw new Error(data.error || "Backend gagal merespons.");
     }
 
     if (!data.reply) {
