@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -5,739 +6,271 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#080b16">
 <title>FattsXion AI</title>
-
 <style>
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-body {
-  background: #080b16;
-  color: #f4f6ff;
-  font-family: Arial, sans-serif;
-  min-height: 100vh;
-}
-
-header {
-  min-height: 220px;
-  padding: 65px 15px;
-  text-align: center;
-  background:
-    linear-gradient(120deg, #050a19d9, #1e0c41c9),
-    url("./header-bg.jpg") center/cover no-repeat,
-    linear-gradient(135deg, #101d40, #251044);
-  border-bottom: 1px solid #354b80;
-}
-
-header h1 {
-  color: #80c5ff;
-  font-size: 34px;
-  letter-spacing: 2px;
-  text-shadow: 0 0 15px #287bd5, 0 0 30px #6745c5;
-}
-
-header p {
-  margin-top: 10px;
-  color: #d4dcf5;
-  font-size: 14px;
-}
-
-main {
-  width: min(850px, 94%);
-  margin: 25px auto;
-}
-
-.video {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  border-radius: 16px;
-  background: #111;
-  border: 1px solid #26395d;
-}
-
-.video video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-/* CHAT */
-.panel {
-  position: relative;
-  margin-top: 25px;
-  padding: 18px;
-  background: #11182a;
-  border: 1px solid #26395d;
-  border-radius: 16px;
-  isolation: isolate;
-}
-
-.panel::before {
-  content: "";
-  position: absolute;
-  inset: -2px;
-  border-radius: 18px;
-  background: linear-gradient(
-    120deg, #287bd5, #9b45ff, #00d9ff, #287bd5
-  );
-  background-size: 300% 300%;
-  animation: neon 5s linear infinite;
-  z-index: -1;
-  filter: blur(7px);
-  opacity: .65;
-}
-
-@keyframes neon {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-.heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 15px;
-}
-
-.heading h2, .section-title {
-  color: #80baff;
-  font-size: 21px;
-}
-
-.status {
-  color: #62e6a1;
-  font-size: 12px;
-}
-
-#chat {
-  height: 380px;
-  overflow-y: auto;
-  padding: 12px;
-  background: #090f1e;
-  border-radius: 12px;
-  border: 1px solid #202e49;
-  box-shadow: inset 0 0 18px #142c50;
-}
-
-.msg {
-  padding: 12px 14px;
-  margin: 10px 0;
-  border-radius: 13px;
-  max-width: 88%;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  line-height: 1.5;
-  font-size: 14px;
-}
-
-.user {
-  background: #174b83;
-  margin-left: auto;
-  border-bottom-right-radius: 3px;
-}
-
-.ai {
-  background: #252d43;
-  margin-right: auto;
-  border-bottom-left-radius: 3px;
-  border-left: 3px solid #6c8cff;
-}
-
-form {
-  display: flex;
-  gap: 9px;
-  margin-top: 13px;
-}
-
-input {
-  flex: 1;
-  min-width: 0;
-  padding: 14px;
-  border: 1px solid #344563;
-  border-radius: 11px;
-  background: #080e1c;
-  color: white;
-  outline: none;
-  font-size: 14px;
-}
-
-input:focus {
-  border-color: #419cff;
-  box-shadow: 0 0 12px #287bd566;
-}
-
-button {
-  padding: 12px 19px;
-  border: 0;
-  border-radius: 11px;
-  background: linear-gradient(135deg, #287bd5, #6745c5);
-  color: white;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: .5;
-  cursor: not-allowed;
-}
-
-.info {
-  margin-top: 12px;
-  color: #8492ae;
-  font-size: 12px;
-  text-align: center;
-}
-
-/* DONATION */
-.donate-card {
-  margin-top: 25px;
-  padding: 20px;
-  background: linear-gradient(145deg, #11182a, #17132e);
-  border: 1px solid #6745a5;
-  border-radius: 16px;
-  box-shadow: 0 0 20px #6745c522;
-}
-
-.donate-description {
-  color: #b7c2dc;
-  font-size: 14px;
-  line-height: 1.7;
-  margin-top: 10px;
-}
-
-.dana-box {
-  margin-top: 18px;
-  padding: 17px;
-  background: #090f1e;
-  border: 1px solid #344563;
-  border-radius: 13px;
-}
-
-.dana-label {
-  color: #8492ae;
-  font-size: 12px;
-}
-
-.dana-number {
-  color: #70baff;
-  font-size: 21px;
-  font-weight: bold;
-  margin: 10px 0 15px;
-  letter-spacing: 1px;
-}
-
-.dana-button {
-  width: 100%;
-  background: linear-gradient(135deg, #087de0, #0756b5);
-}
-
-.qris-section {
-  margin-top: 22px;
-  padding: 18px;
-  background: #090f1e;
-  border: 1px solid #443477;
-  border-radius: 13px;
-  text-align: center;
-}
-
-.qris-section h3 {
-  color: #b99aff;
-  margin-bottom: 8px;
-}
-
-.qris-section p {
-  color: #8492ae;
-  font-size: 12px;
-  line-height: 1.6;
-}
-
-#qrisImage {
-  display: none;
-  width: 100%;
-  max-width: 280px;
-  margin: 15px auto;
-  border-radius: 12px;
-  background: white;
-  padding: 10px;
-}
-
-.qris-placeholder {
-  margin: 15px auto 0;
-  width: 100%;
-  max-width: 280px;
-  min-height: 190px;
-  border: 1px dashed #6745c5;
-  border-radius: 12px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 10px;
-  color: #b99aff;
-}
-
-.qris-placeholder span {
-  font-size: 42px;
-}
-
-/* STATISTIK */
-.stats-section {
-  margin-top: 25px;
-  padding: 20px;
-  background: linear-gradient(145deg, #11182a, #17132e);
-  border: 1px solid #354b80;
-  border-radius: 16px;
-  box-shadow: 0 0 20px #287bd522;
-}
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-}
-
-.stat-card {
-  min-width: 0;
-  padding: 17px 10px;
-  text-align: center;
-  background: #090f1e;
-  border: 1px solid #344563;
-  border-radius: 13px;
-  box-shadow: inset 0 0 15px #142c5033;
-}
-
-.stat-icon {
-  font-size: 24px;
-  margin-bottom: 9px;
-}
-
-.stat-number {
-  color: #80c5ff;
-  font-size: 25px;
-  font-weight: bold;
-  text-shadow: 0 0 12px #287bd5;
-  overflow-wrap: anywhere;
-}
-
-.stat-label {
-  color: #9eacc8;
-  font-size: 11px;
-  margin-top: 8px;
-  line-height: 1.5;
-}
-
-.stats-note {
-  color: #7889a8;
-  font-size: 11px;
-  text-align: center;
-  margin-top: 14px;
-}
-
-/* WHATSAPP */
-.whatsapp-float {
-  position: fixed;
-  right: 20px;
-  bottom: 22px;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #20c875;
-  color: white;
-  text-decoration: none;
-  box-shadow: 0 0 18px #20c87599;
-  z-index: 9999;
-  animation: floatWA 2.5s ease-in-out infinite;
-}
-
-.whatsapp-float svg {
-  width: 29px;
-  height: 29px;
-  fill: currentColor;
-}
-
-@keyframes floatWA {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-7px); }
-}
-
-footer {
-  text-align: center;
-  padding: 25px 10px;
-  color: #78849e;
-  font-size: 13px;
-  line-height: 1.8;
-}
-
-@media(max-width:500px) {
-  header {
-    min-height: 190px;
-    padding: 55px 12px;
-  }
-
-  header h1 { font-size: 27px; }
-  .panel { padding: 13px; }
-  #chat { height: 350px; }
-  button { padding: 12px; }
-
-  .stats-section { padding: 13px; }
-  .stats-grid { gap: 7px; }
-  .stat-card { padding: 14px 5px; }
-  .stat-number { font-size: 20px; }
-  .stat-label { font-size: 10px; }
-
-  .whatsapp-float {
-    right: 15px;
-    bottom: 17px;
-    width: 52px;
-    height: 52px;
-  }
-}
-
-@media(prefers-reduced-motion: reduce) {
-  .panel::before, .whatsapp-float {
-    animation: none;
-  }
-}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#080b16;color:#f4f6ff;font-family:Arial,sans-serif;min-height:100vh}
+header{min-height:220px;padding:65px 15px;text-align:center;background:linear-gradient(120deg,#050a19d9,#1e0c41c9),url("./header-bg.jpg") center/cover no-repeat,linear-gradient(135deg,#101d40,#251044);border-bottom:1px solid #354b80}
+header h1{color:#80c5ff;font-size:34px;letter-spacing:2px;text-shadow:0 0 15px #287bd5,0 0 30px #6745c5}
+header p{margin-top:10px;color:#d4dcf5;font-size:14px}
+main{width:min(850px,94%);margin:25px auto}
+.video{width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:16px;background:#111;border:1px solid #26395d}
+.video video{width:100%;height:100%;object-fit:cover}
+.panel{position:relative;margin-top:25px;padding:18px;background:#11182a;border:1px solid #26395d;border-radius:16px;isolation:isolate}
+.panel::before{content:"";position:absolute;inset:-2px;border-radius:18px;background:linear-gradient(120deg,#287bd5,#9b45ff,#00d9ff,#287bd5);background-size:300% 300%;animation:neon 5s linear infinite;z-index:-1;filter:blur(7px);opacity:.65}
+@keyframes neon{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+.heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:15px}
+.heading h2,.section-title{color:#80baff;font-size:21px}
+.status{color:#62e6a1;font-size:12px}
+.quota{margin-bottom:12px;padding:10px 12px;border:1px solid #344563;border-radius:10px;background:#090f1e;color:#aebbd5;font-size:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.quota strong{color:#80c5ff}
+#chat{height:380px;overflow-y:auto;padding:12px;background:#090f1e;border-radius:12px;border:1px solid #202e49;box-shadow:inset 0 0 18px #142c50}
+.msg{padding:12px 14px;margin:10px 0;border-radius:13px;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;font-size:14px}
+.user{background:#174b83;margin-left:auto;border-bottom-right-radius:3px}
+.ai{background:#252d43;margin-right:auto;border-bottom-left-radius:3px;border-left:3px solid #6c8cff}
+form{display:flex;gap:9px;margin-top:13px}
+input{flex:1;min-width:0;padding:14px;border:1px solid #344563;border-radius:11px;background:#080e1c;color:white;outline:none;font-size:14px}
+input:focus{border-color:#419cff;box-shadow:0 0 12px #287bd566}
+button{padding:12px 19px;border:0;border-radius:11px;background:linear-gradient(135deg,#287bd5,#6745c5);color:white;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+.info{margin-top:12px;color:#8492ae;font-size:12px;text-align:center}
+.donate-card{margin-top:25px;padding:20px;background:linear-gradient(145deg,#11182a,#17132e);border:1px solid #6745a5;border-radius:16px;box-shadow:0 0 20px #6745c522}
+.donate-description{color:#b7c2dc;font-size:14px;line-height:1.7;margin-top:10px}
+.dana-box{margin-top:18px;padding:17px;background:#090f1e;border:1px solid #344563;border-radius:13px}
+.dana-label{color:#8492ae;font-size:12px}
+.dana-number{color:#70baff;font-size:21px;font-weight:bold;margin:10px 0 15px;letter-spacing:1px}
+.dana-button{width:100%;background:linear-gradient(135deg,#087de0,#0756b5)}
+.qris-section{margin-top:22px;padding:18px;background:#090f1e;border:1px solid #443477;border-radius:13px;text-align:center}
+.qris-section h3{color:#b99aff;margin-bottom:8px}
+.qris-section p{color:#8492ae;font-size:12px;line-height:1.6}
+#qrisImage{display:none;width:100%;max-width:280px;margin:15px auto;border-radius:12px;background:white;padding:10px}
+.qris-placeholder{margin:15px auto 0;width:100%;max-width:280px;min-height:190px;border:1px dashed #6745c5;border-radius:12px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;color:#b99aff}
+.qris-placeholder span{font-size:42px}
+.stats-section{margin-top:25px;padding:20px;background:linear-gradient(145deg,#11182a,#17132e);border:1px solid #354b80;border-radius:16px;box-shadow:0 0 20px #287bd522}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stat-card{min-width:0;padding:17px 10px;text-align:center;background:#090f1e;border:1px solid #344563;border-radius:13px;box-shadow:inset 0 0 15px #142c5033}
+.stat-icon{font-size:24px;margin-bottom:9px}
+.stat-number{color:#80c5ff;font-size:25px;font-weight:bold;text-shadow:0 0 12px #287bd5;overflow-wrap:anywhere}
+.stat-label{color:#9eacc8;font-size:11px;margin-top:8px;line-height:1.5}
+.stats-note{color:#7889a8;font-size:11px;text-align:center;margin-top:14px}
+.whatsapp-float{position:fixed;right:20px;bottom:22px;width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#20c875;color:white;text-decoration:none;box-shadow:0 0 18px #20c87599;z-index:9999;animation:floatWA 2.5s ease-in-out infinite}
+.whatsapp-float svg{width:29px;height:29px;fill:currentColor}
+@keyframes floatWA{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+footer{text-align:center;padding:25px 10px;color:#78849e;font-size:13px;line-height:1.8}
+@media(max-width:500px){header{min-height:190px;padding:55px 12px}header h1{font-size:27px}.panel{padding:13px}#chat{height:350px}button{padding:12px}.stats-section{padding:13px}.stats-grid{gap:7px}.stat-card{padding:14px 5px}.stat-number{font-size:20px}.stat-label{font-size:10px}.whatsapp-float{right:15px;bottom:17px;width:52px;height:52px}}
+@media(prefers-reduced-motion:reduce){.panel::before,.whatsapp-float{animation:none}}
 </style>
 </head>
-
 <body>
-
-<header>
-  <h1>FattsXion AI</h1>
-  <p>Welcome To My AI FattsXion</p>
-</header>
-
+<header><h1>FattsXion AI</h1><p>Welcome To My AI FattsXion</p></header>
 <main>
+<div class="video"><video autoplay muted loop playsinline preload="auto"><source src="./video.mp4" type="video/mp4"></video></div>
 
-  <div class="video">
-    <video autoplay muted loop playsinline preload="auto">
-      <source src="./video.mp4" type="video/mp4">
-    </video>
-  </div>
+<section class="panel">
+<div class="heading"><h2>FattsXion AI</h2><span class="status">● Online</span></div>
+<div class="quota"><span id="quotaText">Sisa chat: memuat...</span><span id="quotaReset">Reset: --</span></div>
+<div id="chat"><div class="msg ai">Mau Tau Tentang Apa Bro?. Gua Tau Semua!!!</div></div>
+<form id="form">
+<input id="message" type="text" placeholder="Tulis pesan..." autocomplete="off" required>
+<button id="send" type="submit">Kirim</button>
+</form>
+<p class="info">FattsXion AI · Powered by FattsXion</p>
+</section>
 
-  <!-- CHAT AI -->
-  <section class="panel">
-    <div class="heading">
-      <h2>FattsXion AI</h2>
-      <span class="status">● Online</span>
-    </div>
+<section class="donate-card">
+<h2 class="section-title">💜 Dukung Developer</h2>
+<p class="donate-description">Bantu FattsXion AI terus berkembang! Donasi kamu akan digunakan untuk mendukung pengembangan dan pemeliharaan website ini. Terima kasih atas dukunganmu!</p>
+<div class="dana-box">
+<div class="dana-label">DONASI MELALUI DANA</div>
+<div class="dana-number">089502012689</div>
+<button class="dana-button" type="button" onclick="copyDana()">Salin Nomor DANA</button>
+</div>
+<div class="qris-section">
+<h3>▦ DONASI VIA QRIS</h3>
+<p>Scan QRIS DANA Bisnis berikut untuk memberikan dukungan.</p>
+<img id="qrisImage" src="./qris-dana.png" alt="QRIS DANA Bisnis">
+<div class="qris-placeholder" id="qrisPlaceholder"><span>▦</span><strong>QRIS DANA Bisnis</strong><small>QRIS belum ditambahkan developer</small></div>
+</div>
+</section>
 
-    <div id="chat">
-      <div class="msg ai">
-        Mau Tau Tentang Apa Bro?. Gua Tau Semua!!!
-      </div>
-    </div>
-
-    <form id="form">
-      <input
-        id="message"
-        type="text"
-        placeholder="Tulis pesan..."
-        autocomplete="off"
-        required
-      >
-      <button id="send" type="submit">Kirim</button>
-    </form>
-
-    <p class="info">FattsXion AI · Powered by FattsXion</p>
-  </section>
-
-  <!-- DONASI -->
-  <section class="donate-card">
-    <h2 class="section-title">💜 Dukung Developer</h2>
-
-    <p class="donate-description">
-      Bantu FattsXion AI terus berkembang!
-      Donasi kamu akan digunakan untuk mendukung
-      pengembangan dan pemeliharaan website ini.
-      Terima kasih atas dukunganmu!
-    </p>
-
-    <div class="dana-box">
-      <div class="dana-label">DONASI MELALUI DANA</div>
-      <div class="dana-number">089502012689</div>
-
-      <button class="dana-button" type="button" onclick="copyDana()">
-        Salin Nomor DANA
-      </button>
-    </div>
-
-    <div class="qris-section">
-      <h3>▦ DONASI VIA QRIS</h3>
-      <p>
-        Scan QRIS DANA Bisnis berikut untuk memberikan dukungan.
-      </p>
-
-      <img
-        id="qrisImage"
-        src="./qris-dana.png"
-        alt="QRIS DANA Bisnis"
-      >
-
-      <div class="qris-placeholder" id="qrisPlaceholder">
-        <span>▦</span>
-        <strong>QRIS DANA Bisnis</strong>
-        <small>QRIS belum ditambahkan developer</small>
-      </div>
-    </div>
-  </section>
-
-  <!-- STATISTIK DI PALING BAWAH -->
-  <section class="stats-section">
-    <h2 class="section-title">📊 Statistik FattsXion</h2>
-
-    <div class="stats-grid">
-      <div class="stat-card">
-        <div class="stat-icon">👥</div>
-        <div class="stat-number" id="uniqueVisitors">-</div>
-        <div class="stat-label">Pengunjung Unik</div>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-icon">🌐</div>
-        <div class="stat-number" id="totalVisits">-</div>
-        <div class="stat-label">Total Kunjungan</div>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-icon">💬</div>
-        <div class="stat-number" id="totalMessages">-</div>
-        <div class="stat-label">Pesan AI</div>
-      </div>
-    </div>
-
-    <p class="stats-note" id="statsStatus">
-      Memuat statistik...
-    </p>
-  </section>
-
+<section class="stats-section">
+<h2 class="section-title">📊 Statistik FattsXion</h2>
+<div class="stats-grid">
+<div class="stat-card"><div class="stat-icon">👥</div><div class="stat-number" id="uniqueVisitors">-</div><div class="stat-label">Pengunjung Unik</div></div>
+<div class="stat-card"><div class="stat-icon">🌐</div><div class="stat-number" id="totalVisits">-</div><div class="stat-label">Total Kunjungan</div></div>
+<div class="stat-card"><div class="stat-icon">💬</div><div class="stat-number" id="totalMessages">-</div><div class="stat-label">Pesan AI</div></div>
+</div>
+<p class="stats-note" id="statsStatus">Memuat statistik...</p>
+</section>
 </main>
 
-<!-- WHATSAPP FLOATING -->
-<a
-  class="whatsapp-float"
-  href="https://wa.me/6285773060834"
-  target="_blank"
-  rel="noopener noreferrer"
-  aria-label="Hubungi developer"
-  title="Hubungi Developer"
->
-  <svg viewBox="0 0 24 24">
-    <path d="M20.5 3.5A11.8 11.8 0 0 0 12.1 0C5.6 0 .3 5.3.3 11.8c0 2.1.5 4.1 1.6 5.9L0 24l6.5-1.7a11.8 11.8 0 0 0 5.6 1.4h.1c6.5 0 11.8-5.3 11.8-11.8 0-3.2-1.3-6.2-3.5-8.4zM12.1 21.7c-1.7 0-3.4-.5-4.8-1.3l-.4-.2-3.9 1 1-3.8-.3-.4a9.8 9.8 0 1 1 8.4 4.7z"/>
-  </svg>
+<a class="whatsapp-float" href="https://wa.me/6285773060834" target="_blank" rel="noopener noreferrer" aria-label="Hubungi developer" title="Hubungi Developer">
+<svg viewBox="0 0 24 24"><path d="M20.5 3.5A11.8 11.8 0 0 0 12.1 0C5.6 0 .3 5.3.3 11.8c0 2.1.5 4.1 1.6 5.9L0 24l6.5-1.7a11.8 11.8 0 0 0 5.6 1.4h.1c6.5 0 11.8-5.3 11.8-11.8 0-3.2-1.3-6.2-3.5-8.4zM12.1 21.7c-1.7 0-3.4-.5-4.8-1.3l-.4-.2-3.9 1 1-3.8-.3-.4a9.8 9.8 0 1 1 8.4 4.7z"/></svg>
 </a>
-
-<footer>
-  © 2026 FattsXion Hub · All Rights Reserved
-  <br>
-  Developed with ❤️ by FattsXion
-</footer>
+<footer>© 2026 FattsXion Hub · All Rights Reserved<br>Developed with ❤️ by FattsXion</footer>
 
 <script>
-const API_URL = "https://fatteh.vercel.app/api/chat";
-const STATS_API_URL = "https://fatteh.vercel.app/api/stats";
+const API_URL="https://fatteh.vercel.app/api/chat";
+const STATS_API_URL="https://fatteh.vercel.app/api/stats";
+const chat=document.getElementById("chat");
+const form=document.getElementById("form");
+const input=document.getElementById("message");
+const send=document.getElementById("send");
+const HISTORY_KEY="fattsxion_chat_history_v1";
+const USER_KEY="fattsxion_chat_user_id";
+const numberFormat=new Intl.NumberFormat("id-ID");
 
-const chat = document.getElementById("chat");
-const form = document.getElementById("form");
-const input = document.getElementById("message");
-const send = document.getElementById("send");
+function makeId(){
+ return window.crypto&&crypto.randomUUID?crypto.randomUUID():
+ "user-"+Date.now()+"-"+Math.random().toString(36).slice(2);
+}
+function getUserId(){
+ try{
+  let id=localStorage.getItem(USER_KEY);
+  if(!id){id=makeId();localStorage.setItem(USER_KEY,id);}
+  return id;
+ }catch(e){return makeId();}
+}
+const userId=getUserId();
 
-let history = [];
-
-const numberFormat = new Intl.NumberFormat("id-ID");
-
-function renderStats(stats) {
-  if (!stats) return;
-
-  document.getElementById("uniqueVisitors").textContent =
-    numberFormat.format(stats.unique_visitors ?? 0);
-
-  document.getElementById("totalVisits").textContent =
-    numberFormat.format(stats.total_visits ?? 0);
-
-  document.getElementById("totalMessages").textContent =
-    numberFormat.format(stats.total_ai_messages ?? 0);
-
-  document.getElementById("statsStatus").textContent =
-    "Statistik berhasil diperbarui";
+function loadHistory(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");
+  return Array.isArray(saved)?saved.filter(x=>x&&(x.role==="user"||x.role==="assistant")&&typeof x.text==="string").slice(-40):[];
+ }catch(e){return [];}
+}
+let history=loadHistory();
+function saveHistory(){
+ try{localStorage.setItem(HISTORY_KEY,JSON.stringify(history.slice(-40));}
+ catch(e){console.warn("Riwayat tidak bisa disimpan:",e);}
+}
+function addMessage(text,type){
+ const div=document.createElement("div");
+ div.className="msg "+type;
+ div.textContent=text;
+ chat.appendChild(div);
+ chat.scrollTop=chat.scrollHeight;
+ return div;
+}
+function restoreChat(){
+ if(!history.length)return;
+ chat.innerHTML="";
+ history.forEach(item=>addMessage(item.text,item.role==="user"?"user":"ai"));
 }
 
-async function statsRequest(action, extra = {}) {
-  const response = await fetch(STATS_API_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      action,
-      ...extra
-    })
+function renderStats(stats){
+ if(!stats)return;
+ document.getElementById("uniqueVisitors").textContent=numberFormat.format(stats.unique_visitors??0);
+ document.getElementById("totalVisits").textContent=numberFormat.format(stats.total_visits??0);
+ document.getElementById("totalMessages").textContent=numberFormat.format(stats.total_ai_messages??0);
+ document.getElementById("statsStatus").textContent="Statistik berhasil diperbarui";
+}
+async function statsRequest(action,extra={}){
+ const response=await fetch(STATS_API_URL,{
+  method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({action,...extra})
+ });
+ const data=await response.json();
+ if(!response.ok)throw new Error(data.error||"Gagal mengambil statistik");
+ return data;
+}
+function getVisitorId(){
+ const key="fattsxion_visitor_id";
+ try{
+  let id=localStorage.getItem(key);
+  if(!id){id=makeId();localStorage.setItem(key,id);}
+  return id;
+ }catch(e){return makeId();}
+}
+async function initializeStats(){
+ try{renderStats(await statsRequest("visit",{visitor_id:getVisitorId()}));}
+ catch(e){document.getElementById("statsStatus").textContent="Statistik belum dapat dimuat";console.error(e);}
+}
+async function recordAIMessage(){
+ try{renderStats(await statsRequest("message"));}
+ catch(e){console.error("Gagal mencatat pesan AI:",e);}
+}
+async function copyDana(){
+ const number="089502012689";
+ try{await navigator.clipboard.writeText(number);alert("Nomor DANA berhasil disalin!");}
+ catch(e){alert("Silakan salin nomor DANA: "+number);}
+}
+
+const qrisImage=document.getElementById("qrisImage");
+const qrisPlaceholder=document.getElementById("qrisPlaceholder");
+qrisImage.onload=()=>{qrisImage.style.display="block";qrisPlaceholder.style.display="none";};
+qrisImage.onerror=()=>{qrisImage.style.display="none";qrisPlaceholder.style.display="flex";};
+
+function updateQuota(data){
+ const q=data?.quota||data?.data?.quota||data;
+ if(!q||typeof q.remaining!=="number")return;
+ document.getElementById("quotaText").innerHTML="Sisa chat: <strong>"+q.remaining+"/10</strong>";
+ const reset=document.getElementById("quotaReset");
+ if(q.reset_at){
+  const date=new Date(q.reset_at);
+  reset.textContent="Reset: "+(Number.isNaN(date.getTime())?"--":date.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}));
+ }else reset.textContent="Reset setiap 3 jam";
+}
+async function refreshQuota(){
+ try{
+  const response=await fetch(API_URL,{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({action:"status",user_id:userId})
   });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.error || "Gagal mengambil statistik");
-  }
-
-  return data;
+  const data=await response.json();
+  if(response.ok)updateQuota(data);
+  else document.getElementById("quotaText").textContent="Kuota belum dapat dimuat";
+ }catch(e){
+  document.getElementById("quotaText").textContent="Kuota belum dapat dimuat";
+  console.error("Quota status:",e);
+ }
 }
 
-function getVisitorId() {
-  const storageKey = "fattsxion_visitor_id";
-
-  try {
-    let visitorId = localStorage.getItem(storageKey);
-
-    if (!visitorId) {
-      visitorId = (
-        window.crypto && crypto.randomUUID
-          ? crypto.randomUUID()
-          : "visitor-" + Date.now() + "-" +
-            Math.random().toString(36).slice(2)
-      );
-
-      localStorage.setItem(storageKey, visitorId);
-    }
-
-    return visitorId;
-  } catch (error) {
-    return "visitor-" + Date.now() + "-" +
-      Math.random().toString(36).slice(2);
-  }
-}
-
-async function initializeStats() {
-  const status = document.getElementById("statsStatus");
-
-  try {
-    const stats = await statsRequest("visit", {
-      visitor_id: getVisitorId()
-    });
-
-    renderStats(stats);
-  } catch (error) {
-    status.textContent = "Statistik belum dapat dimuat";
-    console.error("Stats error:", error);
-  }
-}
-
-async function recordAIMessage() {
-  try {
-    const stats = await statsRequest("message");
-    renderStats(stats);
-  } catch (error) {
-    console.error("Gagal mencatat pesan AI:", error);
-  }
-}
-
-function addMessage(text, type) {
-  const div = document.createElement("div");
-  div.className = "msg " + type;
-  div.textContent = text;
-  chat.appendChild(div);
-  chat.scrollTop = chat.scrollHeight;
-  return div;
-}
-
-async function copyDana() {
-  const number = "089502012689";
-
-  try {
-    await navigator.clipboard.writeText(number);
-    alert("Nomor DANA berhasil disalin!");
-  } catch (error) {
-    alert("Silakan salin nomor DANA: " + number);
-  }
-}
-
-/* QRIS */
-const qrisImage = document.getElementById("qrisImage");
-const qrisPlaceholder = document.getElementById("qrisPlaceholder");
-
-qrisImage.onload = function() {
-  qrisImage.style.display = "block";
-  qrisPlaceholder.style.display = "none";
-};
-
-qrisImage.onerror = function() {
-  qrisImage.style.display = "none";
-  qrisPlaceholder.style.display = "flex";
-};
-
-/* CATAT KUNJUNGAN */
+restoreChat();
 initializeStats();
+refreshQuota();
 
-/* CHAT AI */
-form.addEventListener("submit", async function(e) {
-  e.preventDefault();
+form.addEventListener("submit",async function(e){
+ e.preventDefault();
+ const prompt=input.value.trim();
+ if(!prompt||send.disabled)return;
 
-  const prompt = input.value.trim();
-  if (!prompt || send.disabled) return;
+ addMessage(prompt,"user");
+ input.value="";
+ send.disabled=true;
+ const loading=addMessage("FattsXion AI sedang berpikir...","ai");
+ history.push({role:"user",text:prompt});
+ saveHistory();
 
-  addMessage(prompt, "user");
-  input.value = "";
-  send.disabled = true;
-
-  const loading = addMessage(
-    "FattsXion AI sedang berpikir...",
-    "ai"
-  );
-
-  history.push({
-    role: "user",
-    text: prompt
+ try{
+  const response=await fetch(API_URL,{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({user_id:userId,messages:history.slice(-12)})
   });
+  const data=await response.json();
+  if(data.quota)updateQuota(data.quota);
+  else if(typeof data.remaining==="number")updateQuota(data);
 
-  try {
-    const response = await fetch(API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        messages: history
-      })
-    });
+  if(!response.ok)throw new Error(data.error||"Backend gagal merespons.");
+  if(!data.reply)throw new Error("Jawaban AI kosong.");
 
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || "Backend gagal merespons.");
-    }
-
-    if (!data.reply) {
-      throw new Error("Jawaban AI kosong.");
-    }
-
-    loading.textContent = data.reply;
-
-    history.push({
-      role: "assistant",
-      text: data.reply
-    });
-
-    recordAIMessage();
-
-  } catch (error) {
-    loading.textContent = "Gagal: " + error.message;
-    history.pop();
-
-  } finally {
-    send.disabled = false;
-    input.focus();
-    chat.scrollTop = chat.scrollHeight;
-  }
+  loading.textContent=data.reply;
+  history.push({role:"assistant",text:data.reply});
+  saveHistory();
+  recordAIMessage();
+  if(data.quota)updateQuota(data.quota);
+  else if(typeof data.remaining==="number")updateQuota(data);
+  else refreshQuota();
+ }catch(error){
+  loading.textContent="Gagal: "+error.message;
+  history.pop();
+  saveHistory();
+  refreshQuota();
+ }finally{
+  send.disabled=false;
+  input.focus();
+  chat.scrollTop=chat.scrollHeight;
+ }
 });
 </script>
-
 </body>
-  </html>
+</html>
