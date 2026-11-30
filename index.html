@@ -421,10 +421,13 @@ const STATS_URL = "https://fatteh.vercel.app/api/stats";
 
 function updateLiveClock() {
   const now = new Date();
-  $("liveClock").textContent = new Intl.DateTimeFormat("id-ID", {
+  const clock = document.getElementById("liveClock");
+  const date = document.getElementById("liveClockDate");
+  if (!clock || !date) return;
+  clock.textContent = new Intl.DateTimeFormat("id-ID", {
     timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
   }).format(now);
-  $("liveClockDate").textContent = new Intl.DateTimeFormat("id-ID", {
+  date.textContent = new Intl.DateTimeFormat("id-ID", {
     timeZone: "Asia/Jakarta", weekday: "long", day: "2-digit", month: "long", year: "numeric"
   }).format(now) + " · WIB";
 }
