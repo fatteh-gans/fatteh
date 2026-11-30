@@ -51,6 +51,11 @@ header p{color:#c5d5f4;margin:10px 0}
 .drawer-chat{width:100%;text-align:left;background:transparent;color:#dce7fb;border:1px solid transparent;border-radius:9px;padding:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .drawer-chat:hover,.drawer-chat.active{background:#192744;border-color:var(--border)}
 .drawer-empty{color:var(--muted);font-size:13px;padding:8px}
+.drawer-persona{padding:12px 0 14px;border-bottom:1px solid var(--border)}
+.persona-label{display:block;color:#cbd8f0;font-size:12px;margin:10px 0 6px}
+.persona-select,.persona-textarea{display:block;width:100%;background:#080e1d;color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px;font-size:13px}
+.persona-textarea{resize:vertical;min-height:76px;line-height:1.45}
+.persona-save{margin-top:9px}
 .card{
   background:linear-gradient(145deg,var(--panel),#0c1224);
   border:1px solid var(--border);border-radius:18px;
@@ -193,6 +198,24 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
     <button class="tool-btn" id="closeDrawer" type="button" aria-label="Tutup menu">✕</button>
   </div>
   <button class="drawer-action" id="newChatBtn" type="button">＋ Obrolan baru</button>
+  <section class="drawer-persona">
+    <div class="muted drawer-section-title">🎭 Atur karakter AI</div>
+    <label class="persona-label" for="personaPreset">Pilih gaya bicara</label>
+    <select id="personaPreset" class="persona-select">
+      <option value="santai">😎 Santai dan ramah</option>
+      <option value="imut">🥰 Imut dan ceria</option>
+      <option value="marah">😤 Galak dan gampang kesal (bercanda)</option>
+      <option value="cuek">😐 Cuek dan singkat</option>
+      <option value="formal">🎩 Formal dan profesional</option>
+      <option value="guru">📚 Sabar seperti guru</option>
+      <option value="roasting">🔥 Humor dan roasting ringan</option>
+      <option value="custom">✍️ Buat karakter sendiri</option>
+    </select>
+    <label class="persona-label" for="customPersona">Deskripsikan karakter AI</label>
+    <textarea id="customPersona" class="persona-textarea" rows="3" maxlength="500" placeholder="Contoh: bicara imut, ceria, pakai emoji secukupnya..."></textarea>
+    <button class="drawer-action persona-save" id="savePersonaBtn" type="button">Simpan gaya AI</button>
+    <div class="auth-status" id="personaStatus">Gaya AI tersimpan di perangkat ini.</div>
+  </section>
   <section class="drawer-account">
     <div class="muted drawer-section-title">🔐 Akun</div>
     <div class="auth-panel">
@@ -242,17 +265,7 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
       <img class="mascot" src="header-bg.jpg" alt="FattsXion">
     </div>
 
-    <div class="toolbar">
-      <select id="mode" aria-label="Mode AI">
-        <option value="santai">😎 Santai</option>
-        <option value="formal">🎩 Formal</option>
-        <option value="guru">📚 Guru</option>
-        <option value="roasting">🔥 Roasting</option>
-      </select>
-      <button class="tool-btn" id="rememberBtn" type="button">🧠 Simpan memori</button>
-      <button class="tool-btn" id="clearBtn" type="button">🗑️ Hapus chat</button>
-      <button class="tool-btn" id="exportBtn" type="button">📥 Ekspor</button>
-    </div>
+
 
     <div class="chat-box" id="chatBox" aria-live="polite">
       <div class="msg ai">
@@ -586,6 +599,7 @@ function setAuthSession(session, user) {
     if (user?.id) {
       userId = user.id;
       localStorage.setItem(USER_KEY, userId);
+      if ($("personaPreset")) loadPersonaSettings();
     }
     $("authStatus").textContent = "Login sebagai " + (user?.email || "akun Supabase") + ".";
     $("loginBtn").hidden = true;
@@ -838,7 +852,8 @@ $("chatForm").addEventListener("submit", async event => {
         role: "user",
         text: promptText || "Tolong analisis gambar yang saya kirim."
       }],
-      mode: $("mode").value
+      mode: localStorage.getItem("fattsxion_persona_" + userId) || "santai",
+      customPersona: localStorage.getItem("fattsxion_custom_persona_" + userId) || ""
     };
 
     if (imageToSend) {
@@ -869,60 +884,28 @@ $("chatForm").addEventListener("submit", async event => {
   }
 });
 
-$("rememberBtn").addEventListener("click", async () => {
-  const memory = prompt("Tulis informasi yang ingin disimpan AI:");
-
-  if (!memory || !memory.trim()) return;
-
-  try {
-    await apiRequest({
-      action: "remember",
-      memory: memory.trim()
-    });
-
-    alert("Memori berhasil disimpan.");
-  } catch (error) {
-    alert("Gagal menyimpan memori: " + error.message);
+function loadPersonaSettings() {
+  const preset = localStorage.getItem("fattsxion_persona_" + userId) || "santai";
+  const custom = localStorage.getItem("fattsxion_custom_persona_" + userId) || "";
+  $("personaPreset").value = preset;
+  $("customPersona").value = custom;
+  $("customPersona").disabled = preset !== "custom";
+}
+$("personaPreset").addEventListener("change", () => {
+  $("customPersona").disabled = $("personaPreset").value !== "custom";
+});
+$("savePersonaBtn").addEventListener("click", () => {
+  const preset = $("personaPreset").value;
+  const custom = $("customPersona").value.trim().slice(0, 500);
+  if (preset === "custom" && !custom) {
+    $("personaStatus").textContent = "Tulis dulu karakter AI yang kamu inginkan.";
+    return;
   }
+  localStorage.setItem("fattsxion_persona_" + userId, preset);
+  localStorage.setItem("fattsxion_custom_persona_" + userId, custom);
+  $("personaStatus").textContent = "Gaya AI berhasil disimpan. Berlaku untuk chat berikutnya.";
 });
-
-$("clearBtn").addEventListener("click", async () => {
-  if (!confirm("Hapus semua riwayat chat akun ini?")) return;
-
-  try {
-    await apiRequest({ action: "clear_history" });
-
-    history = [];
-    localStorage.removeItem(chatStorageKey());
-    activeChatId = makeId();
-    localStorage.setItem("fattsxion_active_chat_" + userId, activeChatId);
-    chatBox.innerHTML = "";
-    addMessage("assistant", "Riwayat chat sudah dibersihkan.", false);
-    saveCurrentConversation();
-  } catch (error) {
-    alert("Gagal menghapus riwayat: " + error.message);
-  }
-});
-
-$("exportBtn").addEventListener("click", () => {
-  const text = history.map(item => {
-    const label = item.role === "user" ? "Kamu" : "FattsXion AI";
-    return `${label}:\n${item.text}`;
-  }).join("\n\n");
-
-  const blob = new Blob([text], {
-    type: "text/plain;charset=utf-8"
-  });
-
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-
-  link.href = url;
-  link.download = "fattsxion-chat.txt";
-  link.click();
-
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
+loadPersonaSettings();
 
 $("copyDana").addEventListener("click", async () => {
   try {
