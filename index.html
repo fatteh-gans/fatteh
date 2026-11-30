@@ -889,11 +889,8 @@ function loadPersonaSettings() {
   const custom = localStorage.getItem("fattsxion_custom_persona_" + userId) || "";
   $("personaPreset").value = preset;
   $("customPersona").value = custom;
-  $("customPersona").disabled = preset !== "custom";
+  $("customPersona").disabled = false;
 }
-$("personaPreset").addEventListener("change", () => {
-  $("customPersona").disabled = $("personaPreset").value !== "custom";
-});
 $("savePersonaBtn").addEventListener("click", () => {
   const preset = $("personaPreset").value;
   const custom = $("customPersona").value.trim().slice(0, 500);
