@@ -579,7 +579,16 @@ module.exports = async (req, res) => {
         body: JSON.stringify({ [readField]: true })
       });
 
-      return send(res, 200, { conversation, messages });
+      return send(res, 200, {
+        conversation: {
+          id: conversation.id,
+          visitor_name: conversation.visitor_name,
+          status: conversation.status,
+          created_at: conversation.created_at,
+          updated_at: conversation.updated_at
+        },
+        messages
+      });
     }
 
     if (action === "support_owner_list") {
