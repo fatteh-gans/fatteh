@@ -1,197 +1,160 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FattsXion Hub</title>
-<meta name="theme-color" content="#080b18">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FattsXion AI</title>
 <style>
-:root{--bg:#080b18;--panel:#11172b;--blue:#42c8ff;--purple:#9b6cff;--text:#eef3ff;--muted:#9aa8c5}
-*{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{font-family:Arial,sans-serif;background:radial-gradient(circle at top right,#18234b 0,transparent 35%),var(--bg);color:var(--text);min-height:100vh}
-header{padding:22px 7%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff12;position:sticky;top:0;background:#080b18dd;backdrop-filter:blur(15px);z-index:5}
-.logo{font-size:22px;font-weight:900;letter-spacing:1px}.logo span{color:var(--blue)}
-nav{display:flex;gap:18px;flex-wrap:wrap}
-nav a{color:var(--muted);text-decoration:none;font-size:13px}
-nav a:hover{color:var(--blue)}
-main{max-width:1100px;margin:auto;padding:45px 22px}
-.hero{padding:75px 25px;text-align:center;border:1px solid #ffffff18;border-radius:25px;background:linear-gradient(135deg,#14203d99,#25164a77);box-shadow:0 20px 70px #0005}
-.tag{display:inline-block;padding:8px 14px;border:1px solid #42c8ff55;border-radius:30px;color:var(--blue);font-size:12px;margin-bottom:20px}
-h1{font-size:clamp(38px,8vw,68px);margin-bottom:15px}
-h1 span{background:linear-gradient(90deg,var(--blue),var(--purple));background-clip:text;color:transparent}
-.hero p{color:var(--muted);line-height:1.7;max-width:550px;margin:0 auto 25px}
-.btn{display:inline-block;padding:12px 20px;border:0;border-radius:12px;background:linear-gradient(90deg,#239fe9,#8559ed);color:white;text-decoration:none;font-weight:bold;cursor:pointer}
-section{margin-top:55px}
-.section-title{font-size:25px;margin-bottom:18px}
-.section-title span{color:var(--blue)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
-.card{background:var(--panel);border:1px solid #ffffff12;border-radius:17px;padding:22px;transition:.2s}
-.card:hover{transform:translateY(-4px);border-color:#42c8ff66}
-.card h3{margin-bottom:10px}.card p{color:var(--muted);font-size:14px;line-height:1.6}
-input,textarea{width:100%;padding:12px;background:#080d1d;border:1px solid #ffffff22;border-radius:10px;color:white;margin:8px 0}
-textarea{min-height:100px;resize:vertical}
-.result{color:var(--blue);margin-top:10px;word-break:break-word}
-.music{position:fixed;right:18px;bottom:18px;z-index:8;background:#151d36;border:1px solid #42c8ff66;border-radius:16px;padding:13px 16px;box-shadow:0 8px 30px #0008}
-.music button{background:transparent;border:0;color:white;font-size:14px;cursor:pointer}
-.music small{display:block;color:var(--muted);font-size:10px;margin-top:5px}
-#musicPrompt{position:fixed;inset:0;background:#050817eF;z-index:20;display:none;align-items:center;justify-content:center;padding:20px}
-.prompt-box{background:#151d36;border:1px solid #42c8ff66;border-radius:22px;padding:30px;text-align:center;max-width:350px;width:100%}
-.prompt-box p{color:var(--muted);margin:12px 0 20px;line-height:1.5}
-footer{text-align:center;padding:35px 15px;color:var(--muted);font-size:12px;margin-top:50px;border-top:1px solid #ffffff12}
-@media(max-width:600px){header{align-items:flex-start;gap:14px;flex-direction:column}nav{gap:14px}.hero{padding:55px 18px}}
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080b16;color:#f4f6ff;
+ font-family:Arial,sans-serif;
+ height:100dvh;display:flex;justify-content:center;
+}
+.app{
+ width:100%;max-width:850px;height:100dvh;
+ display:flex;flex-direction:column;
+ background:#0c1120;border-left:1px solid #ffffff12;
+ border-right:1px solid #ffffff12;
+}
+header{
+ padding:17px 20px;border-bottom:1px solid #ffffff15;
+ display:flex;align-items:center;justify-content:space-between;
+}
+.logo{font-size:20px;font-weight:900}
+.logo span{color:#49caff}
+.status{font-size:11px;color:#70e7b0}
+.video{
+ width:100%;aspect-ratio:19/8;background:#111a31;
+ overflow:hidden;position:relative;
+}
+.video video{
+ width:100%;height:100%;object-fit:cover;
+}
+.video-placeholder{
+ position:absolute;inset:0;display:flex;
+ align-items:center;justify-content:center;
+ color:#7186b4;font-size:13px;pointer-events:none;
+}
+.chat{
+ flex:1;overflow-y:auto;padding:22px;
+ display:flex;flex-direction:column;gap:17px;
+}
+.welcome{text-align:center;margin:auto 0;color:#9aa9c8}
+.welcome h2{color:white;font-size:25px}
+.welcome p{font-size:13px;line-height:1.6}
+.message{
+ max-width:85%;padding:13px 15px;border-radius:15px;
+ font-size:14px;line-height:1.6;white-space:pre-wrap;
+ overflow-wrap:anywhere;
+}
+.bot{
+ align-self:flex-start;background:#18233d;
+ border:1px solid #31466c;
+ border-bottom-left-radius:4px;
+}
+.user{
+ align-self:flex-end;
+ background:linear-gradient(120deg,#176bb0,#6747bd);
+ border-bottom-right-radius:4px;
+}
+.composer{
+ padding:14px;border-top:1px solid #ffffff15;
+ display:flex;gap:10px;background:#0c1120;
+}
+textarea{
+ flex:1;resize:none;max-height:110px;min-height:48px;
+ padding:14px;background:#151d30;color:white;
+ border:1px solid #ffffff20;border-radius:13px;
+ outline:none;font:14px Arial;
+}
+textarea:focus{border-color:#49caff}
+button{
+ width:52px;border:0;border-radius:13px;
+ background:linear-gradient(135deg,#28a9ed,#8757e8);
+ color:white;font-size:20px;cursor:pointer;
+}
+button:disabled{opacity:.5}
+.note{
+ padding:0 14px 10px;text-align:center;
+ color:#677694;font-size:10px;
+}
 </style>
 </head>
 <body>
+<div class="app">
 
 <header>
-  <div class="logo">FATTS<span>XION</span></div>
-  <nav>
-    <a href="#home">Home</a>
-    <a href="#about">About</a>
-    <a href="#projects">Projects</a>
-    <a href="#tools">Tools</a>
-    <a href="#contact">Contact</a>
-  </nav>
+ <div class="logo">FATTS<span>XION</span> AI</div>
+ <div class="status">● ONLINE</div>
 </header>
 
-<main>
-  <div class="hero" id="home">
-    <div class="tag">✦ PERSONAL DIGITAL HUB</div>
-    <h1>WELCOME TO<br><span>FATTSXION</span></h1>
-    <p>Tempat berkumpulnya project, kreativitas, teknologi, dan berbagai tools dalam satu website.</p>
-    <a class="btn" href="#projects">Jelajahi Website</a>
-  </div>
-
-  <section id="about">
-    <h2 class="section-title">About <span>Me</span></h2>
-    <div class="card">
-      <h3>👨‍💻 FattsXion</h3>
-      <p>Selamat datang di website pribadi gue. Di sini kamu bisa menemukan berbagai project, tools sederhana, dan informasi seputar aktivitas digital.</p>
-    </div>
-  </section>
-
-  <section id="projects">
-    <h2 class="section-title">My <span>Projects</span></h2>
-    <div class="grid">
-      <div class="card"><h3>🌐 Website Hub</h3><p>Website pribadi FattsXion dengan tampilan modern.</p></div>
-      <div class="card"><h3>🤖 AI Project</h3><p>Eksperimen chatbot dan teknologi kecerdasan buatan.</p></div>
-      <div class="card"><h3>🎮 Gaming</h3><p>Project dan aktivitas seputar dunia gaming.</p></div>
-    </div>
-  </section>
-
-  <section id="tools">
-    <h2 class="section-title">Mini <span>Tools</span></h2>
-    <div class="grid">
-      <div class="card">
-        <h3>📝 Word Counter</h3>
-        <textarea id="words" placeholder="Masukkan teks di sini..." oninput="countWords()"></textarea>
-        <div class="result" id="wordResult">0 kata · 0 karakter</div>
-      </div>
-      <div class="card">
-        <h3>🔠 Text Converter</h3>
-        <input id="textInput" placeholder="Masukkan teks...">
-        <button class="btn" onclick="convertText('upper')">UPPERCASE</button>
-        <button class="btn" onclick="convertText('lower')">lowercase</button>
-        <div class="result" id="converted"></div>
-      </div>
-      <div class="card">
-        <h3>🧮 Calculator</h3>
-        <input id="calcInput" placeholder="Contoh: 25*4+10">
-        <button class="btn" onclick="calculate()">Hitung</button>
-        <div class="result" id="calcResult"></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="contact">
-    <h2 class="section-title">Contact <span>Me</span></h2>
-    <div class="grid">
-      <div class="card"><h3>📱 TikTok</h3><p>@fattssxxx</p></div>
-      <div class="card"><h3>🌍 Website</h3><p>fattsxion.my.id</p></div>
-    </div>
-  </section>
-</main>
-
-<div class="music">
-  <button id="musicButton" onclick="toggleMusic()">▶ Putar Musik</button>
-  <small>FATTSXION MUSIC PLAYER</small>
+<div class="video">
+ <video autoplay muted loop playsinline>
+  <source src="video.mp4" type="video/mp4">
+ </video>
+ <div class="video-placeholder">Upload video.mp4 untuk menampilkan video</div>
 </div>
 
-<div id="musicPrompt">
-  <div class="prompt-box">
-    <h2>🎵 Welcome to FattsXion</h2>
-    <p>Aktifkan musik untuk menemani kunjunganmu di website ini.</p>
-    <button class="btn" onclick="startMusic()">Aktifkan Musik</button>
-  </div>
+<div class="chat" id="chat">
+ <div class="welcome" id="welcome">
+  <h2>FattsXion AI</h2>
+  <p>Asisten digital pribadi kamu.<br>Mulai percakapan dengan mengetik pesan.</p>
+ </div>
 </div>
 
-<audio id="backgroundMusic" src="music/lagu.mp3" loop preload="auto"></audio>
+<form class="composer" id="form">
+ <textarea id="prompt" rows="1"
+ placeholder="Tanyakan sesuatu kepada AI..."
+ required></textarea>
+ <button id="send" type="submit">➤</button>
+</form>
+<div class="note">FattsXion AI · Powered by AI</div>
 
-<footer>
-  © 2026 FattsXion Hub · Made with creativity
-</footer>
+</div>
 
 <script>
-const audio = document.getElementById("backgroundMusic");
-const musicButton = document.getElementById("musicButton");
-const musicPrompt = document.getElementById("musicPrompt");
+const form=document.getElementById("form");
+const promptBox=document.getElementById("prompt");
+const chat=document.getElementById("chat");
+const send=document.getElementById("send");
 
-function startMusic(){
-  audio.play().then(()=>{
-    musicButton.textContent="⏸ Pause Musik";
-    musicPrompt.style.display="none";
-  }).catch(()=>{
-    musicPrompt.style.display="flex";
-  });
+function addMessage(text,type){
+ const el=document.createElement("div");
+ el.className="message "+type;
+ el.textContent=text;
+ chat.appendChild(el);
+ chat.scrollTop=chat.scrollHeight;
+ return el;
 }
 
-function toggleMusic(){
-  if(audio.paused){
-    startMusic();
-  }else{
-    audio.pause();
-    musicButton.textContent="▶ Putar Musik";
-  }
-}
+form.addEventListener("submit",async e=>{
+ e.preventDefault();
+ const message=promptBox.value.trim();
+ if(!message)return;
 
-// Coba autoplay saat website dibuka.
-// Browser bisa menolak pemutaran otomatis dengan suara.
-window.addEventListener("load",()=>{
-  startMusic();
-  setTimeout(()=>{
-    if(audio.paused) musicPrompt.style.display="flex";
-  },900);
+ document.getElementById("welcome")?.remove();
+ addMessage(message,"user");
+ promptBox.value="";
+ send.disabled=true;
+
+ const loading=addMessage("Menghubungkan ke AI...","bot");
+
+ // Hubungkan endpoint AI milikmu di sini.
+ // Jangan simpan API key rahasia di file HTML publik.
+ loading.textContent=
+ "Chatbot belum terhubung ke API AI. Endpoint backend perlu dikonfigurasi terlebih dahulu.";
+
+ send.disabled=false;
+ promptBox.focus();
 });
 
-function countWords(){
-  const value=document.getElementById("words").value.trim();
-  const words=value?value.split(/\s+/).length:0;
-  document.getElementById("wordResult").textContent=
-    words+" kata · "+document.getElementById("words").value.length+" karakter";
-}
-
-function convertText(type){
-  const value=document.getElementById("textInput").value;
-  document.getElementById("converted").textContent=
-    type==="upper"?value.toUpperCase():value.toLowerCase();
-}
-
-function calculate(){
-  const value=document.getElementById("calcInput").value.trim();
-  const result=document.getElementById("calcResult");
-  if(!/^[0-9+\-*/().\s]+$/.test(value)){
-    result.textContent="Masukkan operasi matematika yang valid.";
-    return;
-  }
-  try{
-    const answer=Function('"use strict";return ('+value+')')();
-    result.textContent=Number.isFinite(answer)?"Hasil: "+answer:"Perhitungan tidak valid.";
-  }catch(e){
-    result.textContent="Perhitungan tidak valid.";
-  }
-}
+promptBox.addEventListener("keydown",e=>{
+ if(e.key==="Enter"&&!e.shiftKey){
+  e.preventDefault();
+  form.requestSubmit();
+ }
+});
 </script>
 </body>
 </html>
