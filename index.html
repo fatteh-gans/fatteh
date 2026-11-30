@@ -1,99 +1,46 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080b16">
 <title>FattsXion AI</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#080b16;color:#f4f6ff;
- font-family:Arial,sans-serif;
- height:100dvh;display:flex;justify-content:center;
-}
-.app{
- width:100%;max-width:850px;height:100dvh;
- display:flex;flex-direction:column;
- background:#0c1120;border-left:1px solid #ffffff12;
- border-right:1px solid #ffffff12;
-}
-header{
- padding:17px 20px;border-bottom:1px solid #ffffff15;
- display:flex;align-items:center;justify-content:space-between;
-}
-.logo{font-size:20px;font-weight:900}
-.logo span{color:#49caff}
+body{margin:0;background:#080b16;color:#f4f6ff;font-family:Arial,sans-serif;height:100dvh}
+.app{max-width:850px;height:100dvh;margin:auto;display:flex;flex-direction:column;background:#0c1120;border-inline:1px solid #ffffff12}
+header{padding:17px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff15}
+.logo{font-size:20px;font-weight:900}.logo span{color:#49caff}
 .status{font-size:11px;color:#70e7b0}
-.video{
- width:100%;aspect-ratio:16/9;background:#111a31;
- overflow:hidden;position:relative;
-}
-.video video{
- width:100%;height:100%;object-fit:cover;
-}
-.video-placeholder{
- position:absolute;inset:0;display:flex;
- align-items:center;justify-content:center;
- color:#7186b4;font-size:13px;pointer-events:none;
-}
-.chat{
- flex:1;overflow-y:auto;padding:22px;
- display:flex;flex-direction:column;gap:17px;
-}
+.video{width:100%;aspect-ratio:16/9;background:#111a31;overflow:hidden}
+.video video{width:100%;height:100%;display:block;object-fit:cover}
+.chat{flex:1;overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:16px}
 .welcome{text-align:center;margin:auto 0;color:#9aa9c8}
-.welcome h2{color:white;font-size:25px}
-.welcome p{font-size:13px;line-height:1.6}
-.message{
- max-width:85%;padding:13px 15px;border-radius:15px;
- font-size:14px;line-height:1.6;white-space:pre-wrap;
- overflow-wrap:anywhere;
-}
-.bot{
- align-self:flex-start;background:#18233d;
- border:1px solid #31466c;
- border-bottom-left-radius:4px;
-}
-.user{
- align-self:flex-end;
- background:linear-gradient(120deg,#176bb0,#6747bd);
- border-bottom-right-radius:4px;
-}
-.composer{
- padding:14px;border-top:1px solid #ffffff15;
- display:flex;gap:10px;background:#0c1120;
-}
-textarea{
- flex:1;resize:none;max-height:110px;min-height:48px;
- padding:14px;background:#151d30;color:white;
- border:1px solid #ffffff20;border-radius:13px;
- outline:none;font:14px Arial;
-}
+.welcome h2{color:white;font-size:26px}
+.welcome p{font-size:13px;line-height:1.7}
+.message{max-width:85%;padding:13px 15px;border-radius:15px;font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.bot{align-self:flex-start;background:#18233d;border:1px solid #31466c;border-bottom-left-radius:4px}
+.user{align-self:flex-end;background:linear-gradient(120deg,#176bb0,#6747bd);border-bottom-right-radius:4px}
+.composer{padding:14px;display:flex;gap:10px;border-top:1px solid #ffffff15}
+textarea{flex:1;resize:none;min-height:48px;max-height:110px;padding:14px;background:#151d30;color:white;border:1px solid #ffffff20;border-radius:13px;outline:none;font:14px Arial}
 textarea:focus{border-color:#49caff}
-button{
- width:52px;border:0;border-radius:13px;
- background:linear-gradient(135deg,#28a9ed,#8757e8);
- color:white;font-size:20px;cursor:pointer;
-}
+button{width:52px;border:0;border-radius:13px;background:linear-gradient(135deg,#28a9ed,#8757e8);color:white;font-size:20px;cursor:pointer}
 button:disabled{opacity:.5}
-.note{
- padding:0 14px 10px;text-align:center;
- color:#677694;font-size:10px;
-}
+.note{text-align:center;padding:0 10px 10px;color:#677694;font-size:10px}
 </style>
 </head>
 <body>
 <div class="app">
-
 <header>
  <div class="logo">FATTS<span>XION</span> AI</div>
  <div class="status">● ONLINE</div>
 </header>
 
 <div class="video">
- <video autoplay muted loop playsinline>
-  <source src="video.mp4" type="video/mp4">
+ <video autoplay muted loop playsinline preload="auto">
+  <source src="./video.mp4" type="video/mp4">
  </video>
- <div class="video-placeholder">Upload video.mp4 untuk menampilkan video</div>
 </div>
 
 <div class="chat" id="chat">
@@ -104,13 +51,10 @@ button:disabled{opacity:.5}
 </div>
 
 <form class="composer" id="form">
- <textarea id="prompt" rows="1"
- placeholder="Tanyakan sesuatu kepada AI..."
- required></textarea>
+ <textarea id="prompt" placeholder="Tanyakan sesuatu kepada AI..." required></textarea>
  <button id="send" type="submit">➤</button>
 </form>
 <div class="note">FattsXion AI · Powered by AI</div>
-
 </div>
 
 <script>
@@ -138,12 +82,7 @@ form.addEventListener("submit",async e=>{
  promptBox.value="";
  send.disabled=true;
 
- const loading=addMessage("Menghubungkan ke AI...","bot");
-
- // Hubungkan endpoint AI milikmu di sini.
- // Jangan simpan API key rahasia di file HTML publik.
- loading.textContent=
- "Chatbot belum terhubung ke API AI. Endpoint backend perlu dikonfigurasi terlebih dahulu.";
+ addMessage("FattsXion AI belum terhubung ke backend AI. Hubungkan API melalui server agar bisa memberikan jawaban sungguhan.","bot");
 
  send.disabled=false;
  promptBox.focus();
