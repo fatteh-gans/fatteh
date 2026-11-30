@@ -4,63 +4,244 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080b16">
 <title>FattsXion Hub</title>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#080b16;color:#f4f6ff;font-family:Arial,sans-serif}
-header{padding:24px 18px;text-align:center;background:linear-gradient(135deg,#101d40,#251044)}
-header h1{margin:0;color:#70baff}
-header p{color:#c2c9df}
-main{width:min(850px,94%);margin:24px auto}
-.video{width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:14px;background:#111}
-.video video{width:100%;height:100%;object-fit:cover}
-.panel{margin-top:22px;padding:18px;background:#11182a;border:1px solid #26395d;border-radius:16px}
-h2{margin-top:0;color:#80baff}
-#chat{height:340px;overflow-y:auto;padding:10px;background:#090f1e;border-radius:10px}
-.msg{padding:11px 13px;margin:9px 0;border-radius:12px;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere}
-.user{background:#174b83;margin-left:auto}
-.ai{background:#252d43;margin-right:auto}
-form{display:flex;gap:8px;margin-top:12px}
-input{flex:1;min-width:0;padding:13px;border:1px solid #344563;border-radius:10px;background:#080e1c;color:white}
-button{padding:12px 17px;border:0;border-radius:10px;background:#287bd5;color:white;font-weight:bold}
-button:disabled{opacity:.5}
-footer{text-align:center;padding:25px;color:#78849e;font-size:13px}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: #080b16;
+  color: #f4f6ff;
+  font-family: Arial, sans-serif;
+  min-height: 100vh;
+}
+
+header {
+  padding: 30px 15px;
+  text-align: center;
+  background: linear-gradient(135deg, #101d40, #251044);
+  border-bottom: 1px solid #25375d;
+}
+
+header h1 {
+  color: #70baff;
+  font-size: 30px;
+  letter-spacing: 1px;
+}
+
+header p {
+  margin-top: 8px;
+  color: #c2c9df;
+  font-size: 14px;
+}
+
+main {
+  width: min(850px, 94%);
+  margin: 25px auto;
+}
+
+.video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #111;
+  border: 1px solid #26395d;
+}
+
+.video video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.panel {
+  margin-top: 22px;
+  padding: 18px;
+  background: #11182a;
+  border: 1px solid #26395d;
+  border-radius: 16px;
+}
+
+.heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+.heading h2 {
+  color: #80baff;
+  font-size: 21px;
+}
+
+.status {
+  color: #62e6a1;
+  font-size: 12px;
+}
+
+#chat {
+  height: 380px;
+  overflow-y: auto;
+  padding: 12px;
+  background: #090f1e;
+  border-radius: 12px;
+  border: 1px solid #202e49;
+}
+
+.msg {
+  padding: 12px 14px;
+  margin: 10px 0;
+  border-radius: 13px;
+  max-width: 88%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  font-size: 14px;
+}
+
+.user {
+  background: #174b83;
+  margin-left: auto;
+  border-bottom-right-radius: 3px;
+}
+
+.ai {
+  background: #252d43;
+  margin-right: auto;
+  border-bottom-left-radius: 3px;
+}
+
+form {
+  display: flex;
+  gap: 9px;
+  margin-top: 13px;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #344563;
+  border-radius: 11px;
+  background: #080e1c;
+  color: white;
+  outline: none;
+  font-size: 14px;
+}
+
+input:focus {
+  border-color: #419cff;
+}
+
+button {
+  padding: 12px 19px;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #287bd5, #6745c5);
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.info {
+  margin-top: 12px;
+  color: #8492ae;
+  font-size: 12px;
+  text-align: center;
+}
+
+footer {
+  text-align: center;
+  padding: 25px 10px;
+  color: #78849e;
+  font-size: 13px;
+}
+
+@media(max-width:500px) {
+  header h1 {
+    font-size: 25px;
+  }
+
+  .panel {
+    padding: 13px;
+  }
+
+  #chat {
+    height: 350px;
+  }
+
+  button {
+    padding: 12px;
+  }
+}
 </style>
 </head>
+
 <body>
 
 <header>
-<h1>FattsXion Hub</h1>
-<p>Welcome To My AI Website</p>
+  <h1>FattsXion Hub</h1>
+  <p>Welcome to my personal website</p>
 </header>
 
 <main>
-<div class="video">
-<video autoplay muted loop playsinline preload="auto">
-<source src="./video.mp4" type="video/mp4">
-</video>
-</div>
 
-<section class="panel">
-<h2>FattsXion AI</h2>
-<div id="chat">
-<div class="msg ai">Halo! Gua FattsXionn Mau Di Bantu Apa Nii?</div>
-</div>
+  <div class="video">
+    <video autoplay muted loop playsinline preload="auto">
+      <source src="./video.mp4" type="video/mp4">
+    </video>
+  </div>
 
-<form id="form">
-<input id="message" placeholder="Tulis pesan..." autocomplete="off" required>
-<button id="send">Kirim</button>
-</form>
-</section>
+  <section class="panel">
+
+    <div class="heading">
+      <h2>FattsXion AI</h2>
+      <span class="status">● Online</span>
+    </div>
+
+    <div id="chat">
+      <div class="msg ai">
+        Halo! Saya FattsXion AI. Ada yang bisa saya bantu hari ini?
+      </div>
+    </div>
+
+    <form id="form">
+      <input
+        id="message"
+        type="text"
+        placeholder="Tulis pesan..."
+        autocomplete="off"
+        required
+      >
+      <button id="send" type="submit">Kirim</button>
+    </form>
+
+    <p class="info">
+      FattsXion AI · Powered by Gemini
+    </p>
+
+  </section>
+
 </main>
 
-<footer>© 2026 FattsXion Hub</footer>
+<footer>
+  © 2026 FattsXion Hub · All Rights Reserved
+</footer>
 
 <script>
-/* MASUKKAN API KEY DI BARIS INI */
-const API_KEY = "AQ.Ab8RN6KX4TothxDXHi8rFXGmCeMNT7YAlza9xaP0KQzs2o4F4A";
+const API_URL = "https://fatteh.vercel.app/api/chat";
 
-const MODEL = "gemini-3.5-flash-lite";
 const chat = document.getElementById("chat");
 const form = document.getElementById("form");
 const input = document.getElementById("message");
@@ -72,77 +253,73 @@ function addMessage(text, type) {
   const div = document.createElement("div");
   div.className = "msg " + type;
   div.textContent = text;
+
   chat.appendChild(div);
   chat.scrollTop = chat.scrollHeight;
+
   return div;
 }
 
-form.addEventListener("submit", async (e) => {
+form.addEventListener("submit", async function(e) {
   e.preventDefault();
 
   const prompt = input.value.trim();
+
   if (!prompt || send.disabled) return;
 
-  if (API_KEY === "MASUKKAN_API_KEY_KAMU") {
-    addMessage("API key belum dimasukkan.", "ai");
-    return;
-  }
-
   addMessage(prompt, "user");
+
   input.value = "";
   send.disabled = true;
 
-  const loading = addMessage("FattsXion AI sedang berpikir...", "ai");
+  const loading = addMessage(
+    "FattsXion AI sedang berpikir...",
+    "ai"
+  );
 
   history.push({
     role: "user",
-    parts: [{ text: prompt }]
+    text: prompt
   });
 
   try {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": API_KEY
-        },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{
-              text: "Kamu adalah FattsXion AI. Jawab dengan ramah, jelas, akurat, dan gunakan bahasa pengguna."
-            }]
-          },
-          contents: history.slice(-12)
-        })
-      }
-    );
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        messages: history
+      })
+    });
 
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.error?.message || "API gagal merespons");
+      throw new Error(
+        data.error || "Backend gagal merespons."
+      );
     }
 
-    const reply =
-      data.candidates?.[0]?.content?.parts
-        ?.map(part => part.text || "")
-        .join("") || "AI tidak memberikan jawaban.";
+    if (!data.reply) {
+      throw new Error("Jawaban AI kosong.");
+    }
 
-    loading.textContent = reply;
+    loading.textContent = data.reply;
 
     history.push({
-      role: "model",
-      parts: [{ text: reply }]
+      role: "assistant",
+      text: data.reply
     });
 
   } catch (error) {
     loading.textContent = "Gagal: " + error.message;
     history.pop();
+
   } finally {
     send.disabled = false;
     input.focus();
+    chat.scrollTop = chat.scrollHeight;
   }
 });
 </script>
