@@ -98,6 +98,13 @@ select,.tool-btn{
 }
 #quota{font-size:12px;color:#9ccaff;margin-top:10px}
 #typing{display:none;color:#9bb9e8;font-size:13px;margin:10px}
+
+.auth-panel{margin-top:14px;padding:12px;background:#0b1326;border:1px solid var(--border);border-radius:12px}
+.auth-row{display:flex;gap:8px;flex-wrap:wrap}
+.auth-row input{flex:1;min-width:130px;background:#080e1d;color:white;border:1px solid var(--border);border-radius:9px;padding:10px}
+.auth-status{font-size:12px;color:#a9b9d7;margin-top:8px}
+.auth-panel button{margin-top:8px}
+
 .mascot{
   width:65px;height:65px;object-fit:contain;
   border-radius:12px;
@@ -209,6 +216,18 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
       <button class="send" id="sendBtn" type="submit">Kirim</button>
     </form>
 
+    <div class="auth-panel">
+      <div class="auth-row">
+        <input id="authEmail" type="email" autocomplete="email" placeholder="Email akun Owner">
+        <input id="authPassword" type="password" autocomplete="current-password" placeholder="Password (min. 8 karakter)">
+      </div>
+      <div class="auth-row">
+        <button class="tool-btn" id="loginBtn" type="button">🔐 Login</button>
+        <button class="tool-btn" id="signupBtn" type="button">Daftar akun</button>
+        <button class="tool-btn" id="logoutBtn" type="button" hidden>Logout</button>
+      </div>
+      <div class="auth-status" id="authStatus">Login untuk akses Owner. Pengunjung tetap bisa memakai mode tamu dengan kuota normal.</div>
+    </div>
     <div id="quota">Memuat kuota...</div>
     <p class="muted">Jangan masukkan kata sandi, API key, atau data pribadi sensitif.</p>
   </section>
@@ -343,10 +362,22 @@ function renderHistory(rows) {
   });
 }
 
+let authSession = null;
+try {
+  authSession = JSON.parse(localStorage.getItem("fattsxion_auth_session") || "null");
+} catch {
+  authSession = null;
+}
+
 async function apiRequest(payload) {
+  const headers = { "Content-Type": "application/json" };
+  if (authSession?.access_token) {
+    headers.Authorization = "Bearer " + authSession.access_token;
+  }
+
   const response = await fetch(API_URL, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify({
       ...payload,
       user_id: userId
@@ -368,13 +399,89 @@ async function apiRequest(payload) {
   return data;
 }
 
+
+function setAuthSession(session, user) {
+  authSession = session || null;
+  if (authSession?.access_token) {
+    localStorage.setItem("fattsxion_auth_session", JSON.stringify(authSession));
+    if (user?.id) {
+      userId = user.id;
+      localStorage.setItem(USER_KEY, userId);
+    }
+    $("authStatus").textContent = "Login sebagai " + (user?.email || "akun Supabase") + ".";
+    $("loginBtn").hidden = true;
+    $("signupBtn").hidden = true;
+    $("logoutBtn").hidden = false;
+    $("authPassword").value = "";
+  } else {
+    localStorage.removeItem("fattsxion_auth_session");
+    userId = makeId();
+    localStorage.setItem(USER_KEY, userId);
+    $("authStatus").textContent = "Mode tamu aktif. Login untuk akun Owner.";
+    $("loginBtn").hidden = false;
+    $("signupBtn").hidden = false;
+    $("logoutBtn").hidden = true;
+  }
+}
+
+async function submitAuth(action) {
+  const email = $("authEmail").value.trim();
+  const password = $("authPassword").value;
+  if (!email || !password) {
+    $("authStatus").textContent = "Isi email dan password terlebih dahulu.";
+    return;
+  }
+
+  $("loginBtn").disabled = true;
+  $("signupBtn").disabled = true;
+  $("authStatus").textContent = action === "login" ? "Sedang login..." : "Mendaftarkan akun...";
+  try {
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, email, password })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Autentikasi gagal.");
+
+    if (data.session?.access_token) {
+      setAuthSession(data.session, data.user);
+      await Promise.all([loadHistory(), loadQuota()]);
+      $("authStatus").textContent = "Login berhasil: " + (data.user?.email || email);
+    } else if (action === "signup") {
+      $("authStatus").textContent = "Akun dibuat. Cek email untuk verifikasi, lalu login.";
+    } else {
+      throw new Error("Login belum menghasilkan sesi. Pastikan email sudah diverifikasi.");
+    }
+  } catch (error) {
+    $("authStatus").textContent = error.message;
+  } finally {
+    $("loginBtn").disabled = false;
+    $("signupBtn").disabled = false;
+  }
+}
+
+$("loginBtn").addEventListener("click", () => submitAuth("login"));
+$("signupBtn").addEventListener("click", () => submitAuth("signup"));
+$("logoutBtn").addEventListener("click", async () => {
+  setAuthSession(null, null);
+  await Promise.all([loadHistory(), loadQuota()]);
+});
+if (authSession?.access_token) {
+  $("loginBtn").hidden = true;
+  $("signupBtn").hidden = true;
+  $("logoutBtn").hidden = false;
+  $("authStatus").textContent = "Memulihkan sesi login...";
+}
+
 function updateQuota(quota) {
   if (!quota) return;
 
   const remaining = quota.remaining;
 
-  $("quota").textContent =
-    remaining === undefined
+  $("quota").textContent = quota.owner
+    ? "👑 Owner: kuota unlimited"
+    : remaining === undefined
       ? "Kuota chat aktif"
       : `Sisa kuota: ${remaining} dari 10 pesan`;
 }
