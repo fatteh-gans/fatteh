@@ -2,32 +2,181 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FattsXion</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      background: #080b12;
-      color: white;
-      font-family: Arial, sans-serif;
-      text-align: center;
-    }
-    .content { padding: 25px; }
-    h1 { font-size: 42px; margin-bottom: 10px; }
-    span { color: #38bdf8; }
-    p { color: #9ca3af; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FattsXion | Personal Hub</title>
+<style>
+:root{--bg:#080b14;--panel:#111827;--blue:#38bdf8;--purple:#a78bfa;--text:#e5e7eb;--muted:#94a3b8}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+header{position:sticky;top:0;background:#080b14eF;backdrop-filter:blur(12px);border-bottom:1px solid #263248;padding:16px 7%;display:flex;justify-content:space-between;align-items:center;z-index:5}
+.logo{font-size:21px;font-weight:900;color:var(--blue)}
+nav{display:flex;gap:18px;flex-wrap:wrap}
+nav a{color:var(--muted);text-decoration:none;font-size:13px}
+nav a:hover{color:var(--blue)}
+main{max-width:1100px;margin:auto;padding:35px 20px}
+.hero{padding:75px 25px;text-align:center;border:1px solid #263248;border-radius:22px;background:radial-gradient(circle at 50% 0%,#18345a,#111827 55%,#0b1020)}
+.tag{color:var(--blue);letter-spacing:3px;font-size:12px}
+h1{font-size:clamp(36px,8vw,65px);margin:16px 0;background:linear-gradient(90deg,var(--blue),var(--purple));color:transparent;background-clip:text}
+.hero p{color:var(--muted);line-height:1.7}
+.btn{display:inline-block;background:linear-gradient(90deg,#0284c7,#7c3aed);padding:12px 20px;border-radius:10px;color:white;text-decoration:none;border:0;cursor:pointer;margin:8px 4px}
+section{margin-top:55px}
+h2{font-size:25px}
+.sub{color:var(--muted);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
+.card{background:var(--panel);border:1px solid #263248;padding:20px;border-radius:15px}
+.card h3{margin-top:0;color:var(--blue)}
+.card p{color:var(--muted);font-size:14px;line-height:1.6}
+input,textarea,select{width:100%;background:#080f1d;border:1px solid #334155;border-radius:9px;padding:12px;color:white;margin:7px 0}
+textarea{min-height:100px;resize:vertical}
+.tool-output{color:var(--blue);white-space:pre-wrap;font-size:14px}
+footer{text-align:center;padding:30px;color:var(--muted);border-top:1px solid #263248;margin-top:60px;font-size:13px}
+a{color:var(--blue)}
+</style>
 </head>
 <body>
-  <div class="content">
-    <h1>Fatts<span>Xion</span></h1>
-    <p>Welcome to my website.</p>
-    <p>Powered by GitHub & Cloudflare Pages.</p>
+<header>
+ <div class="logo">FattsXion.</div>
+ <nav>
+  <a href="#home">Home</a><a href="#about">About</a>
+  <a href="#projects">Projects</a><a href="#tools">Tools</a>
+  <a href="#gaming">Gaming</a><a href="#contact">Contact</a>
+ </nav>
+</header>
+
+<main>
+<section class="hero" id="home">
+ <div class="tag">WELCOME TO MY DIGITAL WORLD</div>
+ <h1>FattsXion Hub</h1>
+ <p>Personal website, projects, utilities, gaming, and technology.<br>Built with creativity and curiosity.</p>
+ <a class="btn" href="#projects">Explore Projects</a>
+ <a class="btn" href="#tools">Open Tools</a>
+</section>
+
+<section id="about">
+ <h2>👤 About Me</h2>
+ <div class="card">
+  <h3>FattsXion</h3>
+  <p>Welcome to my personal hub. Tempat kumpulan proyek, eksperimen teknologi, dan berbagai tools sederhana.</p>
+  <p>Status: <span style="color:#4ade80">● Online</span></p>
+ </div>
+</section>
+
+<section id="projects">
+ <h2>🚀 My Projects</h2>
+ <p class="sub">Beberapa proyek digital.</p>
+ <div class="grid">
+  <div class="card"><h3>AI Assistant</h3><p>Eksperimen chatbot AI dan integrasi Telegram.</p></div>
+  <div class="card"><h3>FattsXion Website</h3><p>Website personal berbasis GitHub Pages.</p></div>
+  <div class="card"><h3>Gaming Setup</h3><p>Eksperimen streaming dan gaming mobile.</p></div>
+ </div>
+</section>
+
+<section id="tools">
+ <h2>🛠️ Mini Tools</h2>
+ <p class="sub">Tools sederhana yang bisa langsung digunakan.</p>
+ <div class="grid">
+  <div class="card">
+   <h3>Word Counter</h3>
+   <textarea id="words" placeholder="Masukkan teks..."></textarea>
+   <p class="tool-output" id="wordResult">0 kata | 0 karakter</p>
   </div>
+  <div class="card">
+   <h3>Text Converter</h3>
+   <textarea id="convertText" placeholder="Masukkan teks..."></textarea>
+   <select id="caseType">
+    <option value="upper">UPPERCASE</option>
+    <option value="lower">lowercase</option>
+    <option value="title">Title Case</option>
+   </select>
+   <button class="btn" onclick="convert()">Convert</button>
+   <p class="tool-output" id="converted"></p>
+  </div>
+  <div class="card">
+   <h3>Calculator</h3>
+   <input id="calcInput" placeholder="Contoh: 12*(5+2)">
+   <button class="btn" onclick="calculate()">Hitung</button>
+   <p class="tool-output" id="calcResult"></p>
+  </div>
+ </div>
+</section>
+
+<section id="gaming">
+ <h2>🎮 Gaming Corner</h2>
+ <div class="grid">
+  <div class="card"><h3>Mobile Legends</h3><p>Gaming, gameplay, dan eksperimen live streaming.</p></div>
+  <div class="card"><h3>Gaming Setup</h3><p>Catatan konfigurasi dan pengalaman bermain game.</p></div>
+ </div>
+</section>
+
+<section id="chatbot">
+ <h2>🤖 FattsXion AI</h2>
+ <div class="card">
+  <p class="sub">Chatbot demo. Belum terhubung ke layanan AI sungguhan.</p>
+  <div id="chatLog" class="tool-output">FattsXion AI: Halo! Ini masih mode demo.</div>
+  <input id="chatInput" placeholder="Ketik pesan...">
+  <button class="btn" onclick="sendChat()">Kirim</button>
+ </div>
+</section>
+
+<section id="contact">
+ <h2>📬 Contact</h2>
+ <div class="card">
+  <p>Temukan akun dan aktivitas saya di sini:</p>
+  <p>🌐 Website: <a href="https://fattsxion.my.id">fattsxion.my.id</a></p>
+  <p>🎵 TikTok: <a href="https://www.tiktok.com/@fattssxxx" target="_blank" rel="noopener">@fattssxxx</a></p>
+  <p>💻 GitHub: <a href="https://github.com/fatteh-gans" target="_blank" rel="noopener">fatteh-gans</a></p>
+ </div>
+</section>
+</main>
+
+<footer>
+ © <span id="year"></span> FattsXion. Built with HTML, CSS & JavaScript.
+</footer>
+
+<script>
+document.getElementById("year").textContent=new Date().getFullYear();
+
+const words=document.getElementById("words");
+words.addEventListener("input",()=>{
+ const t=words.value.trim();
+ const count=t ? t.split(/\s+/).length : 0;
+ document.getElementById("wordResult").textContent=
+ count+" kata | "+words.value.length+" karakter";
+});
+
+function convert(){
+ const t=document.getElementById("convertText").value;
+ const type=document.getElementById("caseType").value;
+ let result=t;
+ if(type==="upper")result=t.toUpperCase();
+ if(type==="lower")result=t.toLowerCase();
+ if(type==="title")result=t.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
+ document.getElementById("converted").textContent=result;
+}
+
+function calculate(){
+ const input=document.getElementById("calcInput").value.trim();
+ const output=document.getElementById("calcResult");
+ if(!/^[0-9+\-*/().%\s]+$/.test(input)){
+  output.textContent="Ekspresi tidak valid.";return;
+ }
+ try{
+  const result=Function('"use strict";return ('+input+')')();
+  output.textContent=Number.isFinite(result)?String(result):"Hasil tidak valid.";
+ }catch(e){output.textContent="Periksa kembali perhitungannya.";}
+}
+
+function sendChat(){
+ const input=document.getElementById("chatInput");
+ const log=document.getElementById("chatLog");
+ const message=input.value.trim();
+ if(!message)return;
+ log.textContent+="\n\nKamu: "+message+
+ "\nFattsXion AI: Ini masih chatbot demo. Integrasi AI asli membutuhkan backend yang aman.";
+ input.value="";
+}
+</script>
 </body>
 </html>
