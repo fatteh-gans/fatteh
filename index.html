@@ -137,6 +137,24 @@ select,.tool-btn{
 .chat-drawer .auth-status{font-size:11px}
 .drawer-account{margin:16px 0;padding-bottom:14px;border-bottom:1px solid var(--border)}
 .drawer-section-title{margin:0 0 8px}
+
+.support-chat-box{height:260px;overflow-y:auto;padding:10px;background:#080e1d;border:1px solid var(--border);border-radius:12px;margin:12px 0}
+.support-msg{max-width:88%;padding:9px 11px;margin:8px 0;border-radius:12px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.support-msg.visitor{margin-left:auto;background:#173c69;border:1px solid #287bc0}
+.support-msg.owner{margin-right:auto;background:#171d32;border:1px solid #343c60}
+.support-msg small{display:block;color:#a9b9d7;font-size:10px;margin-bottom:4px}
+.support-form{display:flex;gap:7px;margin-top:9px}
+.support-form input,.support-form textarea{min-width:0;flex:1;background:#0b1326;color:white;border:1px solid var(--border);border-radius:10px;padding:11px}
+.support-form textarea{resize:vertical;min-height:64px}
+.support-form button{background:linear-gradient(100deg,#168fe9,#8555ef);color:white;border:0;border-radius:10px;padding:0 14px;font-weight:bold}
+.support-owner-panel{display:none;border-top:1px solid var(--border);padding-top:12px;margin-top:6px;min-height:180px}
+.support-owner-panel.open{display:block}
+.support-thread-head{font-size:13px;color:#cbd8f0;margin:8px 0}
+.support-conversation{width:100%;text-align:left;background:#111d34;color:#eef4ff;border:1px solid var(--border);border-radius:9px;padding:9px;margin:4px 0;font-size:12px}
+.support-conversation.unread{border-color:#55b8ff;background:#172a49}
+.support-conversation small{display:block;color:#9ba9c4;margin-top:4px}
+.support-note{font-size:12px;color:var(--muted);line-height:1.5}
+
 header{position:relative;padding-top:16px}
 @media(max-width:700px){
   header{padding:14px 12px 20px;display:flex;flex-direction:column;align-items:center}
@@ -215,6 +233,22 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
     </div>
 
   </section>
+  <button class="drawer-action" id="csOwnerPanelBtn" type="button" hidden>📨 Inbox Customer Service</button>
+  <section class="support-owner-panel" id="csOwnerPanel">
+    <div class="drawer-head">
+      <strong>📨 Inbox Customer Service</strong>
+      <button class="tool-btn" id="csCloseOwnerPanel" type="button">✕</button>
+    </div>
+    <div id="csOwnerList" class="drawer-list" style="max-height:170px;margin-top:8px">
+      <div class="drawer-empty">Belum memuat pesan.</div>
+    </div>
+    <div class="support-thread-head" id="csOwnerThreadTitle">Pilih percakapan untuk membalas.</div>
+    <div class="support-chat-box" id="csOwnerMessages" style="height:220px"></div>
+    <form class="support-form" id="csOwnerReplyForm">
+      <input id="csOwnerReplyInput" maxlength="2000" placeholder="Tulis balasan..." autocomplete="off">
+      <button type="submit">Kirim</button>
+    </form>
+  </section>
   <div class="muted">Obrolan sebelumnya</div>
   <div class="drawer-list" id="drawerChatList">
     <div class="drawer-empty">Belum ada obrolan tersimpan.</div>
@@ -286,6 +320,20 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
 
     <div id="quota">Memuat kuota...</div>
     <p class="muted">Jangan masukkan kata sandi, API key, atau data pribadi sensitif.</p>
+  </section>
+
+  <section class="card" id="customerService">
+    <h2 class="section-title">💬 Customer Service FattsXion</h2>
+    <p class="support-note">Ada kendala, pertanyaan, atau saran? Kirim pesan langsung ke Owner. Balasan akan muncul di percakapan ini.</p>
+    <input id="csVisitorName" maxlength="60" placeholder="Nama kamu (opsional)" style="width:100%;margin-top:8px;background:#0b1326;color:white;border:1px solid var(--border);border-radius:10px;padding:11px">
+    <div class="support-chat-box" id="csVisitorMessages" aria-live="polite">
+      <div class="support-note">Halo! Tulis pesanmu di bawah. Tim Owner akan membalas secepatnya.</div>
+    </div>
+    <form class="support-form" id="csVisitorForm">
+      <input id="csVisitorInput" maxlength="2000" placeholder="Tulis pesan ke Customer Service..." autocomplete="off" required>
+      <button type="submit">Kirim</button>
+    </form>
+    <p class="support-note" id="csVisitorStatus">Percakapan tersimpan di perangkat ini. Jangan kirim password atau informasi rahasia.</p>
   </section>
 
   <section class="card">
@@ -587,6 +635,7 @@ function setAuthSession(session, user) {
     $("loginBtn").hidden = true;
     $("signupBtn").hidden = true;
     $("logoutBtn").hidden = false;
+    updateCSOwnerAccess();
     $("authPassword").value = "";
   } else {
     localStorage.removeItem("fattsxion_auth_session");
@@ -596,6 +645,8 @@ function setAuthSession(session, user) {
     $("loginBtn").hidden = false;
     $("signupBtn").hidden = false;
     $("logoutBtn").hidden = true;
+    updateCSOwnerAccess();
+    $("csOwnerPanel").classList.remove("open");
   }
 }
 
@@ -648,6 +699,176 @@ if (authSession?.access_token) {
   $("logoutBtn").hidden = false;
   $("authStatus").textContent = "Memulihkan sesi login...";
 }
+
+
+/* =========================
+   CUSTOMER SERVICE
+========================= */
+const CS_SESSION_KEY = "fattsxion_support_session_v1";
+let csSession = null;
+let csOwnerSelectedId = "";
+let csPollTimer = null;
+
+function getCSsession() {
+  try {
+    csSession = JSON.parse(localStorage.getItem(CS_SESSION_KEY) || "null");
+  } catch { csSession = null; }
+  if (!csSession || !/^[a-f0-9]{64}$/i.test(csSession.token || "")) {
+    const bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    csSession = { token: Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join(""), conversationId: "" };
+    localStorage.setItem(CS_SESSION_KEY, JSON.stringify(csSession));
+  }
+  return csSession;
+}
+
+function renderCSMessages(target, messages, ownerView = false) {
+  target.innerHTML = "";
+  if (!messages?.length) {
+    const empty = document.createElement("div");
+    empty.className = "support-note";
+    empty.textContent = "Belum ada pesan.";
+    target.append(empty);
+    return;
+  }
+  messages.forEach(item => {
+    const bubble = document.createElement("div");
+    bubble.className = "support-msg " + (item.sender === "owner" ? "owner" : "visitor");
+    const label = document.createElement("small");
+    label.textContent = item.sender === "owner" ? "OWNER · FATTSXION" : (ownerView ? "PENGUNJUNG" : "KAMU");
+    const body = document.createElement("div");
+    body.textContent = item.message;
+    bubble.append(label, body);
+    target.append(bubble);
+  });
+  target.scrollTop = target.scrollHeight;
+}
+
+async function loadVisitorSupportThread() {
+  const session = getCSsession();
+  if (!session.conversationId) return;
+  try {
+    const data = await apiRequest({
+      action: "support_thread",
+      conversation_id: session.conversationId,
+      visitor_token: session.token
+    });
+    renderCSMessages($("csVisitorMessages"), data.messages || []);
+  } catch (error) {
+    $("csVisitorStatus").textContent = error.message;
+  }
+}
+
+$("csVisitorForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const input = $("csVisitorInput");
+  const message = input.value.trim();
+  if (!message) return;
+  const session = getCSsession();
+  const button = $("csVisitorForm").querySelector("button");
+  button.disabled = true;
+  $("csVisitorStatus").textContent = "Mengirim pesan...";
+  try {
+    const data = await apiRequest({
+      action: "support_send",
+      conversation_id: session.conversationId || undefined,
+      visitor_token: session.token,
+      visitor_name: $("csVisitorName").value.trim() || "Pengunjung",
+      message
+    });
+    session.conversationId = data.conversation_id;
+    localStorage.setItem(CS_SESSION_KEY, JSON.stringify(session));
+    input.value = "";
+    $("csVisitorStatus").textContent = "Pesan terkirim. Balasan Owner akan muncul otomatis.";
+    await loadVisitorSupportThread();
+  } catch (error) {
+    $("csVisitorStatus").textContent = "Gagal mengirim: " + error.message;
+  } finally {
+    button.disabled = false;
+    input.focus();
+  }
+});
+
+async function loadCSOwnerList() {
+  const data = await apiRequest({ action: "support_owner_list" });
+  const list = $("csOwnerList");
+  list.innerHTML = "";
+  const conversations = data.conversations || [];
+  if (!conversations.length) {
+    const empty = document.createElement("div");
+    empty.className = "drawer-empty";
+    empty.textContent = "Belum ada pesan Customer Service.";
+    list.append(empty);
+    return;
+  }
+  conversations.forEach(item => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "support-conversation" + (item.last_sender === "visitor" ? " unread" : "");
+    const title = document.createElement("strong");
+    title.textContent = item.visitor_name || "Pengunjung";
+    const preview = document.createElement("small");
+    preview.textContent = (item.latest_message?.message || "Belum ada pesan").slice(0, 75);
+    button.append(title, preview);
+    button.addEventListener("click", () => openCSOwnerThread(item.id, item.visitor_name));
+    list.append(button);
+  });
+}
+
+async function openCSOwnerThread(id, name) {
+  csOwnerSelectedId = id;
+  $("csOwnerThreadTitle").textContent = "Percakapan dengan " + (name || "Pengunjung");
+  const data = await apiRequest({ action: "support_thread", conversation_id: id });
+  renderCSMessages($("csOwnerMessages"), data.messages || [], true);
+  await loadCSOwnerList();
+}
+
+$("csOwnerReplyForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const input = $("csOwnerReplyInput");
+  const message = input.value.trim();
+  if (!message || !csOwnerSelectedId) return;
+  const button = $("csOwnerReplyForm").querySelector("button");
+  button.disabled = true;
+  try {
+    await apiRequest({ action: "support_reply", conversation_id: csOwnerSelectedId, message });
+    input.value = "";
+    const data = await apiRequest({ action: "support_thread", conversation_id: csOwnerSelectedId });
+    renderCSMessages($("csOwnerMessages"), data.messages || [], true);
+    await loadCSOwnerList();
+  } catch (error) {
+    alert("Balasan gagal dikirim: " + error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+$("csOwnerPanelBtn").addEventListener("click", async () => {
+  $("csOwnerPanel").classList.toggle("open");
+  if ($("csOwnerPanel").classList.contains("open")) {
+    try { await loadCSOwnerList(); }
+    catch (error) { $("csOwnerList").textContent = error.message; }
+  }
+});
+$("csCloseOwnerPanel").addEventListener("click", () => $("csOwnerPanel").classList.remove("open"));
+
+function updateCSOwnerAccess() {
+  $("csOwnerPanelBtn").hidden = !authSession?.access_token;
+}
+updateCSOwnerAccess();
+
+csPollTimer = setInterval(() => {
+  if (document.hidden) return;
+  if (getCSsession().conversationId) loadVisitorSupportThread();
+  if ($("csOwnerPanel").classList.contains("open") && authSession?.access_token) {
+    loadCSOwnerList().catch(() => {});
+    if (csOwnerSelectedId) {
+      apiRequest({ action: "support_thread", conversation_id: csOwnerSelectedId })
+        .then(data => renderCSMessages($("csOwnerMessages"), data.messages || [], true))
+        .catch(() => {});
+    }
+  }
+}, 10000);
 
 function updateQuota(quota) {
   if (!quota) return;
