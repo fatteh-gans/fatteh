@@ -99,15 +99,15 @@ select,.tool-btn{
 #quota{font-size:12px;color:#9ccaff;margin-top:10px}
 #typing{display:none;color:#9bb9e8;font-size:13px;margin:10px}
 
-.auth-panel{position:absolute;top:12px;right:16px;width:min(320px,calc(100% - 32px));padding:12px;background:#0b1326eF;border:1px solid var(--border);border-radius:12px;text-align:left;z-index:2;box-shadow:0 8px 24px #0006}
-.auth-row{display:flex;gap:8px;flex-wrap:wrap}
-.auth-row input{flex:1;min-width:130px;background:#080e1d;color:white;border:1px solid var(--border);border-radius:9px;padding:10px}
-.auth-status{font-size:12px;color:#a9b9d7;margin-top:8px}
-.auth-panel button{margin-top:8px}
-header{position:relative;padding-top:54px}
+.auth-panel{position:absolute;top:10px;right:12px;width:min(245px,calc(100% - 24px));padding:8px;background:rgba(11,19,38,.48);backdrop-filter:blur(2px);border:1px solid rgba(130,160,220,.28);border-radius:10px;text-align:left;z-index:2;box-shadow:0 4px 12px #0003}
+.auth-row{display:flex;gap:5px;flex-wrap:wrap}
+.auth-row input{flex:1;min-width:100px;background:rgba(8,14,29,.55);color:white;border:1px solid rgba(130,160,220,.25);border-radius:7px;padding:6px;font-size:11px}
+.auth-status{font-size:10px;color:#c0cde4;margin-top:5px;line-height:1.35}
+.auth-panel button{margin-top:5px;padding:6px 8px;font-size:11px}
+header{position:relative;padding-top:16px}
 @media(max-width:700px){
-  header{padding:18px 16px 24px;display:flex;flex-direction:column;align-items:center}
-  .auth-panel{position:static;width:min(100%,380px);margin:0 auto 18px;order:0}
+  header{padding:14px 12px 20px;display:flex;flex-direction:column;align-items:center}
+  .auth-panel{position:static;width:min(100%,245px);margin:0 auto 12px;order:0}
   header .logo{order:1}
   header p{order:2}
 }
