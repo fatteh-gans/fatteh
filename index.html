@@ -13,7 +13,7 @@ body{margin:0;background:#080b16;color:#f4f6ff;font-family:Arial,sans-serif;heig
 header{padding:17px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff15}
 .logo{font-size:20px;font-weight:900}.logo span{color:#49caff}
 .status{font-size:11px;color:#70e7b0}
-.video{width:100%;aspect-ratio:1/1;background:#111a31;overflow:hidden}
+.video{width:100%;aspect-ratio:16/9;background:#111a31;overflow:hidden}
 .video video{width:100%;height:100%;display:block;object-fit:cover}
 .chat{flex:1;overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:16px}
 .welcome{text-align:center;margin:auto 0;color:#9aa9c8}
@@ -54,45 +54,80 @@ button:disabled{opacity:.5}
  <textarea id="prompt" placeholder="Tanyakan sesuatu kepada AI..." required></textarea>
  <button id="send" type="submit">➤</button>
 </form>
-<div class="note">FattsXion AI · Powered by AI</div>
+<div class="note">FattsXion AI · Powered by Gemini</div>
 </div>
 
 <script>
-const form=document.getElementById("form");
-const promptBox=document.getElementById("prompt");
-const chat=document.getElementById("chat");
-const send=document.getElementById("send");
+const API_URL = "https://fattsxion-ai.viruscooroonaa.workers.dev/chat";
 
-function addMessage(text,type){
- const el=document.createElement("div");
- el.className="message "+type;
- el.textContent=text;
- chat.appendChild(el);
- chat.scrollTop=chat.scrollHeight;
- return el;
+const form = document.getElementById("form");
+const promptBox = document.getElementById("prompt");
+const chat = document.getElementById("chat");
+const send = document.getElementById("send");
+
+let history = [];
+
+function addMessage(text, type) {
+  const el = document.createElement("div");
+  el.className = "message " + type;
+  el.textContent = text;
+  chat.appendChild(el);
+  chat.scrollTop = chat.scrollHeight;
+  return el;
 }
 
-form.addEventListener("submit",async e=>{
- e.preventDefault();
- const message=promptBox.value.trim();
- if(!message)return;
+form.addEventListener("submit", async e => {
+  e.preventDefault();
 
- document.getElementById("welcome")?.remove();
- addMessage(message,"user");
- promptBox.value="";
- send.disabled=true;
+  const message = promptBox.value.trim();
+  if (!message || send.disabled) return;
 
- addMessage("FattsXion AI belum terhubung ke backend AI. Hubungkan API melalui server agar bisa memberikan jawaban sungguhan.","bot");
+  document.getElementById("welcome")?.remove();
 
- send.disabled=false;
- promptBox.focus();
+  addMessage(message, "user");
+  history.push({role:"user", text:message});
+
+  promptBox.value = "";
+  send.disabled = true;
+
+  const loading = addMessage("FattsXion AI sedang berpikir...", "bot");
+
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({
+        messages: history
+      })
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || "Server AI mengalami masalah.");
+    }
+
+    if (!data.reply) {
+      throw new Error("AI tidak memberikan jawaban.");
+    }
+
+    loading.textContent = data.reply;
+    history.push({role:"assistant", text:data.reply});
+
+  } catch (error) {
+    loading.textContent = "Gagal menghubungkan AI: " + error.message;
+  }
+
+  send.disabled = false;
+  promptBox.focus();
+  chat.scrollTop = chat.scrollHeight;
 });
 
-promptBox.addEventListener("keydown",e=>{
- if(e.key==="Enter"&&!e.shiftKey){
-  e.preventDefault();
-  form.requestSubmit();
- }
+promptBox.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    form.requestSubmit();
+  }
 });
 </script>
 </body>
