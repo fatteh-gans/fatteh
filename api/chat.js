@@ -589,6 +589,8 @@ module.exports = async (req, res) => {
     const action = body.action || "chat";
 
     if (action === "signup" || action === "login") {
+      const guestIdentity = getGuestIdentity(req);
+      await enforceGuestRateLimit(guestIdentity.ipHash);
       const email = String(body.email || "").trim().toLowerCase();
       const password = String(body.password || "");
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 8 || password.length > 128) {
