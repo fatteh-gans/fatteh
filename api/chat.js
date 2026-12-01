@@ -409,6 +409,56 @@ function isOwner(user) {
 
 
 const crypto = require("crypto");
+const net = require("net");
+
+function getClientIp(req) {
+  const realIp = String(req.headers["x-real-ip"] || "").trim();
+  if (realIp && net.isIP(realIp)) return realIp;
+
+  const forwarded = String(req.headers["x-forwarded-for"] || "")
+    .split(",")
+    .map(value => value.trim())
+    .filter(Boolean);
+  // Vercel appends the connecting client address to the forwarded chain.
+  for (let i = forwarded.length - 1; i >= 0; i--) {
+    if (net.isIP(forwarded[i])) return forwarded[i];
+  }
+  return null;
+}
+
+function getGuestIdentity(req) {
+  const ip = getClientIp(req);
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (!ip || !secret) {
+    const error = new Error("Identitas jaringan tamu tidak dapat diverifikasi. Coba lagi nanti.");
+    error.status = 503;
+    throw error;
+  }
+
+  const digest = crypto.createHmac("sha256", secret)
+    .update("fattsxion-guest-quota:v1:" + ip)
+    .digest("hex");
+  const uuid = digest.slice(0, 32).split("");
+  uuid[12] = "5";
+  uuid[16] = ((parseInt(uuid[16], 16) & 3) | 8).toString(16);
+  const value = uuid.join("");
+  const quotaUserId = value.slice(0, 8) + "-" + value.slice(8, 12) + "-" +
+    value.slice(12, 16) + "-" + value.slice(16, 20) + "-" + value.slice(20);
+  const ipHash = crypto.createHmac("sha256", secret)
+    .update("fattsxion-rate-limit:v1:" + ip)
+    .digest("hex");
+  return { quotaUserId, ipHash };
+}
+
+async function enforceGuestRateLimit(ipHash) {
+  const result = await rpc("consume_guest_rate_limit", { p_ip_hash: ipHash });
+  if (!result?.allowed) {
+    const error = new Error("Terlalu banyak permintaan dari jaringan ini. Coba lagi sebentar.");
+    error.status = 429;
+    error.retryAfter = result?.retry_after_seconds || 60;
+    throw error;
+  }
+}
 
 function hashSupportToken(token) {
   return crypto.createHash("sha256").update(String(token)).digest("hex");
@@ -523,6 +573,7 @@ module.exports = async (req, res) => {
 
   let quotaConsumed = false;
   let userId = null;
+  let quotaUserId = null;
 
   try {
     let body = req.body || {};
@@ -561,6 +612,14 @@ module.exports = async (req, res) => {
     const authUser = await getAuthenticatedUser(req);
     userId = authUser ? authUser.id : body.user_id;
     const owner = isOwner(authUser);
+
+    if (!authUser) {
+      const guestIdentity = getGuestIdentity(req);
+      quotaUserId = guestIdentity.quotaUserId;
+      await enforceGuestRateLimit(guestIdentity.ipHash);
+    } else {
+      quotaUserId = authUser.id;
+    }
 
     if (action === "support_send") {
       const message = String(body.message || "");
@@ -686,7 +745,7 @@ module.exports = async (req, res) => {
           quota: { allowed: true, remaining: "unlimited", owner: true }
         });
       }
-      const quota = await getQuota(userId);
+      const quota = await getQuota(quotaUserId);
       return send(res, 200, { quota });
     }
 
@@ -736,7 +795,7 @@ module.exports = async (req, res) => {
     if (owner) {
       quota = { allowed: true, remaining: "unlimited", owner: true };
     } else {
-      quota = await consumeQuota(userId);
+      quota = await consumeQuota(quotaUserId);
 
       if (!quota?.allowed) {
         return send(res, 429, {
@@ -785,10 +844,13 @@ module.exports = async (req, res) => {
   } catch (error) {
     console.error("FattsXion API error:", error);
 
-    if (quotaConsumed && userId) {
-      await releaseQuota(userId);
+    if (quotaConsumed && quotaUserId) {
+      await releaseQuota(quotaUserId);
     }
 
+    if (error.status === 429 && error.retryAfter) {
+      res.setHeader("Retry-After", String(error.retryAfter));
+    }
     return send(res, error.status || 500, {
       error: error.message || "Terjadi kesalahan pada server."
     });
