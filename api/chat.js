@@ -615,13 +615,9 @@ module.exports = async (req, res) => {
     userId = authUser ? authUser.id : body.user_id;
     const owner = isOwner(authUser);
 
-    if (!authUser) {
-      const guestIdentity = getGuestIdentity(req);
-      quotaUserId = guestIdentity.quotaUserId;
-      await enforceGuestRateLimit(guestIdentity.ipHash);
-    } else {
-      quotaUserId = authUser.id;
-    }
+    const requestIdentity = getGuestIdentity(req);
+    await enforceGuestRateLimit(requestIdentity.ipHash);
+    quotaUserId = authUser ? authUser.id : requestIdentity.quotaUserId;
 
     if (action === "support_send") {
       const message = String(body.message || "");
