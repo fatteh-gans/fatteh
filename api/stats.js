@@ -1,10 +1,27 @@
 
+const crypto = require("crypto");
+const net = require("net");
+
 const ALLOWED_ORIGINS = [
   "https://fattsxion.my.id",
   "https://www.fattsxion.my.id",
   "https://fatteh-gans.github.io",
   "https://fatteh.vercel.app"
 ];
+
+function getClientIp(req) {
+  const realIp = String(req.headers["x-real-ip"] || "").trim();
+  if (realIp && net.isIP(realIp)) return realIp;
+
+  const forwarded = String(req.headers["x-forwarded-for"] || "")
+    .split(",")
+    .map(value => value.trim())
+    .filter(Boolean);
+  for (let i = forwarded.length - 1; i >= 0; i--) {
+    if (net.isIP(forwarded[i])) return forwarded[i];
+  }
+  return null;
+}
 
 module.exports = async (req, res) => {
   const origin = req.headers.origin;
@@ -60,6 +77,19 @@ module.exports = async (req, res) => {
   }
 
   try {
+    const clientIp = getClientIp(req);
+    if (!clientIp) {
+      return res.status(503).json({ error: "Identitas jaringan tidak dapat diverifikasi." });
+    }
+    const ipHash = crypto.createHmac("sha256", key)
+      .update("fattsxion-rate-limit:v1:" + clientIp)
+      .digest("hex");
+    const rate = await rpc("consume_guest_rate_limit", { p_ip_hash: ipHash });
+    if (!rate?.allowed) {
+      res.setHeader("Retry-After", String(rate?.retry_after_seconds || 60));
+      return res.status(429).json({ error: "Terlalu banyak permintaan. Coba lagi sebentar." });
+    }
+
     if (req.method === "GET") {
       const stats = await rpc("get_site_stats");
       return res.status(200).json(stats);
