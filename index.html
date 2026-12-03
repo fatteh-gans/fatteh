@@ -68,6 +68,11 @@ header p{color:#c5d5f4;margin:10px 0}
   box-shadow:0 10px 35px #0004;
 }
 .section-title{font-size:20px;font-weight:800;margin:0 0 14px}
+.page-tabs{width:min(950px,94%);margin:20px auto 0;display:flex;gap:8px;padding:5px;background:#0d1427;border:1px solid var(--border);border-radius:13px}
+.page-tab{flex:1;padding:11px 12px;border:1px solid transparent;border-radius:9px;background:transparent;color:#b9c8e4;font-weight:700}
+.page-tab.active{background:linear-gradient(100deg,#173c69,#39265f);border-color:var(--border);color:#fff}
+.page-tab-panel[hidden]{display:none}
+
 .muted{color:var(--muted);font-size:13px}
 .intro-copy{max-width:760px;margin:12px auto 2px;color:#c5d2ec;font-size:14px;line-height:1.75;text-align:center}
 .intro-copy strong{color:#e7efff}
@@ -370,15 +375,19 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
     <p class="muted" id="statsStatus">Memuat statistik...</p>
   </section>
 
-  <section class="card donate">
-    <h2 class="section-title">💙 Dukung FattsXion</h2>
-    <p class="muted">Dukungan kamu membantu pengembangan website ini.</p>
-    <p><strong>DANA: 089502012689</strong></p>
-    <button class="tool-btn" id="copyDana" type="button">Salin nomor DANA</button>
-    <p>
-      <img src="qris-dana.png" alt="QRIS DANA"
-           onerror="this.style.display='none'">
-    </p>
+  </div>
+
+  <section class="page-tab-panel" id="donateTabPanel" role="tabpanel" hidden>
+    <section class="card donate">
+      <h2 class="section-title">💙 Donasi Developer</h2>
+      <p class="muted">Dukungan kamu membantu pengembangan dan pemeliharaan FattsXion.</p>
+      <p><strong>DANA: 089502012689</strong></p>
+      <button class="tool-btn" id="copyDana" type="button">Salin nomor DANA</button>
+      <p>
+        <img src="qris-dana.png" alt="QRIS DANA"
+             onerror="this.style.display='none'">
+      </p>
+    </section>
   </section>
 
   <section class="card">
@@ -390,6 +399,7 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
     </p>
   </section>
 
+  </div>
 </main>
 
 <section class="support-widget" id="customerService" aria-label="Customer Service">
@@ -1129,6 +1139,24 @@ $("chatForm").addEventListener("submit", async event => {
     $("typing").style.display = "none";
     loadQuota();
   }
+});
+
+$("tabAi").addEventListener("click", () => {
+  $("aiTabPanel").hidden = false;
+  $("donateTabPanel").hidden = true;
+  $("tabAi").classList.add("active");
+  $("tabDonate").classList.remove("active");
+  $("tabAi").setAttribute("aria-selected", "true");
+  $("tabDonate").setAttribute("aria-selected", "false");
+});
+
+$("tabDonate").addEventListener("click", () => {
+  $("aiTabPanel").hidden = true;
+  $("donateTabPanel").hidden = false;
+  $("tabDonate").classList.add("active");
+  $("tabAi").classList.remove("active");
+  $("tabDonate").setAttribute("aria-selected", "true");
+  $("tabAi").setAttribute("aria-selected", "false");
 });
 
 $("copyDana").addEventListener("click", async () => {
