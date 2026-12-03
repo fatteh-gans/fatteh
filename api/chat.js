@@ -627,7 +627,6 @@ module.exports = async (req, res) => {
       }
 
       let conversation = null;
-      let isNewConversation = false;
       if (body.conversation_id) {
         conversation = await supportGetConversation(String(body.conversation_id));
         if (!conversation || conversation.visitor_token_hash !== hashSupportToken(token)) {
@@ -647,17 +646,14 @@ module.exports = async (req, res) => {
         });
         conversation = rows?.[0];
         if (!conversation?.id) throw new Error("Gagal membuat percakapan Customer Service.");
-        isNewConversation = true;
       }
 
       await supportInsertMessage(conversation.id, "visitor", message);
-      if (isNewConversation) {
-        await supportInsertMessage(
-          conversation.id,
-          "owner",
-          "BAIK KK, MOHON DI TUNGGU YAA NANTI DI BALES OWNER. KALAU BELUM DI BALES SILAHKAN CHAT 085773060834 TERIMA KASIH"
-        );
-      }
+      await supportInsertMessage(
+        conversation.id,
+        "owner",
+        "BAIK KK, MOHON DI TUNGGU YAA NANTI DI BALES OWNER. KALAU BELUM DI BALES SILAHKAN CHAT 085773060834 TERIMA KASIH"
+      );
       try {
         await notifyTelegramSupport(conversation, message);
       } catch (telegramError) {
