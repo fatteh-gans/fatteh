@@ -649,11 +649,17 @@ module.exports = async (req, res) => {
       }
 
       await supportInsertMessage(conversation.id, "visitor", message);
-      await supportInsertMessage(
-        conversation.id,
-        "owner",
-        "BAIK KK, MOHON DI TUNGGU YAA NANTI DI BALES OWNER. KALAU BELUM DI BALES SILAHKAN CHAT 085773060834 TERIMA KASIH"
+      const ownerStatusRows = await supabaseRequest(
+        "support_settings?select=owner_status&id=eq.1&limit=1"
       );
+      const ownerStatus = ownerStatusRows?.[0]?.owner_status || "offline";
+      if (ownerStatus === "offline") {
+        await supportInsertMessage(
+          conversation.id,
+          "owner",
+          "BAIK KK, MOHON DI TUNGGU YAA NANTI DI BALES OWNER. KALAU BELUM DI BALES SILAHKAN CHAT 085773060834 TERIMA KASIH"
+        );
+      }
       try {
         await notifyTelegramSupport(conversation, message);
       } catch (telegramError) {
