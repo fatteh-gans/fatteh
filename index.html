@@ -293,6 +293,7 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
   <nav class="page-tabs" role="tablist" aria-label="Navigasi halaman">
     <button class="page-tab active" id="tabAi" type="button" role="tab" aria-selected="true">🤖 FattsXion AI</button>
     <button class="page-tab" id="tabDonate" type="button" role="tab" aria-selected="false">💙 Donasi Developer</button>
+    <button class="page-tab" id="tabNames" type="button" role="tab" aria-selected="false">👥 Pengguna</button>
   </nav>
 
   <div id="aiTabPanel" role="tabpanel">
@@ -404,6 +405,24 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
         <img src="qris-dana.png" alt="QRIS DANA"
              onerror="this.style.display='none'">
       </p>
+    </section>
+  </section>
+
+  <section class="page-tab-panel" id="namesTabPanel" role="tabpanel" hidden>
+    <section class="card">
+      <h2 class="section-title">👥 Daftar Nama Pengguna</h2>
+      <p class="intro-copy">Daftar orang yang menggunakan web ini. Mau nama kamu di web ini? Tulis nama panggilanmu sekarang!</p>
+      <form id="visitorNameForm" class="support-form" style="margin-top:16px">
+        <input id="visitorNameInput" type="text" maxlength="24" minlength="2" autocomplete="nickname" placeholder="Tulis nama panggilan kamu..." required>
+        <button type="submit" id="visitorNameSubmit">Kirim</button>
+      </form>
+      <p class="support-note" id="visitorNameStatus">Gunakan nama panggilan saja. Jangan tulis nama lengkap, nomor telepon, alamat, atau informasi pribadi. Nama yang kamu kirim akan terlihat oleh pengunjung lain.</p>
+    </section>
+    <section class="card">
+      <h2 class="section-title">✨ Mereka Menggunakan FattsXion</h2>
+      <div id="visitorNamesList" class="drawer-list" aria-live="polite">
+        <div class="drawer-empty">Memuat daftar pengguna...</div>
+      </div>
     </section>
   </section>
 </main>
@@ -1179,22 +1198,90 @@ $("chatForm").addEventListener("submit", async event => {
   }
 });
 
-$("tabAi").addEventListener("click", () => {
-  $("aiTabPanel").hidden = false;
-  $("donateTabPanel").hidden = true;
-  $("tabAi").classList.add("active");
-  $("tabDonate").classList.remove("active");
-  $("tabAi").setAttribute("aria-selected", "true");
-  $("tabDonate").setAttribute("aria-selected", "false");
-});
+function activatePageTab(activeTab, activePanel) {
+  const tabs = [
+    ["tabAi", "aiTabPanel"],
+    ["tabDonate", "donateTabPanel"],
+    ["tabNames", "namesTabPanel"]
+  ];
+  tabs.forEach(([tabId, panelId]) => {
+    const active = tabId === activeTab;
+    $(tabId).classList.toggle("active", active);
+    $(tabId).setAttribute("aria-selected", String(active));
+    $(panelId).hidden = !active;
+  });
+  if (activeTab === "tabNames") loadVisitorNames();
+}
 
-$("tabDonate").addEventListener("click", () => {
-  $("aiTabPanel").hidden = true;
-  $("donateTabPanel").hidden = false;
-  $("tabDonate").classList.add("active");
-  $("tabAi").classList.remove("active");
-  $("tabDonate").setAttribute("aria-selected", "true");
-  $("tabAi").setAttribute("aria-selected", "false");
+$("tabAi").addEventListener("click", () => activatePageTab("tabAi", "aiTabPanel"));
+$("tabDonate").addEventListener("click", () => activatePageTab("tabDonate", "donateTabPanel"));
+$("tabNames").addEventListener("click", () => activatePageTab("tabNames", "namesTabPanel"));
+
+async function loadVisitorNames() {
+  const list = $("visitorNamesList");
+  try {
+    const response = await fetch("https://fatteh.vercel.app/api/names", { cache: "no-store" });
+    if (!response.ok) throw new Error("Gagal memuat daftar nama.");
+    const data = await response.json();
+    list.replaceChildren();
+    if (!Array.isArray(data.names) || data.names.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "drawer-empty";
+      empty.textContent = "Belum ada nama pengguna. Jadilah yang pertama!";
+      list.append(empty);
+      return;
+    }
+    data.names.forEach((item, index) => {
+      const row = document.createElement("div");
+      row.className = "drawer-action";
+      row.style.display = "flex";
+      row.style.alignItems = "center";
+      row.style.gap = "10px";
+      const number = document.createElement("strong");
+      number.textContent = String(index + 1) + ".";
+      number.style.color = "#70c9ff";
+      const name = document.createElement("span");
+      name.textContent = item.nickname;
+      row.append(number, name);
+      list.append(row);
+    });
+  } catch (error) {
+    list.replaceChildren();
+    const failed = document.createElement("div");
+    failed.className = "drawer-empty";
+    failed.textContent = "Daftar nama belum dapat dimuat. Coba lagi nanti.";
+    list.append(failed);
+    console.error("Visitor names:", error);
+  }
+}
+
+$("visitorNameForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const input = $("visitorNameInput");
+  const button = $("visitorNameSubmit");
+  const nickname = input.value.trim().replace(/\\s+/g, " ");
+  if (nickname.length < 2 || nickname.length > 24) {
+    $("visitorNameStatus").textContent = "Nama panggilan harus 2 sampai 24 karakter.";
+    return;
+  }
+  button.disabled = true;
+  $("visitorNameStatus").textContent = "Menyimpan nama...";
+  try {
+    const response = await fetch("https://fatteh.vercel.app/api/names", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ visitor_id: userId, nickname })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Gagal menyimpan nama.");
+    input.value = data.nickname || nickname;
+    $("visitorNameStatus").textContent = "Nama kamu berhasil ditambahkan ke daftar! 🎉";
+    await loadVisitorNames();
+  } catch (error) {
+    $("visitorNameStatus").textContent = error.message || "Gagal menyimpan nama. Coba lagi.";
+  } finally {
+    button.disabled = false;
+  }
 });
 
 $("copyDana").addEventListener("click", async () => {
