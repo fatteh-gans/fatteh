@@ -200,9 +200,10 @@ header{position:relative;padding-top:16px}
 .support-widget{position:fixed;right:18px;bottom:18px;z-index:30;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
 .quick-actions{display:flex;flex-direction:column;align-items:stretch;gap:9px;padding:10px;background:#10172b;border:1px solid var(--border);border-radius:16px;box-shadow:0 10px 30px #0009}
 .quick-actions[hidden]{display:none}
-.quick-action{display:block;min-width:178px;text-align:center;text-decoration:none;color:#fff;border:0;border-radius:50px;padding:12px 16px;font-weight:700;box-shadow:0 4px 14px #0005}
-.quick-action.whatsapp{background:#18bd68}
-.quick-action.telegram{background:#229ed9}
+.quick-action{display:flex;align-items:center;justify-content:center;gap:10px;min-width:178px;text-align:center;text-decoration:none;color:#fff;border:0;border-radius:50px;padding:12px 16px;font-weight:700;box-shadow:0 4px 14px #0005}
+.quick-action svg{width:23px;height:23px;flex:0 0 23px;display:block}
+.quick-action.whatsapp{background:#25D366}
+.quick-action.telegram{background:#229ED9}
 .customer-service-button{position:relative;background:linear-gradient(100deg,#168fe9,#8555ef);color:white;border:0;border-radius:50px;padding:12px 16px;font-weight:bold;box-shadow:0 5px 20px #0008}
 .quick-menu-toggle{width:56px;height:56px;border:1px solid rgba(255,255,255,.2);border-radius:50%;background:linear-gradient(135deg,#168fe9,#8555ef);color:#fff;font-size:31px;line-height:1;box-shadow:0 5px 20px #0008}
 .quick-menu-toggle[aria-expanded="true"]{transform:rotate(90deg)}
@@ -424,8 +425,14 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
     <p class="support-note" id="csVisitorStatus">Percakapan tersimpan di perangkat ini. Jangan kirim password atau informasi rahasia.</p>
   </div>
   <div class="quick-actions" id="quickActions" hidden>
-    <a class="quick-action whatsapp" id="quickWhatsApp" href="https://wa.me/6285773060834" target="_blank" rel="noopener noreferrer">🟢 WhatsApp</a>
-    <a class="quick-action telegram" id="quickTelegram" href="https://t.me/fattehxxyz" target="_blank" rel="noopener noreferrer">✈️ Telegram</a>
+    <a class="quick-action whatsapp" id="quickWhatsApp" href="https://wa.me/6285773060834" target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 32 32" role="img" aria-label="WhatsApp" xmlns="http://www.w3.org/2000/svg"><path fill="currentColor" d="M16.02 3.2A12.7 12.7 0 0 0 5.1 22.38L3.4 28.6l6.38-1.67A12.7 12.7 0 1 0 16.02 3.2Zm0 22.98c-1.98 0-3.92-.53-5.62-1.54l-.4-.24-3.78.99 1.01-3.68-.26-.42a10.48 10.48 0 1 1 9.05 4.89Zm5.75-7.85c-.31-.16-1.84-.91-2.13-1.01-.29-.11-.5-.16-.71.16-.21.31-.81 1.01-.99 1.22-.18.21-.36.24-.67.08-.31-.16-1.31-.48-2.49-1.53-.92-.82-1.54-1.83-1.72-2.14-.18-.31-.02-.48.14-.64.14-.14.31-.36.47-.54.16-.18.21-.31.31-.52.1-.21.05-.39-.03-.55-.08-.16-.71-1.7-.97-2.33-.25-.61-.51-.53-.71-.54h-.6c-.21 0-.55.08-.84.39-.29.31-1.1 1.07-1.1 2.61s1.13 3.03 1.29 3.24c.16.21 2.22 3.39 5.38 4.76.75.32 1.33.52 1.78.66.75.24 1.43.2 1.97.12.6-.09 1.84-.75 2.1-1.48.26-.73.26-1.36.18-1.48-.08-.13-.29-.21-.6-.37Z"/></svg>
+      <span>WhatsApp</span>
+    </a>
+    <a class="quick-action telegram" id="quickTelegram" href="https://t.me/fattehxxyz" target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 24 24" role="img" aria-label="Telegram" xmlns="http://www.w3.org/2000/svg"><path fill="currentColor" d="M21.7 4.35 18.6 19c-.23 1.04-.85 1.3-1.72.81l-4.76-3.51-2.3 2.22c-.25.25-.46.46-.94.46l.34-4.85 8.82-7.97c.38-.34-.08-.53-.59-.19L6.55 12.9l-4.66-1.46c-1.01-.32-1.03-1.01.21-1.5L20.32 3.2c.84-.31 1.58.2 1.38 1.15Z"/></svg>
+      <span>Telegram</span>
+    </a>
     <button class="customer-service-button" id="csOpenVisitor" type="button" aria-expanded="false">💬 Customer Service<span class="cs-unread-dot" id="csUnreadDot" aria-label="Ada balasan baru" hidden></span></button>
   </div>
   <button class="quick-menu-toggle" id="quickMenuToggle" type="button" aria-label="Buka menu kontak" aria-expanded="false">⋮</button>
