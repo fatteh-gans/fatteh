@@ -80,8 +80,26 @@ module.exports = async (req, res) => {
     const chatId = String(message.chat.id);
     if (chatId !== adminChatId) return send(res, 200, { ok: true });
     if (!message.reply_to_message?.message_id) {
-      if (message.text === "/start") {
-        await telegramSend(token, chatId, "Bot Customer Service FattsXion aktif. Untuk membalas pelanggan, gunakan fitur Reply pada pesan notifikasi pelanggan.");
+      const command = String(message.text || "").trim().split("@")[0].toLowerCase();
+      if (command === "/start") {
+        await telegramSend(token, chatId, "Bot Customer Service FattsXion aktif.\nPerintah status:\n/online = matikan balasan otomatis\n/offline = aktifkan balasan otomatis");
+        return send(res, 200, { ok: true });
+      }
+      if (command === "/online" || command === "/offline") {
+        const ownerStatus = command === "/online" ? "online" : "offline";
+        await supabaseRequest("support_settings?id=eq.1", {
+          method: "PATCH",
+          headers: { Prefer: "return=minimal" },
+          body: JSON.stringify({ owner_status: ownerStatus, updated_at: new Date().toISOString() })
+        });
+        await telegramSend(
+          token,
+          chatId,
+          ownerStatus === "online"
+            ? "🟢 Status Owner ONLINE. Balasan otomatis dimatikan."
+            : "⚪ Status Owner OFFLINE. Balasan otomatis diaktifkan."
+        );
+        return send(res, 200, { ok: true });
       }
       return send(res, 200, { ok: true });
     }
