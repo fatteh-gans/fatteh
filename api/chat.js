@@ -109,17 +109,62 @@ async function rpc(name, args = {}) {
   });
 }
 
-async function getQuota(userId) {
-  return rpc("get_chat_quota", { p_user_id: userId });
+async function ensureLoginBonus(userId) {
+  return rpc("ensure_login_chat_bonus", { p_user_id: userId });
 }
 
-async function consumeQuota(userId) {
-  return rpc("consume_chat_quota", { p_user_id: userId });
+async function getQuota(userId, includeLoginBonus = false) {
+  const baseQuota = await rpc("get_chat_quota", { p_user_id: userId });
+  if (!includeLoginBonus) return baseQuota;
+
+  const bonus = await ensureLoginBonus(userId);
+  const bonusRemaining = Number(bonus?.remaining || 0);
+  return {
+    ...baseQuota,
+    remaining: Number(baseQuota?.remaining || 0) + bonusRemaining,
+    bonus_remaining: bonusRemaining,
+    bonus_total: 10,
+    login_bonus: true
+  };
 }
 
-async function releaseQuota(userId) {
+async function consumeQuota(userId, includeLoginBonus = false) {
+  if (!includeLoginBonus) {
+    return rpc("consume_chat_quota", { p_user_id: userId });
+  }
+
+  await ensureLoginBonus(userId);
+  const bonus = await rpc("consume_login_chat_bonus", { p_user_id: userId });
+  if (bonus?.allowed) {
+    const baseQuota = await rpc("get_chat_quota", { p_user_id: userId });
+    return {
+      ...baseQuota,
+      allowed: true,
+      remaining: Number(baseQuota?.remaining || 0) + Number(bonus.remaining || 0),
+      bonus_remaining: Number(bonus.remaining || 0),
+      bonus_total: 10,
+      login_bonus: true,
+      source: "login_bonus"
+    };
+  }
+
+  const baseQuota = await rpc("consume_chat_quota", { p_user_id: userId });
+  return {
+    ...baseQuota,
+    bonus_remaining: 0,
+    bonus_total: 10,
+    login_bonus: true,
+    source: "base"
+  };
+}
+
+async function releaseQuota(userId, source = "base") {
   try {
-    await rpc("release_chat_quota", { p_user_id: userId });
+    if (source === "login_bonus") {
+      await rpc("release_login_chat_bonus", { p_user_id: userId });
+    } else {
+      await rpc("release_chat_quota", { p_user_id: userId });
+    }
   } catch (error) {
     console.error("Release quota:", error.message);
   }
@@ -572,6 +617,7 @@ module.exports = async (req, res) => {
   }
 
   let quotaConsumed = false;
+  let quotaSource = "base";
   let userId = null;
   let quotaUserId = null;
 
@@ -754,7 +800,7 @@ module.exports = async (req, res) => {
           quota: { allowed: true, remaining: "unlimited", owner: true }
         });
       }
-      const quota = await getQuota(quotaUserId);
+      const quota = await getQuota(quotaUserId, Boolean(authUser));
       return send(res, 200, { quota });
     }
 
@@ -804,7 +850,8 @@ module.exports = async (req, res) => {
     if (owner) {
       quota = { allowed: true, remaining: "unlimited", owner: true };
     } else {
-      quota = await consumeQuota(quotaUserId);
+      quota = await consumeQuota(quotaUserId, Boolean(authUser));
+      quotaSource = quota?.source || "base";
 
       if (!quota?.allowed) {
         return send(res, 429, {
@@ -854,7 +901,7 @@ module.exports = async (req, res) => {
     console.error("FattsXion API error:", error);
 
     if (quotaConsumed && quotaUserId) {
-      await releaseQuota(quotaUserId);
+      await releaseQuota(quotaUserId, quotaSource);
     }
 
     if (error.status === 429 && error.retryAfter) {
