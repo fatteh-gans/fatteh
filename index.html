@@ -197,15 +197,16 @@ header{position:relative;padding-top:16px}
 .stat span{font-size:12px;color:var(--muted)}
 .donate{text-align:center}
 .donate img{max-width:230px;width:80%;border-radius:12px}
-.whatsapp{
-  position:fixed;right:18px;bottom:78px;z-index:5;
-  background:#18bd68;color:white;text-decoration:none;
-  border-radius:50px;padding:14px 18px;font-weight:bold;
-  box-shadow:0 5px 20px #0008;
-}
-.support-widget{position:fixed;right:18px;bottom:18px;z-index:6;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
-.customer-service-button{background:linear-gradient(100deg,#168fe9,#8555ef);color:white;border:0;border-radius:50px;padding:14px 18px;font-weight:bold;box-shadow:0 5px 20px #0008}
-.customer-service-button{position:relative}
+.support-widget{position:fixed;right:18px;bottom:18px;z-index:30;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.quick-actions{display:flex;flex-direction:column;align-items:stretch;gap:9px;padding:10px;background:#10172b;border:1px solid var(--border);border-radius:16px;box-shadow:0 10px 30px #0009}
+.quick-actions[hidden]{display:none}
+.quick-action{display:block;min-width:178px;text-align:center;text-decoration:none;color:#fff;border:0;border-radius:50px;padding:12px 16px;font-weight:700;box-shadow:0 4px 14px #0005}
+.quick-action.whatsapp{background:#18bd68}
+.quick-action.telegram{background:#229ed9}
+.customer-service-button{position:relative;background:linear-gradient(100deg,#168fe9,#8555ef);color:white;border:0;border-radius:50px;padding:12px 16px;font-weight:bold;box-shadow:0 5px 20px #0008}
+.quick-menu-toggle{width:56px;height:56px;border:1px solid rgba(255,255,255,.2);border-radius:50%;background:linear-gradient(135deg,#168fe9,#8555ef);color:#fff;font-size:31px;line-height:1;box-shadow:0 5px 20px #0008}
+.quick-menu-toggle[aria-expanded="true"]{transform:rotate(90deg)}
+
 .cs-unread-dot{position:absolute;top:2px;right:3px;width:11px;height:11px;background:#ff304f;border:2px solid #10172b;border-radius:50%;box-shadow:0 0 0 2px #ff304f55}
 .cs-unread-dot[hidden]{display:none}
 .support-popup{width:min(360px,calc(100vw - 28px));padding:13px;background:#10172b;border:1px solid var(--border);border-radius:16px;box-shadow:0 12px 40px #000b}
@@ -219,9 +220,9 @@ header{position:relative;padding-top:16px}
 .support-popup .support-form button{padding:0 12px}
 .support-popup .support-note{font-size:11px}
 @media(max-width:550px){
-  .whatsapp{bottom:76px;right:14px;padding:12px 16px}
   .support-widget{right:14px;bottom:14px}
   .customer-service-button{padding:12px 16px}
+  .quick-menu-toggle{width:52px;height:52px}
   .support-popup{width:min(360px,calc(100vw - 28px))}
 }
 footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
@@ -406,7 +407,7 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
   </section>
 </main>
 
-<section class="support-widget" id="customerService" aria-label="Customer Service">
+<section class="support-widget" id="customerService" aria-label="Menu kontak">
   <div class="support-popup" id="csVisitorPopup" hidden>
     <div class="support-popup-head">
       <div><strong>💬 Customer Service</strong><small>Chat langsung dengan Owner</small></div>
@@ -422,11 +423,13 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
     </form>
     <p class="support-note" id="csVisitorStatus">Percakapan tersimpan di perangkat ini. Jangan kirim password atau informasi rahasia.</p>
   </div>
-  <button class="customer-service-button" id="csOpenVisitor" type="button" aria-expanded="false">💬 Customer Service<span class="cs-unread-dot" id="csUnreadDot" aria-label="Ada balasan baru" hidden></span></button>
+  <div class="quick-actions" id="quickActions" hidden>
+    <a class="quick-action whatsapp" id="quickWhatsApp" href="https://wa.me/6285773060834" target="_blank" rel="noopener noreferrer">🟢 WhatsApp</a>
+    <a class="quick-action telegram" id="quickTelegram" href="https://t.me/fattehxxyz" target="_blank" rel="noopener noreferrer">✈️ Telegram</a>
+    <button class="customer-service-button" id="csOpenVisitor" type="button" aria-expanded="false">💬 Customer Service<span class="cs-unread-dot" id="csUnreadDot" aria-label="Ada balasan baru" hidden></span></button>
+  </div>
+  <button class="quick-menu-toggle" id="quickMenuToggle" type="button" aria-label="Buka menu kontak" aria-expanded="false">⋮</button>
 </section>
-
-<a class="whatsapp" href="https://wa.me/6285773060834"
-   target="_blank" rel="noopener">WhatsApp</a>
 
 <footer>© 2026 FattsXion Hub · Made with technology</footer>
 
@@ -867,7 +870,31 @@ $("csVisitorForm").addEventListener("submit", async event => {
   }
 });
 
+let quickMenuTimer = null;
+
+function closeQuickMenu() {
+  $("quickActions").hidden = true;
+  $("quickMenuToggle").setAttribute("aria-expanded", "false");
+  clearTimeout(quickMenuTimer);
+}
+
+function openQuickMenu() {
+  $("quickActions").hidden = false;
+  $("quickMenuToggle").setAttribute("aria-expanded", "true");
+  clearTimeout(quickMenuTimer);
+  quickMenuTimer = setTimeout(closeQuickMenu, 5000);
+}
+
+$("quickMenuToggle").addEventListener("click", () => {
+  if ($("quickActions").hidden) openQuickMenu();
+  else closeQuickMenu();
+});
+
+$("quickWhatsApp").addEventListener("click", closeQuickMenu);
+$("quickTelegram").addEventListener("click", closeQuickMenu);
+
 $("csOpenVisitor").addEventListener("click", () => {
+  closeQuickMenu();
   const popup = $("csVisitorPopup");
   popup.hidden = !popup.hidden;
   $("csOpenVisitor").setAttribute("aria-expanded", String(!popup.hidden));
