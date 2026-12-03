@@ -53,6 +53,9 @@ header p{color:#c5d5f4;margin:10px 0}
 .drawer-action{width:100%;text-align:left;background:#172541;color:#eef4ff;border:1px solid var(--border);border-radius:10px;padding:11px 12px}
 .drawer-link{display:block;text-decoration:none;font-size:14px;font-weight:700}
 .drawer-list{overflow-y:auto;display:flex;flex-direction:column;gap:7px}
+.visitor-name-tags{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:9px;max-height:220px;overflow-y:auto;padding:5px 2px}
+.visitor-name-tag{display:inline-flex;align-items:center;max-width:100%;padding:6px 11px;border:1px solid rgba(255,65,85,.85);border-radius:999px;background:linear-gradient(135deg,rgba(90,12,28,.42),rgba(28,12,28,.75));color:#ffe4e8;font-size:12px;font-weight:700;line-height:1.2;overflow-wrap:anywhere;box-shadow:0 0 6px rgba(255,35,65,.45),inset 0 0 7px rgba(255,35,65,.12);animation:visitorNameGlow 2.4s ease-in-out infinite alternate}
+@keyframes visitorNameGlow{from{box-shadow:0 0 4px rgba(255,35,65,.35),inset 0 0 5px rgba(255,35,65,.1)}to{box-shadow:0 0 11px rgba(255,35,65,.8),0 0 20px rgba(255,35,65,.25),inset 0 0 8px rgba(255,35,65,.2)}}
 .drawer-chat{width:100%;text-align:left;background:transparent;color:#dce7fb;border:1px solid transparent;border-radius:9px;padding:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .drawer-chat:hover,.drawer-chat.active{background:#192744;border-color:var(--border)}
 .drawer-empty{color:var(--muted);font-size:13px;padding:8px}
@@ -411,6 +414,12 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
 
   <section class="page-tab-panel" id="namesTabPanel" role="tabpanel" hidden>
     <section class="card">
+      <h2 class="section-title">List Orang Keren🤩</h2>
+      <div id="visitorNamesList" class="visitor-name-tags" aria-live="polite">
+        <div class="drawer-empty">Memuat daftar pengguna...</div>
+      </div>
+    </section>
+    <section class="card">
       <h2 class="section-title">👥 Daftar Nama Pengguna</h2>
       <p class="intro-copy">Mau nama kamu tampil di web ini? Tulis nama panggilanmu sekarang!</p>
       <form id="visitorNameForm" class="support-form" style="margin-top:16px">
@@ -422,12 +431,6 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
         Saya setuju nama panggilan ini ditampilkan secara publik di daftar pengguna.
       </label>
       <p class="support-note" id="visitorNameStatus">Gunakan nama panggilan saja. Jangan tulis nama lengkap, nomor telepon, alamat, atau informasi pribadi. Nama yang kamu kirim akan terlihat oleh pengunjung lain.</p>
-    </section>
-    <section class="card">
-      <h2 class="section-title">List Orang Keren🤩</h2>
-      <div id="visitorNamesList" class="drawer-list" aria-live="polite">
-        <div class="drawer-empty">Memuat daftar pengguna...</div>
-      </div>
     </section>
   </section>
 </main>
@@ -1236,19 +1239,11 @@ async function loadVisitorNames() {
       list.append(empty);
       return;
     }
-    data.names.forEach((item, index) => {
-      const row = document.createElement("div");
-      row.className = "drawer-action";
-      row.style.display = "flex";
-      row.style.alignItems = "center";
-      row.style.gap = "10px";
-      const number = document.createElement("strong");
-      number.textContent = String(index + 1) + ".";
-      number.style.color = "#70c9ff";
-      const name = document.createElement("span");
-      name.textContent = item.nickname;
-      row.append(number, name);
-      list.append(row);
+    data.names.forEach(item => {
+      const tag = document.createElement("span");
+      tag.className = "visitor-name-tag";
+      tag.textContent = "#" + item.nickname;
+      list.append(tag);
     });
   } catch (error) {
     list.replaceChildren();
