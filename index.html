@@ -271,7 +271,7 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
         <button class="tool-btn" id="signupBtn" type="button">Daftar akun</button>
         <button class="tool-btn" id="logoutBtn" type="button" hidden>Logout</button>
       </div>
-      <div class="auth-status" id="authStatus">Login untuk akses Owner. Pengunjung tetap bisa memakai mode tamu dengan kuota normal.</div>
+      <div class="auth-status" id="authStatus">Login untuk mendapatkan tambahan 10 kuota chat.</div>
     </div>
 
   </section>
@@ -690,7 +690,7 @@ function setAuthSession(session, user) {
     localStorage.removeItem("fattsxion_auth_session");
     userId = makeId();
     localStorage.setItem(USER_KEY, userId);
-    $("authStatus").textContent = "Mode tamu aktif. Login untuk akun Owner.";
+    $("authStatus").textContent = "Mode pengunjung biasa aktif. Login untuk mendapatkan tambahan 10 kuota chat.";
     $("loginBtn").hidden = false;
     $("signupBtn").hidden = false;
     $("logoutBtn").hidden = true;
@@ -881,9 +881,11 @@ function updateQuota(quota) {
 
   $("quota").textContent = quota.owner
     ? "👑 Owner: kuota unlimited"
-    : remaining === undefined
-      ? "Kuota chat aktif"
-      : `Sisa kuota: ${remaining} dari 10 pesan`;
+    : quota.login_bonus
+      ? `Sisa kuota: ${remaining} pesan (termasuk bonus login +10)`
+      : remaining === undefined
+        ? "Kuota chat aktif"
+        : `Kamu Berada Di Mode Pengunjung Biasa. Login Untuk Mendapatkan Tambahan 10 Kuota Chat. Sisa kuota: ${remaining} dari 10 pesan.`;
 }
 
 async function loadQuota() {
