@@ -657,7 +657,7 @@ module.exports = async (req, res) => {
         await supportInsertMessage(
           conversation.id,
           "owner",
-          "BAIK KK, MOHON DI TUNGGU YAA NANTI DI BALES OWNER. KALAU BELUM DI BALES SILAHKAN CHAT 085773060834 TERIMA KASIH"
+          "Mohon Maaf Owner Sedang Offline, Jika Ada Keperluan Silahkan Tinggalkan Pesan Atau Bisa Chat 085773060834. Terima Kasih"
         );
       }
       try {
