@@ -278,6 +278,9 @@ module.exports = async (req, res) => {
         });
         return send(res, 200, { success: true, action, repository, path: sourcePath, branch, commit_sha: deleted.commit?.sha || null });
       }
+      if (action === "rename_file" && (typeof source.content !== "string" || Number(source.size || 0) > 400000)) {
+        return send(res, 413, { error: "File terlalu besar atau tidak tersedia sebagai teks untuk dipindahkan." });
+      }
       const destinationPath = safePath(body.new_path);
       if (!destinationPath || destinationPath === sourcePath) return send(res, 400, { error: "Path tujuan tidak valid." });
       try {
