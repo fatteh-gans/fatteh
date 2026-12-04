@@ -649,7 +649,7 @@ async function getGithubContext(prompt) {
       Authorization: "Bearer " + token,
       "X-GitHub-Api-Version": "2022-11-28"
     };
-    const repoMatch = prompt.match(/\b([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\b/);
+    const repoMatch = prompt.match(/\b(?:repo|repository)\s+([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\b/i);
     const pathMatch = prompt.match(/\b(?:file|berkas)\s+["']?([A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\.[A-Za-z0-9_.-]+)\b/i);
 
     if (repoMatch && pathMatch) {
