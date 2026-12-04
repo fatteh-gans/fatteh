@@ -142,7 +142,7 @@ module.exports = async (req, res) => {
     }
 
     const action = body.action;
-    if (!["repositories", "read_file", "write_file", "delete_file", "rename_file", "create_pull_request"].includes(action)) {
+    if (!["repositories", "read_file", "write_file", "delete_file", "rename_file", "create_pull_request", "create_repository"].includes(action)) {
       return send(res, 400, { error: "Aksi GitHub tidak dikenal." });
     }
 
@@ -150,6 +150,24 @@ module.exports = async (req, res) => {
     if (!connected) return send(res, 403, { error: "Hubungkan akun GitHub milikmu terlebih dahulu." });
     const token = connected.token;
     const branch = "ai/fattsxion-" + String(user.id).slice(0, 8);
+
+    if (action === "create_repository") {
+      if (body.confirm !== true) return send(res, 400, { error: "Pembuatan repository belum dikonfirmasi." });
+      const name = String(body.name || "").trim();
+      if (!/^[A-Za-z0-9_.-]{1,100}$/.test(name) || name === "." || name === "..") {
+        return send(res, 400, { error: "Nama repository tidak valid. Gunakan 1-100 karakter berupa huruf, angka, titik, garis bawah, atau tanda hubung." });
+      }
+      const description = String(body.description || "").trim().slice(0, 350);
+      const isPrivate = body.private !== false;
+      const created = await githubRequest("/user/repos", token, {
+        method: "POST",
+        body: JSON.stringify({ name, description, private: isPrivate, auto_init: true })
+      });
+      return send(res, 201, {
+        success: true, action, repository: created.full_name, name: created.name,
+        private: created.private, html_url: created.html_url, default_branch: created.default_branch
+      });
+    }
 
     if (action === "repositories") {
       const repos = await githubRequest("/user/repos?per_page=100&sort=updated&affiliation=owner,collaborator,organization_member", token);
