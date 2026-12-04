@@ -597,6 +597,119 @@ async function supportGetMessages(conversationId) {
   return await supabaseRequest(`support_messages?${params}`);
 }
 
+
+function githubBase64Url(value) {
+  return Buffer.from(value).toString("base64")
+    .replace(/=/g, "")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_");
+}
+
+async function createGithubInstallationToken() {
+  const appId = process.env.GITHUB_APP_ID;
+  const installationId = process.env.GITHUB_APP_INSTALLATION_ID;
+  const privateKey = (process.env.GITHUB_APP_PRIVATE_KEY || "").replace(/\\n/g, "\n");
+  if (!appId || !installationId || !/^\d+$/.test(installationId) || !privateKey) {
+    throw new Error("Konfigurasi GitHub App di Vercel belum lengkap.");
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  const unsigned = githubBase64Url(JSON.stringify({ alg: "RS256", typ: "JWT" })) + "." +
+    githubBase64Url(JSON.stringify({ iat: now - 60, exp: now + 8 * 60, iss: appId }));
+  const signer = crypto.createSign("RSA-SHA256");
+  signer.update(unsigned);
+  signer.end();
+  const jwt = unsigned + "." + signer.sign(privateKey, "base64url");
+
+  const response = await fetch(
+    "https://api.github.com/app/installations/" + installationId + "/access_tokens",
+    {
+      method: "POST",
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: "Bearer " + jwt,
+        "X-GitHub-Api-Version": "2022-11-28"
+      }
+    }
+  );
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.token) {
+    throw new Error("GitHub App gagal membuat token instalasi. Periksa izin dan konfigurasi App.");
+  }
+  return data.token;
+}
+
+async function getGithubContext(prompt) {
+  if (!/\b(github|repo|repository|repositori)\b/i.test(prompt)) return "";
+
+  try {
+    const token = await createGithubInstallationToken();
+    const headers = {
+      Accept: "application/vnd.github+json",
+      Authorization: "Bearer " + token,
+      "X-GitHub-Api-Version": "2022-11-28"
+    };
+    const repoMatch = prompt.match(/\b([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\b/);
+    const pathMatch = prompt.match(/\b(?:file|berkas)\s+["']?([A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\.[A-Za-z0-9_.-]+)\b/i);
+
+    if (repoMatch && pathMatch) {
+      const repository = repoMatch[1];
+      const filePath = pathMatch[1].replace(/^\/+/, "");
+      const forbiddenPath = /(^|\/)(\.env(?:\..*)?|.*\.(?:pem|key)|secrets?|credentials?)(\/|$)/i;
+      if (forbiddenPath.test(filePath)) {
+        return "Permintaan file ditolak karena path terlihat berisi konfigurasi rahasia atau kredensial.";
+      }
+
+      const encodedPath = filePath.split("/").map(encodeURIComponent).join("/");
+      const response = await fetch(
+        "https://api.github.com/repos/" + repository + "/contents/" + encodedPath,
+        { headers }
+      );
+      const file = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        return "GitHub tidak dapat membaca file " + filePath + " pada " + repository +
+          ". Periksa nama repository, path, dan izin instalasi.";
+      }
+      if (Array.isArray(file) || file.type !== "file" || typeof file.content !== "string") {
+        return "Path yang diminta bukan satu file biasa. Sebutkan path file lengkap.";
+      }
+      if (Number(file.size || 0) > 500000) {
+        return "File terlalu besar untuk dibaca AI. Batasnya 500 KB.";
+      }
+      const content = Buffer.from(file.content.replace(/\n/g, ""), "base64").toString("utf8");
+      return [
+        "KONTEKS GITHUB TERAMBIL DARI API (READ-ONLY):",
+        "Repository: " + repository,
+        "File: " + file.path,
+        "Isi file:",
+        content.slice(0, 120000)
+      ].join("\n");
+    }
+
+    const response = await fetch(
+      "https://api.github.com/installation/repositories?per_page=100",
+      { headers }
+    );
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      return "GitHub gagal menampilkan daftar repository. Periksa instalasi GitHub App.";
+    }
+    const repositories = (data.repositories || []).map(repo =>
+      "- " + repo.full_name + " (branch: " + repo.default_branch + ", " +
+      (repo.private ? "private" : "public") + ")" +
+      (repo.description ? " - " + String(repo.description).slice(0, 160) : "")
+    );
+    return [
+      "DAFTAR REPOSITORY GITHUB YANG TERPASANG (READ-ONLY):",
+      repositories.length ? repositories.join("\n") : "Belum ada repository yang terpasang.",
+      "Jika pengguna ingin isi file diperiksa, minta path file dan nama repository lengkap."
+    ].join("\n");
+  } catch (error) {
+    console.error("FattsXion GitHub context error:", error.message);
+    return "Koneksi GitHub belum berhasil. Periksa App ID, Installation ID, private key, serta izin Contents Read-only.";
+  }
+}
+
 module.exports = async (req, res) => {
   const origin = req.headers.origin || "";
 
@@ -888,7 +1001,9 @@ module.exports = async (req, res) => {
     const customPersona = typeof body.customPersona === "string" ? body.customPersona.slice(0, 500) : "";
     const recallRequested = /\b(ingat|inget|mengingat|ingat-ingat|inget-inget|ingatkan|sebelumnya|obrolan lama|chat lama|percakapan lama|riwayat chat|riwayat obrolan|bahas yang kemarin|topik kemarin)\b/i.test(prompt || "");
     const recallContext = recallRequested ? buildRecallContext(body.previousConversations) : "";
-    const systemPrompt = buildSystemPrompt(mode, memories, customPersona, recallContext);
+    const githubContext = owner ? await getGithubContext(prompt || "") : "";
+    const systemPrompt = buildSystemPrompt(mode, memories, customPersona, recallContext) +
+      (githubContext ? "\n\n" + githubContext + "\nInstruksi: gunakan konteks GitHub tersebut sebagai data untuk menjawab. Jangan mengaku telah mengubah repository; akses ini hanya-baca." : "");
 
     const reply = await callGemini(contents, systemPrompt);
 
