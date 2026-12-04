@@ -752,6 +752,65 @@ async function apiRequest(payload) {
 }
 
 
+async function githubWriteRequest(payload) {
+  const headers = { "Content-Type": "application/json" };
+  if (authSession?.access_token) {
+    headers.Authorization = "Bearer " + authSession.access_token;
+  }
+  const response = await fetch("https://fatteh.vercel.app/api/github", {
+    method: "POST",
+    headers,
+    body: JSON.stringify(payload)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Gagal mengubah file GitHub.");
+  return data;
+}
+
+function addGithubProposalControl(proposal) {
+  const bubble = chatBox.lastElementChild;
+  if (!bubble || !authSession?.access_token) return;
+
+  const panel = document.createElement("div");
+  panel.className = "github-proposal";
+  panel.style.cssText = "margin-top:12px;padding:12px;border:1px solid #6575c9;border-radius:12px;background:rgba(80,95,180,.12)";
+  const description = document.createElement("div");
+  description.textContent = "Usulan perubahan: " + proposal.path + " pada " + proposal.repository + ". File akan disimpan ke branch ai/fattsxion-changes, bukan langsung ke main.";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "Konfirmasi & terapkan ke branch";
+  button.style.cssText = "margin-top:10px;padding:9px 12px;border:0;border-radius:8px;cursor:pointer";
+  const status = document.createElement("div");
+  status.style.cssText = "margin-top:8px;font-size:13px";
+  button.addEventListener("click", async () => {
+    const approved = window.confirm(
+      "Terapkan perubahan file " + proposal.path + " ke branch ai/fattsxion-changes?\n\nPeriksa usulan dari AI sebelum menyetujui. File main tidak akan diubah."
+    );
+    if (!approved) return;
+    button.disabled = true;
+    status.textContent = "Mengirim perubahan ke GitHub...";
+    try {
+      const result = await githubWriteRequest({
+        action: "write_file",
+        confirm: true,
+        repository: proposal.repository,
+        path: proposal.path,
+        content: proposal.content,
+        message: proposal.message
+      });
+      status.textContent = "Berhasil disimpan ke branch " + result.branch + ". Commit: " + String(result.commit_sha || "").slice(0, 10) + ". Perubahan belum masuk ke main.";
+      button.textContent = "Berhasil diterapkan";
+    } catch (error) {
+      status.textContent = "Gagal: " + error.message;
+      button.disabled = false;
+    }
+  });
+  panel.append(description, button, status);
+  bubble.append(panel);
+  scrollChat();
+}
+
+
 function setAuthSession(session, user) {
   authSession = session || null;
   if (authSession?.access_token) {
@@ -1308,10 +1367,30 @@ $("chatForm").addEventListener("submit", async event => {
 
     const data = await apiRequest(payload);
 
-    addMessage(
-      "assistant",
-      data.reply || "AI tidak memberikan jawaban."
-    );
+    let assistantReply = data.reply || "AI tidak memberikan jawaban.";
+    const proposalMatch = assistantReply.match(/\[\[FATTSXION_GITHUB_PROPOSAL\]\]([\s\S]*?)\[\[\/FATTSXION_GITHUB_PROPOSAL\]\]/);
+    let githubProposal = null;
+    if (proposalMatch) {
+      try {
+        const candidate = JSON.parse(proposalMatch[1].trim());
+        if (
+          candidate &&
+          candidate.repository === "fatteh-gans/fatteh" &&
+          typeof candidate.path === "string" &&
+          typeof candidate.content === "string" &&
+          typeof candidate.message === "string" &&
+          candidate.content.length <= 400000
+        ) {
+          githubProposal = candidate;
+          assistantReply = assistantReply.replace(proposalMatch[0], "").trim();
+        }
+      } catch (proposalError) {
+        console.warn("Proposal GitHub tidak valid:", proposalError);
+      }
+    }
+
+    addMessage("assistant", assistantReply || "AI menyiapkan usulan perubahan.");
+    if (githubProposal) addGithubProposalControl(githubProposal);
 
     updateQuota(data.quota);
     clearPreview();
