@@ -700,7 +700,7 @@ async function getGithubContext(prompt, userId) {
     if (!response.ok) {
       return "GitHub gagal menampilkan daftar repository. Periksa instalasi GitHub App.";
     }
-    const repositories = (data.repositories || []).map(repo =>
+    const repositories = (Array.isArray(data) ? data : []).map(repo =>
       "- " + repo.full_name + " (branch: " + repo.default_branch + ", " +
       (repo.private ? "private" : "public") + ")" +
       (repo.description ? " - " + String(repo.description).slice(0, 160) : "")
