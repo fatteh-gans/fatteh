@@ -148,6 +148,10 @@ module.exports = async (req, res) => {
       }
       const state = verifyState(req.query?.state);
       if (!state) return res.redirect(302, SITE_URL + "/?github_error=invalid_state");
+      const validStates = await dbRequest("github_oauth_states?nonce=eq." + encodeURIComponent(state.nonce) + "&user_id=eq." + encodeURIComponent(state.uid) + "&expires_at=gt." + encodeURIComponent(new Date().toISOString()), {
+        method: "DELETE", headers: { Prefer: "return=representation" }
+      });
+      if (!Array.isArray(validStates) || !validStates.length) return res.redirect(302, SITE_URL + "/?github_error=expired_state");
       const code = String(req.query?.code || "");
       if (!/^[A-Za-z0-9]+$/.test(code)) return res.redirect(302, SITE_URL + "/?github_error=invalid_code");
       const tokenData = await exchangeCode(code);
@@ -175,7 +179,12 @@ module.exports = async (req, res) => {
     if (action === "start") {
       const clientId = process.env.GITHUB_OAUTH_CLIENT_ID;
       if (!clientId) return send(res, 503, { error: "GITHUB_OAUTH_CLIENT_ID belum dipasang." });
-      const state = signState({ uid: user.id, nonce: crypto.randomBytes(24).toString("hex"), iat: Date.now() });
+      const nonce = crypto.randomBytes(24).toString("hex");
+      await dbRequest("github_oauth_states", {
+        method: "POST", headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({ user_id: user.id, nonce, expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString() })
+      });
+      const state = signState({ uid: user.id, nonce, iat: Date.now() });
       const params = new URLSearchParams({
         client_id: clientId,
         redirect_uri: "https://fatteh.vercel.app/api/github-auth?action=callback",
