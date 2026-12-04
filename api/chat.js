@@ -661,10 +661,11 @@ async function getGithubContext(prompt) {
       }
 
       const encodedPath = filePath.split("/").map(encodeURIComponent).join("/");
-      const response = await fetch(
-        "https://api.github.com/repos/" + repository + "/contents/" + encodedPath,
-        { headers }
-      );
+      const fileUrl = "https://api.github.com/repos/" + repository + "/contents/" + encodedPath;
+      let response = await fetch(fileUrl + "?ref=" + encodeURIComponent("ai/fattsxion-changes"), { headers });
+      if (response.status === 404) {
+        response = await fetch(fileUrl, { headers });
+      }
       const file = await response.json().catch(() => ({}));
       if (!response.ok) {
         return "GitHub tidak dapat membaca file " + filePath + " pada " + repository +
