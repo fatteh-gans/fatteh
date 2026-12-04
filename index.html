@@ -1456,12 +1456,12 @@ $("chatForm").addEventListener("submit", async event => {
           !/(^|\/)(\.env(?:\..*)?|.*\.(?:pem|key)|secrets?|credentials?|\.git)(\/|$)/i.test(value);
         const valid = (action === "create_repository"
           ? typeof candidate.name === "string" && /^[A-Za-z0-9_.-]{1,100}$/.test(candidate.name) && (candidate.description === undefined || typeof candidate.description === "string") && (candidate.private === undefined || typeof candidate.private === "boolean")
-          : typeof candidate?.repository === "string" && /^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/.test(candidate.repository)) &&
+          : typeof candidate?.repository === "string" && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(candidate.repository)) &&
           ((action === "create_repository") ||
            (action === "write_file" && validPath(candidate.path) && typeof candidate.content === "string" && candidate.content.length <= 400000 && typeof candidate.message === "string") ||
            (action === "delete_file" && validPath(candidate.path) && typeof candidate.message === "string") ||
            (action === "rename_file" && validPath(candidate.path) && validPath(candidate.new_path) && candidate.path !== candidate.new_path && typeof candidate.message === "string") ||
-           (action === "create_pull_request" && typeof candidate.title === "string" && candidate.title.trim().length > 0))
+           (action === "create_pull_request" && typeof candidate.title === "string" && candidate.title.trim().length > 0));
         if (valid) {
           githubProposal = candidate;
           assistantReply = assistantReply.replace(proposalMatch[0], "").trim();
