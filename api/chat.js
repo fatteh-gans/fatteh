@@ -652,8 +652,8 @@ async function getGithubContext(prompt) {
     const repoMatch = prompt.match(/\b(?:repo|repository)\s+([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\b/i);
     const pathMatch = prompt.match(/\b(?:file|berkas)\s+["']?([A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\.[A-Za-z0-9_.-]+)\b/i);
 
-    if (repoMatch && pathMatch) {
-      const repository = repoMatch[1];
+    if (pathMatch) {
+      const repository = repoMatch ? repoMatch[1] : "fatteh-gans/fatteh";
       const filePath = pathMatch[1].replace(/^\/+/, "");
       const forbiddenPath = /(^|\/)(\.env(?:\..*)?|.*\.(?:pem|key)|secrets?|credentials?)(\/|$)/i;
       if (forbiddenPath.test(filePath)) {
