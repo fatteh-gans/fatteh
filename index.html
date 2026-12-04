@@ -770,46 +770,54 @@ async function githubWriteRequest(payload) {
 function addGithubProposalControl(proposal) {
   const bubble = chatBox.lastElementChild;
   if (!bubble || !authSession?.access_token) return;
-
+  const action = proposal.action || "write_file";
+  const labels = { write_file: "membuat atau mengedit", delete_file: "menghapus", rename_file: "mengganti nama/memindahkan", create_pull_request: "membuat Pull Request" };
   const panel = document.createElement("div");
   panel.className = "github-proposal";
   panel.style.cssText = "margin-top:12px;padding:12px;border:1px solid #6575c9;border-radius:12px;background:rgba(80,95,180,.12)";
+  const target = action === "create_pull_request" ? "PR: " + (proposal.title || "Perubahan AI GEMEES") :
+    action === "rename_file" ? proposal.path + " → " + proposal.new_path : proposal.path;
   const description = document.createElement("div");
-  description.textContent = "Usulan perubahan: " + proposal.path + " pada " + proposal.repository + ". File akan disimpan ke branch ai/fattsxion-changes, bukan langsung ke main.";
+  description.textContent = "Usulan " + (labels[action] || "mengubah") + ": " + target + " pada " + proposal.repository + ". Perubahan masuk ke branch ai/fattsxion-changes, bukan langsung ke main.";
+  panel.append(description);
+  if (action === "write_file") {
+    const preview = document.createElement("details");
+    preview.style.cssText = "margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere";
+    const summary = document.createElement("summary");
+    summary.textContent = "Lihat isi file yang akan diterapkan";
+    const code = document.createElement("pre");
+    code.textContent = proposal.content;
+    code.style.cssText = "max-height:240px;overflow:auto;white-space:pre-wrap;font-size:12px";
+    preview.append(summary, code);
+    panel.append(preview);
+  }
   const button = document.createElement("button");
   button.type = "button";
-  button.textContent = "Konfirmasi & terapkan ke branch";
+  button.textContent = "Konfirmasi & jalankan";
   button.style.cssText = "margin-top:10px;padding:9px 12px;border:0;border-radius:8px;cursor:pointer";
   const status = document.createElement("div");
   status.style.cssText = "margin-top:8px;font-size:13px";
   button.addEventListener("click", async () => {
-    const approved = window.confirm(
-      "Terapkan perubahan file " + proposal.path + " ke branch ai/fattsxion-changes?\n\nPeriksa usulan dari AI sebelum menyetujui. File main tidak akan diubah."
-    );
+    const approved = window.confirm("Konfirmasi tindakan " + (labels[action] || action) + " pada " + target + "?\n\nRepository: " + proposal.repository + "\nBranch: ai/fattsxion-changes (bukan main). Periksa detail usulan sebelum menyetujui.");
     if (!approved) return;
     button.disabled = true;
-    status.textContent = "Mengirim perubahan ke GitHub...";
+    status.textContent = "Memproses tindakan GitHub...";
     try {
-      const result = await githubWriteRequest({
-        action: "write_file",
-        confirm: true,
-        repository: proposal.repository,
-        path: proposal.path,
-        content: proposal.content,
-        message: proposal.message
-      });
-      status.textContent = "Berhasil disimpan ke branch " + result.branch + ". Commit: " + String(result.commit_sha || "").slice(0, 10) + ". Perubahan belum masuk ke main.";
-      button.textContent = "Berhasil diterapkan";
+      const result = await githubWriteRequest({ ...proposal, confirm: true });
+      if (action === "create_pull_request") status.textContent = "Draft Pull Request berhasil dibuat: " + result.url;
+      else if (action === "delete_file") status.textContent = "File berhasil dihapus dari branch " + result.branch + ". Commit: " + String(result.commit_sha || "").slice(0, 10);
+      else if (action === "rename_file") status.textContent = "File berhasil dipindahkan/di-rename di branch " + result.branch + ".";
+      else status.textContent = "File berhasil disimpan ke branch " + result.branch + ". Commit: " + String(result.commit_sha || "").slice(0, 10) + ". Belum masuk ke main.";
+      button.textContent = "Berhasil";
     } catch (error) {
       status.textContent = "Gagal: " + error.message;
       button.disabled = false;
     }
   });
-  panel.append(description, button, status);
+  panel.append(button, status);
   bubble.append(panel);
   scrollChat();
 }
-
 
 function setAuthSession(session, user) {
   authSession = session || null;
@@ -1373,14 +1381,16 @@ $("chatForm").addEventListener("submit", async event => {
     if (proposalMatch) {
       try {
         const candidate = JSON.parse(proposalMatch[1].trim());
-        if (
-          candidate &&
-          candidate.repository === "fatteh-gans/fatteh" &&
-          typeof candidate.path === "string" &&
-          typeof candidate.content === "string" &&
-          typeof candidate.message === "string" &&
-          candidate.content.length <= 400000
-        ) {
+        const action = candidate?.action || "write_file";
+        const validPath = value => typeof value === "string" && value.length > 0 && value.length <= 500 &&
+          !value.startsWith("/") && !value.split("/").some(part => !part || part === "." || part === "..") &&
+          !/(^|\/)(\.env(?:\..*)?|.*\.(?:pem|key)|secrets?|credentials?|\.git)(\/|$)/i.test(value);
+        const valid = candidate?.repository === "fatteh-gans/fatteh" &&
+          ((action === "write_file" && validPath(candidate.path) && typeof candidate.content === "string" && candidate.content.length <= 400000 && typeof candidate.message === "string") ||
+           (action === "delete_file" && validPath(candidate.path) && typeof candidate.message === "string") ||
+           (action === "rename_file" && validPath(candidate.path) && validPath(candidate.new_path) && candidate.path !== candidate.new_path && typeof candidate.message === "string") ||
+           (action === "create_pull_request" && typeof candidate.title === "string" && candidate.title.trim().length > 0));
+        if (valid) {
           githubProposal = candidate;
           assistantReply = assistantReply.replace(proposalMatch[0], "").trim();
         }
