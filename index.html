@@ -157,7 +157,10 @@ select,.tool-btn{
 .chat-drawer .auth-row input{box-sizing:border-box;width:100%;min-width:0;padding:9px;font-size:12px}
 .chat-drawer .auth-row button{flex:1}
 .chat-drawer .auth-status{font-size:11px}
-.social-auth-row{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.auth-divider{display:flex;align-items:center;gap:10px;margin:10px 0 2px;color:#8b98ad;font-size:10px;font-weight:700;letter-spacing:1.5px}
+.auth-divider::before,.auth-divider::after{content:"";height:1px;flex:1;background:rgba(145,160,190,.3)}
+.auth-divider span{padding:0 3px}
+.social-auth-row{display:flex;flex-direction:column;gap:8px;margin-top:7px}
 .auth-panel .social-login-btn{box-sizing:border-box;width:100%;min-height:40px;display:flex;align-items:center;justify-content:center;gap:11px;margin-top:0;padding:9px 12px;border:1px solid #d0d7de;border-radius:9px;background:#fff;color:#24292f;font-size:12px;font-weight:600;line-height:1.2;letter-spacing:.05px;cursor:pointer;transition:background .15s ease,transform .15s ease}
 .auth-panel .social-login-btn:hover{background:#f3f4f6;filter:none;transform:translateY(-1px)}
 .auth-panel .social-login-btn:disabled{opacity:.6;cursor:wait;transform:none}
@@ -289,6 +292,7 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
         <button class="tool-btn" id="signupBtn" type="button">Daftar akun</button>
         <button class="tool-btn" id="logoutBtn" type="button" hidden>Logout</button>
       </div>
+      <div class="auth-divider" aria-hidden="true"><span>ATAU</span></div>
       <div class="auth-row social-auth-row">
         <button class="tool-btn social-login-btn google-login-btn" id="googleLoginBtn" type="button">
           <svg class="social-login-icon google-icon" viewBox="0 0 48 48" aria-hidden="true">
