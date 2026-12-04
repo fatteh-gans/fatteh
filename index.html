@@ -739,6 +739,8 @@ function setAuthSession(session, user) {
     $("loginBtn").hidden = true;
     $("signupBtn").hidden = true;
     $("logoutBtn").hidden = false;
+    $("googleLoginBtn").hidden = true;
+    $("githubLoginBtn").hidden = true;
     $("authPassword").value = "";
   } else {
     localStorage.removeItem("fattsxion_auth_session");
@@ -748,6 +750,8 @@ function setAuthSession(session, user) {
     $("loginBtn").hidden = false;
     $("signupBtn").hidden = false;
     $("logoutBtn").hidden = true;
+    $("googleLoginBtn").hidden = false;
+    $("githubLoginBtn").hidden = false;
 
   }
 }
@@ -772,6 +776,7 @@ async function startSocialLogin(provider) {
     sessionStorage.setItem("fattsxion_oauth_provider", provider);
     const redirectTo = window.location.origin + window.location.pathname;
     const authorizeUrl = new URL(config.supabaseUrl + "/auth/v1/authorize");
+    authorizeUrl.searchParams.set("apikey", config.publishableKey);
     authorizeUrl.searchParams.set("provider", provider);
     authorizeUrl.searchParams.set("redirect_to", redirectTo);
     authorizeUrl.searchParams.set("code_challenge", challenge);
@@ -888,6 +893,8 @@ if (authSession?.access_token) {
   $("loginBtn").hidden = true;
   $("signupBtn").hidden = true;
   $("logoutBtn").hidden = false;
+  $("googleLoginBtn").hidden = true;
+  $("githubLoginBtn").hidden = true;
   $("authStatus").textContent = "Memulihkan sesi login...";
 }
 
