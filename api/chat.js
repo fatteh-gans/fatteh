@@ -657,6 +657,12 @@ module.exports = async (req, res) => {
       });
     }
 
+    if (action === "auth_user") {
+      const verifiedUser = await getAuthenticatedUser(req);
+      if (!verifiedUser) return send(res, 401, { error: "Sesi login tidak ditemukan." });
+      return send(res, 200, { user: verifiedUser });
+    }
+
     const authUser = await getAuthenticatedUser(req);
     userId = authUser ? authUser.id : body.user_id;
     const owner = isOwner(authUser);
