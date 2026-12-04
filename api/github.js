@@ -98,12 +98,15 @@ async function getInstallationToken() {
   return data.token;
 }
 
-async function githubRequest(path, token) {
+async function githubRequest(path, token, options = {}) {
   const response = await fetch("https://api.github.com" + path, {
+    ...options,
     headers: {
       Accept: "application/vnd.github+json",
       Authorization: "Bearer " + token,
-      "X-GitHub-Api-Version": "2022-11-28"
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...(options.headers || {})
     }
   });
   const data = await response.json().catch(() => ({}));
@@ -139,7 +142,7 @@ module.exports = async (req, res) => {
     }
 
     const action = body.action;
-    if (!["repositories", "read_file"].includes(action)) {
+    if (!["repositories", "read_file", "write_file"].includes(action)) {
       return send(res, 400, { error: "Aksi GitHub tidak dikenal." });
     }
 
@@ -157,6 +160,87 @@ module.exports = async (req, res) => {
           html_url: repo.html_url
         })),
         total_count: repos.total_count || 0
+      });
+    }
+
+    if (action === "write_file") {
+      if (body.confirm !== true) {
+        return send(res, 400, { error: "Perubahan belum dikonfirmasi. Kirim confirm: true setelah pengguna menyetujui ringkasan perubahan." });
+      }
+
+      const repository = String(body.repository || "");
+      if (repository !== "fatteh-gans/fatteh") {
+        return send(res, 403, { error: "Untuk tahap awal, penulisan hanya diizinkan pada repository fatteh-gans/fatteh." });
+      }
+
+      const filePath = String(body.path || "").replace(/^\\/+/, "");
+      const content = body.content;
+      const forbiddenPath = /(^|\\/)(\\.env(?:\\..*)?|.*\\.(?:pem|key)|secrets?|credentials?)(\\/|$)/i;
+      if (!filePath || filePath.length > 500 ||
+          filePath.split("/").some(part => !part || part === "." || part === "..") ||
+          forbiddenPath.test(filePath) ||
+          /(^|\\/)\.git(\\/|$)/i.test(filePath)) {
+        return send(res, 400, { error: "Path file tidak valid atau termasuk file rahasia yang dilindungi." });
+      }
+      if (typeof content !== "string" || content.length > 400000) {
+        return send(res, 400, { error: "Isi file harus berupa teks dan maksimal 400 KB." });
+      }
+
+      const branch = "ai/fattsxion-changes";
+      const repositoryInfo = await githubRequest("/repos/" + repository, token);
+      try {
+        await githubRequest("/repos/" + repository + "/branches/" + encodeURIComponent(branch), token);
+      } catch (error) {
+        if (error.status !== 404) throw error;
+        await githubRequest("/repos/" + repository + "/git/ref/heads/" +
+          encodeURIComponent(repositoryInfo.default_branch), token);
+        const baseRef = await githubRequest("/repos/" + repository + "/git/ref/heads/" +
+          encodeURIComponent(repositoryInfo.default_branch), token);
+        await githubRequest("/repos/" + repository + "/git/refs", token, {
+          method: "POST",
+          body: JSON.stringify({
+            ref: "refs/heads/" + branch,
+            sha: baseRef.object.sha
+          })
+        });
+      }
+
+      const encodedPath = filePath.split("/").map(encodeURIComponent).join("/");
+      let currentSha = null;
+      try {
+        const existing = await githubRequest(
+          "/repos/" + repository + "/contents/" + encodedPath + "?ref=" + encodeURIComponent(branch),
+          token
+        );
+        if (Array.isArray(existing) || existing.type !== "file") {
+          return send(res, 400, { error: "Path yang dituju bukan file biasa." });
+        }
+        currentSha = existing.sha;
+      } catch (error) {
+        if (error.status !== 404) throw error;
+      }
+
+      const payload = {
+        message: String(body.message || (currentSha ? "AI: update " : "AI: create ") + filePath).slice(0, 120),
+        content: Buffer.from(content, "utf8").toString("base64"),
+        branch
+      };
+      if (currentSha) payload.sha = currentSha;
+
+      const saved = await githubRequest(
+        "/repos/" + repository + "/contents/" + encodedPath,
+        token,
+        { method: "PUT", body: JSON.stringify(payload) }
+      );
+      return send(res, 200, {
+        success: true,
+        action: currentSha ? "updated" : "created",
+        repository,
+        path: filePath,
+        branch,
+        commit_sha: saved.commit?.sha || null,
+        file_url: saved.content?.html_url || null,
+        pull_request_required: true
       });
     }
 
