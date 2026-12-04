@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const { getGithubToken } = require("./_github-user");
 
 const ALLOWED_ORIGINS = [
   "https://fattsxion.my.id",
@@ -133,7 +134,6 @@ module.exports = async (req, res) => {
   try {
     const user = await getAuthenticatedUser(req);
     if (!user) return send(res, 401, { error: "Silakan login terlebih dahulu." });
-    if (!isOwner(user)) return send(res, 403, { error: "Akses GitHub hanya tersedia untuk Owner FattsXion." });
 
     let body = req.body || {};
     if (typeof body === "string") {
@@ -146,10 +146,13 @@ module.exports = async (req, res) => {
       return send(res, 400, { error: "Aksi GitHub tidak dikenal." });
     }
 
-    const token = await getInstallationToken();
+    const connected = await getGithubToken(user.id);
+    if (!connected) return send(res, 403, { error: "Hubungkan akun GitHub milikmu terlebih dahulu." });
+    const token = connected.token;
+    const branch = "ai/fattsxion-" + String(user.id).slice(0, 8);
 
     if (action === "repositories") {
-      const repos = await githubRequest("/installation/repositories?per_page=100", token);
+      const repos = await githubRequest("/user/repos?per_page=100&sort=updated&affiliation=owner,collaborator,organization_member", token);
       return send(res, 200, {
         repositories: (repos.repositories || []).map(repo => ({
           full_name: repo.full_name,
@@ -169,9 +172,7 @@ module.exports = async (req, res) => {
       }
 
       const repository = String(body.repository || "");
-      if (repository !== "fatteh-gans/fatteh") {
-        return send(res, 403, { error: "Untuk tahap awal, penulisan hanya diizinkan pada repository fatteh-gans/fatteh." });
-      }
+      if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository)) return send(res, 400, { error: "Nama repository tidak valid." });
 
       const filePath = String(body.path || "").replace(/^\/+/, "");
       const content = body.content;
@@ -186,7 +187,6 @@ module.exports = async (req, res) => {
         return send(res, 400, { error: "Isi file harus berupa teks dan maksimal 400 KB." });
       }
 
-      const branch = "ai/fattsxion-changes";
       const repositoryInfo = await githubRequest("/repos/" + repository, token);
       try {
         await githubRequest("/repos/" + repository + "/branches/" + encodeURIComponent(branch), token);
@@ -248,8 +248,7 @@ module.exports = async (req, res) => {
     if (["delete_file", "rename_file", "create_pull_request"].includes(action)) {
       if (body.confirm !== true) return send(res, 400, { error: "Tindakan belum dikonfirmasi." });
       const repository = String(body.repository || "");
-      if (repository !== "fatteh-gans/fatteh") return send(res, 403, { error: "Repository tidak diizinkan." });
-      const branch = "ai/fattsxion-changes";
+      if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository)) return send(res, 400, { error: "Nama repository tidak valid." });
       const repositoryInfo = await githubRequest("/repos/" + repository, token);
       if (action === "create_pull_request") {
         const title = String(body.title || "Perubahan AI GEMEES").trim().slice(0, 240);
