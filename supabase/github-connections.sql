@@ -15,3 +15,13 @@ alter table public.github_connections enable row level security;
 -- yang dapat membaca atau mengubah token terenkripsi.
 revoke all on public.github_connections from anon, authenticated;
 grant all on public.github_connections to service_role;
+
+create table if not exists public.github_oauth_states (
+  nonce text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  expires_at timestamptz not null
+);
+
+alter table public.github_oauth_states enable row level security;
+revoke all on public.github_oauth_states from anon, authenticated;
+grant all on public.github_oauth_states to service_role;
