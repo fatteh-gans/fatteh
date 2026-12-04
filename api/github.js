@@ -142,7 +142,7 @@ module.exports = async (req, res) => {
     }
 
     const action = body.action;
-    if (!["repositories", "read_file", "write_file"].includes(action)) {
+    if (!["repositories", "read_file", "write_file", "delete_file", "rename_file", "create_pull_request"].includes(action)) {
       return send(res, 400, { error: "Aksi GitHub tidak dikenal." });
     }
 
@@ -242,6 +242,64 @@ module.exports = async (req, res) => {
         file_url: saved.content?.html_url || null,
         pull_request_required: true
       });
+    }
+
+
+    if (["delete_file", "rename_file", "create_pull_request"].includes(action)) {
+      if (body.confirm !== true) return send(res, 400, { error: "Tindakan belum dikonfirmasi." });
+      const repository = String(body.repository || "");
+      if (repository !== "fatteh-gans/fatteh") return send(res, 403, { error: "Repository tidak diizinkan." });
+      const branch = "ai/fattsxion-changes";
+      const repositoryInfo = await githubRequest("/repos/" + repository, token);
+      if (action === "create_pull_request") {
+        const title = String(body.title || "Perubahan AI GEMEES").trim().slice(0, 240);
+        const description = String(body.body || "Perubahan AI GEMEES untuk ditinjau Owner.").slice(0, 5000);
+        const pr = await githubRequest("/repos/" + repository + "/pulls", token, {
+          method: "POST",
+          body: JSON.stringify({ title, body: description, head: branch, base: repositoryInfo.default_branch, draft: true })
+        });
+        return send(res, 200, { success: true, action, number: pr.number, url: pr.html_url, state: pr.state, draft: pr.draft });
+      }
+      const safePath = value => {
+        const p = String(value || "").replace(/^\/+/, "");
+        const forbidden = /(^|\/)(\.env(?:\..*)?|.*\.(?:pem|key)|secrets?|credentials?)(\/|$)/i;
+        if (!p || p.length > 500 || p.split("/").some(part => !part || part === "." || part === "..") || forbidden.test(p) || /(^|\/)\.git(\/|$)/i.test(p)) return null;
+        return p;
+      };
+      const sourcePath = safePath(body.path);
+      if (!sourcePath) return send(res, 400, { error: "Path tidak valid atau dilindungi." });
+      const encoded = p => p.split("/").map(encodeURIComponent).join("/");
+      const source = await githubRequest("/repos/" + repository + "/contents/" + encoded(sourcePath) + "?ref=" + encodeURIComponent(branch), token);
+      if (Array.isArray(source) || source.type !== "file") return send(res, 400, { error: "Path sumber bukan file biasa." });
+      if (action === "delete_file") {
+        const deleted = await githubRequest("/repos/" + repository + "/contents/" + encoded(sourcePath), token, {
+          method: "DELETE",
+          body: JSON.stringify({ message: String(body.message || "AI: delete " + sourcePath).slice(0, 120), sha: source.sha, branch })
+        });
+        return send(res, 200, { success: true, action, repository, path: sourcePath, branch, commit_sha: deleted.commit?.sha || null });
+      }
+      const destinationPath = safePath(body.new_path);
+      if (!destinationPath || destinationPath === sourcePath) return send(res, 400, { error: "Path tujuan tidak valid." });
+      try {
+        await githubRequest("/repos/" + repository + "/contents/" + encoded(destinationPath) + "?ref=" + encodeURIComponent(branch), token);
+        return send(res, 409, { error: "File tujuan sudah ada." });
+      } catch (error) {
+        if (error.status !== 404) throw error;
+      }
+      const created = await githubRequest("/repos/" + repository + "/contents/" + encoded(destinationPath), token, {
+        method: "PUT",
+        body: JSON.stringify({ message: String(body.message || "AI: rename " + sourcePath + " to " + destinationPath).slice(0, 120), content: source.content, branch })
+      });
+      try {
+        await githubRequest("/repos/" + repository + "/contents/" + encoded(sourcePath), token, {
+          method: "DELETE",
+          body: JSON.stringify({ message: String(body.message || "AI: remove old path " + sourcePath).slice(0, 120), sha: source.sha, branch })
+        });
+      } catch (error) {
+        console.error("Rename cleanup failed:", error.message);
+        return send(res, 502, { error: "File tujuan dibuat, tetapi file sumber gagal dihapus. Periksa branch." });
+      }
+      return send(res, 200, { success: true, action, repository, path: sourcePath, new_path: destinationPath, branch, commit_sha: created.commit?.sha || null });
     }
 
     const repository = String(body.repository || "");
