@@ -694,6 +694,19 @@ function requestPublicHttps(url) {
       return reject(new Error("Alamat tujuan tidak diizinkan demi keamanan server."));
     }
     const selected = addresses[0];
+    const selectedFamily = selected && selected.address
+      ? (selected.family || require("net").isIP(selected.address))
+      : 0;
+    if (!selected || !selected.address || !selectedFamily) {
+      return reject(new Error("DNS tidak mengembalikan alamat IP yang valid."));
+    }
+    const pinnedLookup = (_hostname, options, callback) => {
+      // Node.js may request either one address or the full address list.
+      if (options && options.all) {
+        return callback(null, [{ address: selected.address, family: selectedFamily }]);
+      }
+      return callback(null, selected.address, selectedFamily);
+    };
     const request = require("https").request({
       protocol: "https:",
       hostname: url.hostname,
@@ -701,7 +714,8 @@ function requestPublicHttps(url) {
       path: url.pathname + url.search,
       method: "GET",
       servername: url.hostname,
-      lookup: (_hostname, _options, callback) => callback(null, selected.address, selected.family),
+      family: selectedFamily,
+      lookup: pinnedLookup,
       headers: {
         "User-Agent": "FattsXionAI-LinkReader/1.0",
         "Accept": "text/html, text/plain, application/xhtml+xml, application/json",
