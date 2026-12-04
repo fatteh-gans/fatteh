@@ -646,7 +646,7 @@ async function getGithubContext(prompt, userId) {
 
   try {
     const connected = await getGithubToken(userId);
-    if (!connected) return "Akun GitHub belum terhubung. Minta pengguna membuka pengaturan akun dan menekan Hubungkan GitHub.";
+    if (!connected) return "";
     const token = connected.token;
     const userBranch = "ai/fattsxion-" + String(userId).slice(0, 8);
     const headers = {
