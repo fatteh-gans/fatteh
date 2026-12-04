@@ -173,13 +173,13 @@ module.exports = async (req, res) => {
         return send(res, 403, { error: "Untuk tahap awal, penulisan hanya diizinkan pada repository fatteh-gans/fatteh." });
       }
 
-      const filePath = String(body.path || "").replace(/^\\/+/, "");
+      const filePath = String(body.path || "").replace(/^\/+/, "");
       const content = body.content;
-      const forbiddenPath = /(^|\\/)(\\.env(?:\\..*)?|.*\\.(?:pem|key)|secrets?|credentials?)(\\/|$)/i;
+      const forbiddenPath = /(^|\/)(\.env(?:\..*)?|.*\.(?:pem|key)|secrets?|credentials?)(\/|$)/i;
       if (!filePath || filePath.length > 500 ||
           filePath.split("/").some(part => !part || part === "." || part === "..") ||
           forbiddenPath.test(filePath) ||
-          /(^|\\/)\.git(\\/|$)/i.test(filePath)) {
+          /(^|\/)\.git(\/|$)/i.test(filePath)) {
         return send(res, 400, { error: "Path file tidak valid atau termasuk file rahasia yang dilindungi." });
       }
       if (typeof content !== "string" || content.length > 400000) {
@@ -245,7 +245,7 @@ module.exports = async (req, res) => {
     }
 
     const repository = String(body.repository || "");
-    const filePath = String(body.path || "").replace(/^\/+/, "");
+      const filePath = String(body.path || "").replace(/^\/+/, "");
     if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository) ||
         !filePath || filePath.length > 500 ||
         filePath.split("/").some(part => !part || part === "." || part === "..")) {
