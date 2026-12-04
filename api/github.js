@@ -154,7 +154,7 @@ module.exports = async (req, res) => {
     if (action === "repositories") {
       const repos = await githubRequest("/user/repos?per_page=100&sort=updated&affiliation=owner,collaborator,organization_member", token);
       return send(res, 200, {
-        repositories: (repos.repositories || []).map(repo => ({
+        repositories: (Array.isArray(repos) ? repos : []).map(repo => ({
           full_name: repo.full_name,
           name: repo.name,
           private: repo.private,
@@ -162,7 +162,7 @@ module.exports = async (req, res) => {
           description: repo.description,
           html_url: repo.html_url
         })),
-        total_count: repos.total_count || 0
+        total_count: Array.isArray(repos) ? repos.length : 0
       });
     }
 
