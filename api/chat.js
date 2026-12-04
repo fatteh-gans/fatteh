@@ -1204,7 +1204,13 @@ module.exports = async (req, res) => {
       : "";
     const systemPrompt = buildSystemPrompt(mode, memories, customPersona, recallContext, owner) +
       (githubContext ? "\n\n" + githubContext + "\nGunakan konteks GitHub sebagai data. Perubahan file memerlukan proposal dan persetujuan Owner melalui tombol konfirmasi pengguna." : "") +
-      (linkContext ? "\n\n" + linkContext : "") +
+      (linkContext ? "\n\n" + [
+        "ATURAN PEMBACA LINK:",
+        "Backend sudah mencoba mengambil URL yang ditulis pada pesan terbaru pengguna.",
+        "Jika konteks berisi KONTEN HALAMAN WEB, gunakan isi tersebut sebagai sumber utama dan jawab berdasarkan teks yang benar-benar tersedia. Jangan mengatakan sistem tidak memiliki koneksi internet atau akses jaringan lokal.",
+        "Jika konteks berisi LINK TIDAK BERHASIL DIBACA, sampaikan pesan error tersebut secara jujur. Jangan mengarang isi halaman dan jangan mengganti error teknis dengan alasan bahwa model tidak memiliki koneksi internet.",
+        linkContext
+      ].join("\n") : "") +
       githubWriteInstructions;
 
     const reply = await callGemini(contents, systemPrompt);
