@@ -281,6 +281,10 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
         <button class="tool-btn" id="signupBtn" type="button">Daftar akun</button>
         <button class="tool-btn" id="logoutBtn" type="button" hidden>Logout</button>
       </div>
+      <div class="auth-row social-auth-row">
+        <button class="tool-btn" id="googleLoginBtn" type="button">🌐 Lanjutkan dengan Google</button>
+        <button class="tool-btn" id="githubLoginBtn" type="button">🐙 Lanjutkan dengan GitHub</button>
+      </div>
       <div class="auth-status" id="authStatus">Login untuk mendapatkan tambahan 10 kuota chat.</div>
     </div>
 
@@ -748,6 +752,92 @@ function setAuthSession(session, user) {
   }
 }
 
+async function startSocialLogin(provider) {
+  const status = $("authStatus");
+  const buttons = [$("googleLoginBtn"), $("githubLoginBtn")];
+  buttons.forEach(button => button.disabled = true);
+  status.textContent = "Menyiapkan login " + provider + "...";
+  try {
+    const configResponse = await fetch("https://fatteh.vercel.app/api/auth-config");
+    const config = await configResponse.json().catch(() => ({}));
+    if (!configResponse.ok || !config.supabaseUrl || !config.publishableKey) {
+      throw new Error(config.error || "Konfigurasi login sosial belum tersedia.");
+    }
+    const verifierBytes = crypto.getRandomValues(new Uint8Array(48));
+    const verifier = Array.from(verifierBytes, byte => byte.toString(16).padStart(2, "0")).join("");
+    const challengeBuffer = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+    const challenge = btoa(String.fromCharCode(...new Uint8Array(challengeBuffer)))
+      .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+    sessionStorage.setItem("fattsxion_oauth_verifier", verifier);
+    sessionStorage.setItem("fattsxion_oauth_provider", provider);
+    const redirectTo = window.location.origin + window.location.pathname;
+    const authorizeUrl = new URL(config.supabaseUrl + "/auth/v1/authorize");
+    authorizeUrl.searchParams.set("provider", provider);
+    authorizeUrl.searchParams.set("redirect_to", redirectTo);
+    authorizeUrl.searchParams.set("code_challenge", challenge);
+    authorizeUrl.searchParams.set("code_challenge_method", "s256");
+    window.location.assign(authorizeUrl.toString());
+  } catch (error) {
+    status.textContent = error.message || "Login sosial gagal dimulai.";
+    buttons.forEach(button => button.disabled = false);
+  }
+}
+
+async function finishSocialLogin() {
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get("code");
+  if (!code) return;
+  const provider = sessionStorage.getItem("fattsxion_oauth_provider") || "sosial";
+  const verifier = sessionStorage.getItem("fattsxion_oauth_verifier") || "";
+  if (!verifier) {
+    $("authStatus").textContent = "Sesi login sosial tidak lengkap. Silakan coba lagi.";
+    return;
+  }
+  $("authStatus").textContent = "Menyelesaikan login " + provider + "...";
+  try {
+    const configResponse = await fetch("https://fatteh.vercel.app/api/auth-config");
+    const config = await configResponse.json().catch(() => ({}));
+    if (!configResponse.ok || !config.supabaseUrl || !config.publishableKey) {
+      throw new Error(config.error || "Konfigurasi login sosial belum tersedia.");
+    }
+    const tokenResponse = await fetch(config.supabaseUrl + "/auth/v1/token?grant_type=pkce", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: config.publishableKey
+      },
+      body: JSON.stringify({ auth_code: code, code_verifier: verifier })
+    });
+    const session = await tokenResponse.json().catch(() => ({}));
+    if (!tokenResponse.ok || !session.access_token) {
+      throw new Error(session.msg || session.message || session.error_description || "Pertukaran kode login gagal.");
+    }
+    const userResponse = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + session.access_token
+      },
+      body: JSON.stringify({ action: "auth_user" })
+    });
+    const userData = await userResponse.json().catch(() => ({}));
+    if (!userResponse.ok || !userData.user) {
+      throw new Error(userData.error || "Tidak bisa memverifikasi akun.");
+    }
+    setAuthSession(session, userData.user);
+    sessionStorage.removeItem("fattsxion_oauth_verifier");
+    sessionStorage.removeItem("fattsxion_oauth_provider");
+    window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
+    await Promise.all([loadHistory(), loadQuota()]);
+    $("authStatus").textContent = "Login " + provider + " berhasil: " + (userData.user.email || userData.user.id);
+  } catch (error) {
+    $("authStatus").textContent = error.message || "Login sosial gagal.";
+    sessionStorage.removeItem("fattsxion_oauth_verifier");
+    sessionStorage.removeItem("fattsxion_oauth_provider");
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+}
+
 async function submitAuth(action) {
   const email = $("authEmail").value.trim();
   const password = $("authPassword").value;
@@ -786,6 +876,9 @@ async function submitAuth(action) {
 }
 
 $("loginBtn").addEventListener("click", () => submitAuth("login"));
+$("googleLoginBtn").addEventListener("click", () => startSocialLogin("google"));
+$("githubLoginBtn").addEventListener("click", () => startSocialLogin("github"));
+finishSocialLogin();
 $("signupBtn").addEventListener("click", () => submitAuth("signup"));
 $("logoutBtn").addEventListener("click", async () => {
   setAuthSession(null, null);
