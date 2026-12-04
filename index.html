@@ -1051,6 +1051,8 @@ if (authSession?.access_token) {
   $("googleLoginBtn").hidden = true;
   $("githubLoginBtn").hidden = true;
   $("authStatus").textContent = "Memulihkan sesi login...";
+  $("githubConnectBtn").hidden = false;
+  refreshGithubConnection().catch(error => console.warn("GitHub connection:", error));
 }
 
 
