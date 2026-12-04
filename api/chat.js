@@ -1002,8 +1002,22 @@ module.exports = async (req, res) => {
     const recallRequested = /\b(ingat|inget|mengingat|ingat-ingat|inget-inget|ingatkan|sebelumnya|obrolan lama|chat lama|percakapan lama|riwayat chat|riwayat obrolan|bahas yang kemarin|topik kemarin)\b/i.test(prompt || "");
     const recallContext = recallRequested ? buildRecallContext(body.previousConversations) : "";
     const githubContext = owner ? await getGithubContext(prompt || "") : "";
+    const githubWriteInstructions = owner && githubContext
+      ? [
+          "",
+          "KEMAMPUAN USULAN EDIT GITHUB:",
+          "Jika dan hanya jika pengguna secara jelas meminta membuat atau mengubah file GitHub, siapkan usulan perubahan. Jangan pernah mengaku file sudah diubah.",
+          "Keluarkan satu blok proposal persis dengan pembungkus [[FATTSXION_GITHUB_PROPOSAL]] dan [[/FATTSXION_GITHUB_PROPOSAL]]. Isi di antaranya harus JSON valid dengan properti repository, path, content, message.",
+          "repository wajib fatteh-gans/fatteh. path harus path file relatif yang aman. content adalah SELURUH isi file final, bukan potongan. message adalah pesan commit singkat.",
+          "Di luar blok, jelaskan file yang akan dibuat atau diganti dan bahwa perubahan baru diterapkan setelah Owner menekan tombol konfirmasi.",
+          "Jangan buat proposal untuk file rahasia, kredensial, .env, .pem, .key, secrets, credentials, atau folder .git. Jangan mengusulkan penghapusan file.",
+          "Jika pengguna belum menyebut file atau perubahan yang diinginkan dengan cukup jelas, minta detailnya dan jangan buat proposal.",
+          "Jangan sertakan blok proposal ketika pengguna hanya meminta membaca, menjelaskan, atau menganalisis repository."
+        ].join("\n")
+      : "";
     const systemPrompt = buildSystemPrompt(mode, memories, customPersona, recallContext) +
-      (githubContext ? "\n\n" + githubContext + "\nInstruksi: gunakan konteks GitHub tersebut sebagai data untuk menjawab. Jangan mengaku telah mengubah repository; akses ini hanya-baca." : "");
+      (githubContext ? "\n\n" + githubContext + "\nGunakan konteks GitHub sebagai data. Perubahan file memerlukan proposal dan persetujuan Owner melalui tombol konfirmasi." : "") +
+      githubWriteInstructions;
 
     const reply = await callGemini(contents, systemPrompt);
 
