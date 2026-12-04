@@ -640,7 +640,7 @@ async function createGithubInstallationToken() {
 }
 
 async function getGithubContext(prompt) {
-  if (!/\b(github|repo|repository|repositori)\b/i.test(prompt)) return "";
+  if (!/\b(github|repo|repository|repositori|pull request|branch|commit|hapus file|delete file|rename|pindahkan file|buat file|edit file|ubah file)\b/i.test(prompt)) return "";
 
   try {
     const token = await createGithubInstallationToken();
