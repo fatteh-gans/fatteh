@@ -506,6 +506,42 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
 const API_URL = "https://fatteh.vercel.app/api/chat";
 const STATS_URL = "https://fatteh.vercel.app/api/stats";
 
+const LOG_URL = "https://fatteh.vercel.app/api/log";
+
+// Laporkan error browser ke admin tanpa mengirim cookie, token, atau isi chat.
+let lastClientErrorReport = 0;
+function reportClientError(kind, error, source = "") {
+  const now = Date.now();
+  if (now - lastClientErrorReport < 3000) return;
+  lastClientErrorReport = now;
+
+  const rawMessage = error && (error.message || error.reason || error);
+  const rawStack = error && error.stack ? error.stack : "";
+  const page = location.origin + location.pathname;
+
+  fetch(LOG_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      kind,
+      message: String(rawMessage || "Unknown client error").slice(0, 700),
+      stack: String(rawStack || "").slice(0, 1200),
+      source: String(source || "").slice(0, 100),
+      page
+    }),
+    keepalive: true
+  }).catch(() => {});
+}
+
+window.addEventListener("error", event => {
+  reportClientError("error", event.error || event.message, event.filename || "");
+});
+
+window.addEventListener("unhandledrejection", event => {
+  reportClientError("unhandledrejection", event.reason, "");
+});
+
+
 function updateLiveClock() {
   const now = new Date();
   const clock = document.getElementById("liveClock");
