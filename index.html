@@ -134,6 +134,13 @@ select,.tool-btn{
 #imagePreview{align-items:center;gap:9px;flex-wrap:wrap}
 #attachmentName{overflow-wrap:anywhere;max-width:65%}
 
+
+.image-mode-btn{background:linear-gradient(100deg,#5336a8,#176c9e);color:#fff;border:1px solid rgba(150,170,255,.35);border-radius:12px;padding:0 12px;font-weight:700;white-space:nowrap}
+.image-mode-btn.active{background:linear-gradient(100deg,#8a4de8,#167fbd);box-shadow:0 0 0 2px rgba(145,110,255,.22)}
+.generated-image{display:block;width:100%;max-width:520px;max-height:520px;object-fit:contain;border-radius:12px;margin-top:8px;background:#080e1d}
+.generated-image-actions{display:flex;gap:8px;margin-top:9px}
+.generated-image-actions a{display:inline-block;text-decoration:none;background:#263452;color:#dce8ff;border-radius:8px;padding:7px 10px;font-size:12px}
+
 .send{
   background:linear-gradient(100deg,#168fe9,#8555ef);
   color:white;border:0;border-radius:12px;padding:0 18px;font-weight:bold;
@@ -397,6 +404,7 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
       <input type="file" id="imageInput" accept="image/png,image/jpeg,image/webp" hidden>
       <input type="file" id="documentInput" accept="application/pdf,text/plain,.pdf,.txt" hidden>
 
+      <button class="image-mode-btn" id="imageModeBtn" type="button" aria-pressed="false">🎨 Gambar</button>
       <button class="send" id="sendBtn" type="submit">Kirim</button>
     </form>
 
@@ -579,6 +587,7 @@ let activeChatId = localStorage.getItem("fattsxion_active_chat_" + userId) || ""
 let selectedImage = null;
 let previewUrl = null;
 let busy = false;
+let imageMode = false;
 
 const $ = id => document.getElementById(id);
 const chatBox = $("chatBox");
@@ -1417,6 +1426,42 @@ $("documentInput").addEventListener("change", event => handleAttachment(event.ta
 
 $("removeImage").addEventListener("click", clearPreview);
 
+
+function addGeneratedImage(prompt, result) {
+  history.push({ role: "assistant", text: "[Gambar dibuat: " + String(prompt).slice(0, 160) + "]" });
+  saveCurrentConversation();
+  const bubble = document.createElement("div");
+  bubble.className = "msg ai";
+  const label = document.createElement("small");
+  label.textContent = "FATTSXION AI · HASIL GAMBAR";
+  const caption = document.createElement("div");
+  caption.textContent = result.text || "Gambar berhasil dibuat.";
+  const img = document.createElement("img");
+  img.className = "generated-image";
+  img.alt = "Gambar hasil generate AI";
+  img.loading = "lazy";
+  img.src = "data:" + (result.mimeType || "image/png") + ";base64," + result.imageBase64;
+  const actions = document.createElement("div");
+  actions.className = "generated-image-actions";
+  const download = document.createElement("a");
+  download.href = img.src;
+  download.download = "fattsxion-generated-image.png";
+  download.textContent = "⬇️ Simpan gambar";
+  actions.append(download);
+  bubble.append(label, caption, img, actions);
+  chatBox.append(bubble);
+  scrollChat();
+}
+
+$("imageModeBtn").addEventListener("click", () => {
+  imageMode = !imageMode;
+  $("imageModeBtn").classList.toggle("active", imageMode);
+  $("imageModeBtn").setAttribute("aria-pressed", String(imageMode));
+  $("messageInput").placeholder = imageMode ? "Jelaskan gambar yang ingin dibuat..." : "Tulis pesan...";
+  $("sendBtn").textContent = imageMode ? "Buat" : "Kirim";
+  $("messageInput").focus();
+});
+
 $("chatForm").addEventListener("submit", async event => {
   event.preventDefault();
 
@@ -1444,6 +1489,15 @@ $("chatForm").addEventListener("submit", async event => {
   input.value = "";
 
   try {
+    if (imageMode) {
+      const generated = await apiRequest({ action: "generate_image", prompt: promptText });
+      addGeneratedImage(promptText, generated);
+      updateQuota(generated.quota);
+      recordAIMessage();
+      clearPreview();
+      return;
+    }
+
     const recallRequested = /\b(ingat|inget|mengingat|ingat-ingat|inget-inget|ingatkan|sebelumnya|obrolan lama|chat lama|percakapan lama|riwayat chat|riwayat obrolan|bahas yang kemarin|topik kemarin)\b/i.test(promptText);
     const payload = {
       // Kirim konteks hanya dari obrolan yang sedang dibuka.
