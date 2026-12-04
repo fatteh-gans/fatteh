@@ -893,6 +893,57 @@ async function getGithubContext(prompt, userId) {
   }
 }
 
+
+async function callGeminiImage(prompt) {
+  const keys = getKeys();
+  if (!keys.length) throw new Error("API key Gemini belum dipasang di Vercel.");
+  const model = process.env.GEMINI_IMAGE_MODEL || "gemini-3.1-flash-lite-image";
+  let lastError = "Gemini tidak menghasilkan gambar.";
+  for (const key of keys) {
+    try {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: "Generate one high-quality image from this prompt. Return an image, not only a text description. Prompt: " + prompt }] }],
+            generationConfig: {
+              responseModalities: ["TEXT", "IMAGE"],
+              imageConfig: { aspectRatio: "1:1", imageSize: "1K" }
+            }
+          })
+        }
+      );
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        lastError = data.error?.message || `Gemini Image HTTP ${response.status}`;
+        continue;
+      }
+      const parts = data.candidates?.[0]?.content?.parts || [];
+      const imagePart = parts.find(part => part.inlineData?.data || part.inline_data?.data);
+      const imageData = imagePart?.inlineData || imagePart?.inline_data;
+      if (!imageData?.data) {
+        lastError = data.promptFeedback?.blockReason
+          ? "Prompt tidak dapat diproses karena kebijakan keamanan gambar."
+          : "Model tidak mengirim gambar. Coba perjelas prompt lalu ulangi.";
+        continue;
+      }
+      if (typeof imageData.data !== "string" || imageData.data.length > 8_000_000) {
+        throw new Error("Hasil gambar terlalu besar untuk dikirim.");
+      }
+      return {
+        imageBase64: imageData.data,
+        mimeType: imageData.mimeType || imageData.mime_type || "image/png",
+        text: parts.find(part => part.text)?.text || "Gambar berhasil dibuat."
+      };
+    } catch (error) {
+      lastError = error.message || lastError;
+    }
+  }
+  throw new Error(lastError);
+}
+
 module.exports = async (req, res) => {
   const origin = req.headers.origin || "";
 
@@ -1136,6 +1187,21 @@ module.exports = async (req, res) => {
       });
 
       return send(res, 200, { success: true });
+    }
+
+
+    if (action === "generate_image") {
+      if (process.env.GEMINI_IMAGE_ENABLED !== "true") {
+        return send(res, 503, { error: "Fitur Generate Gambar belum diaktifkan. Aktifkan setelah penagihan Gemini API siap." });
+      }
+      if (!owner) return send(res, 403, { error: "Generate Gambar saat ini hanya tersedia untuk akun Owner." });
+      const imagePrompt = String(body.prompt || "").trim();
+      if (!imagePrompt || imagePrompt.length > 1200) {
+        return send(res, 400, { error: "Prompt gambar harus berisi 1 sampai 1200 karakter." });
+      }
+      const quota = { allowed: true, remaining: "unlimited", owner: true };
+      const generated = await callGeminiImage(imagePrompt);
+      return send(res, 200, { ...generated, quota });
     }
 
     if (action !== "chat") {
