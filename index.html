@@ -309,6 +309,11 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
         </button>
       </div>
       <div class="auth-status" id="authStatus">Login untuk mendapatkan tambahan 10 kuota chat.</div>
+      <div class="auth-status" id="githubConnectionStatus">GitHub belum terhubung ke AI GEMEES.</div>
+      <div class="auth-row">
+        <button class="tool-btn" id="githubConnectBtn" type="button" hidden>Hubungkan GitHub untuk AI</button>
+        <button class="tool-btn" id="githubDisconnectBtn" type="button" hidden>Putuskan GitHub</button>
+      </div>
     </div>
 
   </section>
@@ -778,7 +783,7 @@ function addGithubProposalControl(proposal) {
   const target = action === "create_pull_request" ? "PR: " + (proposal.title || "Perubahan AI GEMEES") :
     action === "rename_file" ? proposal.path + " → " + proposal.new_path : proposal.path;
   const description = document.createElement("div");
-  description.textContent = "Usulan " + (labels[action] || "mengubah") + ": " + target + " pada " + proposal.repository + ". Perubahan masuk ke branch ai/fattsxion-changes, bukan langsung ke main.";
+  description.textContent = "Usulan " + (labels[action] || "mengubah") + ": " + target + " pada " + proposal.repository + ". Perubahan masuk ke branch AI khusus akun GitHub ini, bukan langsung ke branch utama.";
   panel.append(description);
   if (action === "write_file") {
     const preview = document.createElement("details");
@@ -798,7 +803,7 @@ function addGithubProposalControl(proposal) {
   const status = document.createElement("div");
   status.style.cssText = "margin-top:8px;font-size:13px";
   button.addEventListener("click", async () => {
-    const approved = window.confirm("Konfirmasi tindakan " + (labels[action] || action) + " pada " + target + "?\n\nRepository: " + proposal.repository + "\nBranch: ai/fattsxion-changes (bukan main). Periksa detail usulan sebelum menyetujui.");
+    const approved = window.confirm("Konfirmasi tindakan " + (labels[action] || action) + " pada " + target + "?\n\nRepository: " + proposal.repository + "\nBranch AI khusus akunmu (bukan branch utama). Periksa detail usulan sebelum menyetujui.");
     if (!approved) return;
     button.disabled = true;
     status.textContent = "Memproses tindakan GitHub...";
@@ -819,6 +824,59 @@ function addGithubProposalControl(proposal) {
   scrollChat();
 }
 
+async function githubOAuthRequest(action) {
+  if (!authSession?.access_token) throw new Error("Login FattsXion terlebih dahulu.");
+  const response = await fetch("https://fatteh.vercel.app/api/github-auth?action=" + encodeURIComponent(action), {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + authSession.access_token },
+    body: JSON.stringify({})
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Permintaan koneksi GitHub gagal.");
+  return data;
+}
+
+async function refreshGithubConnection() {
+  if (!authSession?.access_token) return;
+  const status = $("githubConnectionStatus");
+  try {
+    const data = await githubOAuthRequest("status");
+    if (data.connected) {
+      status.textContent = "GitHub terhubung sebagai @" + data.connection.github_login + ".";
+      $("githubConnectBtn").textContent = "Ganti akun GitHub";
+      $("githubDisconnectBtn").hidden = false;
+    } else {
+      status.textContent = "GitHub belum terhubung ke AI GEMEES.";
+      $("githubConnectBtn").textContent = "Hubungkan GitHub untuk AI";
+      $("githubDisconnectBtn").hidden = true;
+    }
+  } catch (error) { status.textContent = error.message; }
+}
+
+$("githubConnectBtn").addEventListener("click", async () => {
+  const button = $("githubConnectBtn");
+  button.disabled = true;
+  $("githubConnectionStatus").textContent = "Membuka izin GitHub...";
+  try {
+    const data = await githubOAuthRequest("start");
+    window.location.assign(data.authorization_url);
+  } catch (error) {
+    $("githubConnectionStatus").textContent = error.message;
+    button.disabled = false;
+  }
+});
+
+$("githubDisconnectBtn").addEventListener("click", async () => {
+  if (!window.confirm("Putuskan koneksi GitHub dari AI GEMEES?")) return;
+  const button = $("githubDisconnectBtn");
+  button.disabled = true;
+  try {
+    await githubOAuthRequest("disconnect");
+    await refreshGithubConnection();
+  } catch (error) { $("githubConnectionStatus").textContent = error.message; }
+  finally { button.disabled = false; }
+});
+
 function setAuthSession(session, user) {
   authSession = session || null;
   if (authSession?.access_token) {
@@ -833,6 +891,8 @@ function setAuthSession(session, user) {
     $("logoutBtn").hidden = false;
     $("googleLoginBtn").hidden = true;
     $("githubLoginBtn").hidden = true;
+    $("githubConnectBtn").hidden = false;
+    refreshGithubConnection().catch(error => console.warn("GitHub connection:", error));
     $("authPassword").value = "";
   } else {
     localStorage.removeItem("fattsxion_auth_session");
@@ -844,6 +904,9 @@ function setAuthSession(session, user) {
     $("logoutBtn").hidden = true;
     $("googleLoginBtn").hidden = false;
     $("githubLoginBtn").hidden = false;
+    $("githubConnectBtn").hidden = true;
+    $("githubDisconnectBtn").hidden = true;
+    $("githubConnectionStatus").textContent = "Login FattsXion diperlukan untuk menghubungkan GitHub.";
 
   }
 }
@@ -1385,7 +1448,7 @@ $("chatForm").addEventListener("submit", async event => {
         const validPath = value => typeof value === "string" && value.length > 0 && value.length <= 500 &&
           !value.startsWith("/") && !value.split("/").some(part => !part || part === "." || part === "..") &&
           !/(^|\/)(\.env(?:\..*)?|.*\.(?:pem|key)|secrets?|credentials?|\.git)(\/|$)/i.test(value);
-        const valid = candidate?.repository === "fatteh-gans/fatteh" &&
+        const valid = typeof candidate?.repository === "string" && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(candidate.repository) &&
           ((action === "write_file" && validPath(candidate.path) && typeof candidate.content === "string" && candidate.content.length <= 400000 && typeof candidate.message === "string") ||
            (action === "delete_file" && validPath(candidate.path) && typeof candidate.message === "string") ||
            (action === "rename_file" && validPath(candidate.path) && validPath(candidate.new_path) && candidate.path !== candidate.new_path && typeof candidate.message === "string") ||
