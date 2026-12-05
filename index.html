@@ -406,6 +406,20 @@ main.container{margin-top:0!important}
   .clock-display{margin-top:3px!important;padding:4px 9px!important}
 }
 
+
+/* PAPAN PEMBERITAHUAN DARKSOUL */
+.announcement-box{
+  display:block;width:min(680px,94%);margin:12px auto 0;padding:12px 15px;
+  text-align:left;border:1px solid rgba(171,38,61,.62);border-left:3px solid #a72c43;
+  border-radius:10px;background:linear-gradient(120deg,rgba(38,10,18,.94),rgba(12,7,10,.96));
+  box-shadow:0 5px 20px rgba(80,5,22,.22);font-family:Arial,Helvetica,sans-serif;
+}
+.announcement-box[hidden]{display:none}
+.announcement-heading{font-size:11px;font-weight:800;letter-spacing:1.7px;color:#d98b9b;margin-bottom:6px}
+.announcement-message{font-size:13px;line-height:1.55;color:#f0e5e8;white-space:pre-wrap;overflow-wrap:anywhere}
+.announcement-updated{font-size:10px;color:#a88b93;margin-top:7px}
+@media(max-width:550px){.announcement-box{width:100%;margin-top:9px;padding:10px 12px}.announcement-message{font-size:12px}}
+
 /* SPACING HEADER DARKSOUL: HEADER RINGKAS, NAV MENEMPEL DI BAWAH JAM */
 header{
   box-sizing:border-box!important;
@@ -452,6 +466,11 @@ main.container{margin:0 auto 20px!important;padding-top:0!important}
     <span class="clock-icon" aria-hidden="true">◷</span>
     <div><div id="liveClock" role="timer" aria-live="off">--:--:--</div><div id="liveClockDate">Memuat waktu WIB...</div></div>
   </div>
+  <section class="announcement-box" id="announcementBox" aria-live="polite" hidden>
+    <div class="announcement-heading">☠️ PEMBERITAHUAN DARKSOUL</div>
+    <div class="announcement-message" id="announcementMessage"></div>
+    <div class="announcement-updated" id="announcementUpdated"></div>
+  </section>
 </header>
 
 <div class="chat-drawer-backdrop" id="chatDrawerBackdrop"></div>
@@ -692,6 +711,28 @@ main.container{margin:0 auto 20px!important;padding-top:0!important}
 
 const API_URL = "https://fatteh.vercel.app/api/chat";
 const STATS_URL = "https://fatteh.vercel.app/api/stats";
+
+const ANNOUNCEMENT_URL = "https://fatteh.vercel.app/api/announcement";
+
+async function loadAnnouncement() {
+  const box = $("announcementBox");
+  if (!box) return;
+  try {
+    const response = await fetch(ANNOUNCEMENT_URL + "?t=" + Date.now(), { cache: "no-store" });
+    if (!response.ok) throw new Error("Pemberitahuan tidak dapat dimuat.");
+    const data = await response.json();
+    const message = String(data.message || "").trim();
+    box.hidden = !data.active || !message;
+    if (box.hidden) return;
+    $("announcementMessage").textContent = message;
+    $("announcementUpdated").textContent = data.updated_at
+      ? "Diperbarui: " + new Date(data.updated_at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" }) + " WIB"
+      : "";
+  } catch (error) {
+    console.error("Announcement:", error);
+  }
+}
+
 
 const LOG_URL = "https://fatteh.vercel.app/api/log";
 
@@ -1993,7 +2034,9 @@ if (video) {
 loadHistory().then(checkReturnPout).catch(error => console.error("Load chat:", error));
 loadQuota();
 loadStats();
+loadAnnouncement();
 recordVisit();
+setInterval(loadAnnouncement, 30000);
 
 /* Perbarui statistik setiap 30 detik */
 setInterval(loadStats, 30000);
