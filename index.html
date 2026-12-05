@@ -420,7 +420,7 @@ main.container{margin-top:0!important}
 .announcement-updated{font-size:10px;color:#a88b93;margin-top:7px}
 @media(max-width:550px){.announcement-box{width:100%;margin-top:9px;padding:10px 12px}.announcement-message{font-size:12px}}
 
-/* SPACING HEADER DARKSOUL: HEADER RINGKAS, NAV MENEMPEL DI BAWAH JAM */
+/* LAYOUT RAPAT DARKSOUL: HEADER, VIDEO, LALU TAB */
 header{
   box-sizing:border-box!important;
   display:flex!important;
@@ -429,28 +429,30 @@ header{
   align-items:center!important;
   min-height:0!important;
   height:auto!important;
-  padding:8px 14px 4px!important;
+  padding:8px 14px 3px!important;
   margin:0!important;
   gap:0!important;
 }
 header .logo{margin:0!important;line-height:1.05}
 header p{margin:3px 0!important;line-height:1.2}
 header .clock-display{margin:3px 0 0!important;padding:5px 10px!important}
-main.container{margin:0 auto 20px!important;padding-top:0!important}
+header .announcement-box{margin:7px auto 0!important}
+main.container{margin:0 auto!important;padding:0!important}
+.hero-card{margin:0 auto!important;padding:0!important;border-radius:0!important}
+.hero-video{border-radius:0!important}
+.hero-caption{margin:5px 0 2px;padding:0 8px 4px}
 .page-tabs{margin:0 auto!important;padding:4px;border-radius:0 0 12px 12px}
 #aiTabPanel{margin:0;padding:0}
-#aiTabPanel>.card:first-child{margin:0 auto 14px;padding:8px;border-radius:0 0 12px 12px}
-.hero-video{border-radius:8px 8px 4px 4px}
-.hero-caption{margin:6px 0 2px}
 @media(max-width:550px){
-  header{min-height:0!important;height:auto!important;padding:6px 12px 3px!important}
+  header{min-height:0!important;height:auto!important;padding:6px 12px 2px!important}
   header .logo{line-height:1!important}
   header p{margin:2px 0!important;line-height:1.15!important}
   header .clock-display{margin:2px 0 0!important;padding:4px 8px!important}
-  main.container{margin:0 auto 16px!important}
+  header .announcement-box{margin-top:6px!important}
+  main.container{width:100%;margin:0 auto!important;padding:0!important}
+  .hero-card{width:100vw;margin:0 calc(50% - 50vw)!important;padding:0!important}
   .page-tabs{margin:0 auto!important;padding:4px}
-  #aiTabPanel>.card:first-child{margin:0 auto 12px;padding:6px}
-  .hero-caption{margin:5px 0 2px;padding:0 8px 4px}
+  .hero-caption{margin:4px 0 2px;padding:0 8px 4px}
 }
 
 </style>
