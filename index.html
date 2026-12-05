@@ -364,14 +364,20 @@ a{color:#d6a5b2}
 }
 
 
-/* RAPATKAN JARAK HEADER KE VIDEO */
-.container{margin:10px auto 25px}
-.page-tabs{margin:0 auto 8px}
-.hero-card{margin-top:0;padding-top:10px}
+/* HEADER DAN VIDEO DIBUAT LEBIH BERDEKATAN */
+header{min-height:165px;padding:42px 18px 18px}
+main.container{margin:0 auto 20px}
+.page-tabs{margin:0 auto 0;padding:4px;border-radius:0 0 12px 12px}
+#aiTabPanel{margin:0;padding:0}
+#aiTabPanel>.card:first-child{margin:0 auto 14px;padding:8px;border-radius:0 0 12px 12px}
+.hero-video{border-radius:8px 8px 4px 4px}
+.hero-caption{margin:6px 0 2px}
 @media(max-width:550px){
-  .container{margin:8px auto 20px}
-  .page-tabs{margin:0 auto 8px}
-  .hero-card{padding-top:8px}
+  header{min-height:150px;padding:38px 14px 14px}
+  main.container{margin:0 auto 16px}
+  .page-tabs{margin:0 auto;padding:4px}
+  #aiTabPanel>.card:first-child{margin:0 auto 12px;padding:6px}
+  .hero-caption{margin:5px 0 2px;padding:0 8px 4px}
 }
 
 </style>
