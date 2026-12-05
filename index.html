@@ -389,6 +389,41 @@ footer{
   footer{padding:18px 12px calc(18px + env(safe-area-inset-bottom))}
 }
 
+/* PEMBERITAHUAN POPUP SAAT PENGUNJUNG MEMBUKA WEBSITE */
+.announcement-overlay{
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:1000;
+  align-items:center;
+  justify-content:center;
+  padding:22px;
+  background:rgba(0,0,0,.82);
+  backdrop-filter:blur(7px);
+}
+.announcement-overlay.is-open{display:flex}
+.announcement-modal{
+  width:min(440px,100%);
+  padding:25px 22px 20px;
+  text-align:center;
+  border:1px solid rgba(190,45,72,.7);
+  border-radius:16px;
+  color:#f3e9ec;
+  background:linear-gradient(145deg,#211017,#090709 78%);
+  box-shadow:0 18px 70px rgba(0,0,0,.8),0 0 35px rgba(120,8,35,.22);
+  animation:announcementPop .28s ease-out both;
+}
+.announcement-modal-icon{font-size:28px;margin-bottom:7px}
+.announcement-modal h2{margin:0 0 14px;font: bold 17px Georgia,serif;letter-spacing:2px}
+.announcement-modal-message{margin:0;color:#e8dce0;font:14px/1.65 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.announcement-modal-updated{margin-top:12px;color:#a88b95;font:10px Arial,sans-serif}
+.announcement-close{
+  width:100%;margin-top:20px;padding:12px;border:1px solid #9e304c;border-radius:9px;
+  color:#fff;background:linear-gradient(120deg,#76162d,#3b0b1a);font-weight:700;letter-spacing:1px;
+}
+body.announcement-open{overflow:hidden}
+@keyframes announcementPop{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+
 /* FIX UTAMA: DRAWER DAN BACKDROP TIDAK BOLEH MENGAMBIL RUANG HALAMAN */
 .chat-drawer-backdrop{
   position:fixed!important;
@@ -580,12 +615,17 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
     <span class="clock-icon" aria-hidden="true">◷</span>
     <div><div id="liveClock" role="timer" aria-live="off">--:--:--</div><div id="liveClockDate">Memuat waktu WIB...</div></div>
   </div>
-  <section class="announcement-box" id="announcementBox" aria-live="polite">
-    <div class="announcement-heading">☠️ PEMBERITAHUAN</div>
-    <div class="announcement-message" id="announcementMessage"></div>
-    <div class="announcement-updated" id="announcementUpdated"></div>
-  </section>
 </header>
+
+<div class="announcement-overlay" id="announcementOverlay" aria-hidden="true">
+  <section class="announcement-modal" role="dialog" aria-modal="true" aria-labelledby="announcementTitle">
+    <div class="announcement-modal-icon">☠️</div>
+    <h2 id="announcementTitle">PEMBERITAHUAN</h2>
+    <p class="announcement-modal-message" id="announcementMessage"></p>
+    <div class="announcement-modal-updated" id="announcementUpdated"></div>
+    <button class="announcement-close" id="announcementClose" type="button">MENGERTI</button>
+  </section>
+</div>
 
 <div class="chat-drawer-backdrop" id="chatDrawerBackdrop"></div>
 <aside class="chat-drawer" id="chatDrawer" aria-label="Menu obrolan" aria-hidden="true">
@@ -646,6 +686,12 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
 
 <main class="container">
 
+  <nav class="page-tabs" role="tablist" aria-label="Navigasi halaman">
+    <button class="page-tab active" id="tabAi" type="button" role="tab" aria-selected="true">☠️ DarkSoul AI</button>
+    <button class="page-tab" id="tabNames" type="button" role="tab" aria-selected="false">👥 Pengguna</button>
+    <button class="page-tab" id="tabDonate" type="button" role="tab" aria-selected="false">💙 Donasi Developer</button>
+  </nav>
+
   <section class="card hero-card" id="heroVideoCard">
     <video
       class="hero-video"
@@ -661,12 +707,6 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
     </video>
     <p class="muted hero-caption">WELCOME TO THE DARKSIDE · DARKSOUL AI</p>
   </section>
-
-  <nav class="page-tabs" role="tablist" aria-label="Navigasi halaman">
-    <button class="page-tab active" id="tabAi" type="button" role="tab" aria-selected="true">☠️ DarkSoul AI</button>
-    <button class="page-tab" id="tabNames" type="button" role="tab" aria-selected="false">👥 Pengguna</button>
-    <button class="page-tab" id="tabDonate" type="button" role="tab" aria-selected="false">💙 Donasi Developer</button>
-  </nav>
 
   <div id="aiTabPanel" role="tabpanel">
 
@@ -828,18 +868,43 @@ const STATS_URL = "https://fatteh.vercel.app/api/stats";
 
 const ANNOUNCEMENT_URL = "https://fatteh.vercel.app/api/announcement";
 
+$("announcementClose")?.addEventListener("click", closeAnnouncement);
+$("announcementOverlay")?.addEventListener("click", (event) => {
+  if (event.target === $("announcementOverlay")) closeAnnouncement();
+});
+
+let announcementShown = false;
+
+function closeAnnouncement() {
+  const overlay = $("announcementOverlay");
+  if (!overlay) return;
+  overlay.classList.remove("is-open");
+  overlay.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("announcement-open");
+}
+
 async function loadAnnouncement() {
-  const box = $("announcementBox");
-  if (!box) return;
+  const overlay = $("announcementOverlay");
+  if (!overlay) return;
   try {
     const response = await fetch(ANNOUNCEMENT_URL + "?t=" + Date.now(), { cache: "no-store" });
     if (!response.ok) throw new Error("Pemberitahuan tidak dapat dimuat.");
     const data = await response.json();
     const message = String(data.message || "").trim();
-    $("announcementMessage").textContent = data.active ? message : "";
-    $("announcementUpdated").textContent = data.active && data.updated_at
-      ? "Diperbarui: " + new Date(data.updated_at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" }) + " WIB"
-      : "";
+    if (data.active && message) {
+      $("announcementMessage").textContent = message;
+      $("announcementUpdated").textContent = data.updated_at
+        ? "Diperbarui: " + new Date(data.updated_at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" }) + " WIB"
+        : "";
+      if (!announcementShown) {
+        overlay.classList.add("is-open");
+        overlay.setAttribute("aria-hidden", "false");
+        document.body.classList.add("announcement-open");
+        announcementShown = true;
+      }
+    } else {
+      closeAnnouncement();
+    }
   } catch (error) {
     console.error("Announcement:", error);
   }
