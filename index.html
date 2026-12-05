@@ -328,6 +328,8 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
   <a class="drawer-action drawer-link" href="https://whatsapp.com/channel/0029VbCTdaj3LdQcZBgUAH2L" target="_blank" rel="noopener noreferrer">📢 Channel WhatsApp</a>
   <a class="drawer-action drawer-link" id="ownerPersonaGithubLink" href="https://github.com/fatteh-gans/fatteh/edit/main/config/ai-personalization.json" target="_blank" rel="noopener noreferrer" hidden>⚙️ Sesuaikan Perilaku AI di GitHub</a>
   <div class="muted" id="ownerPersonaGithubHint" hidden>Edit konfigurasi personalisasi AI. Simpan perubahan melalui GitHub, lalu tunggu deployment Vercel selesai.</div>
+  <a class="drawer-action drawer-link" id="ownerGeminiKeyLink" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" hidden>🔑 Buat API Key Gemini</a>
+  <div class="muted" id="ownerGeminiKeyHint" hidden>Buka Google AI Studio untuk membuat key. Setelah dibuat, salin key dan simpan sebagai GEMINI_API_KEY di Environment Variables Vercel. Jangan kirim key ke chat atau memasukkannya ke kode HTML.</div>
   <div class="muted">Obrolan sebelumnya</div>
   <div class="drawer-list" id="drawerChatList">
     <div class="drawer-empty">Belum ada obrolan tersimpan.</div>
@@ -1263,6 +1265,8 @@ function updateQuota(quota) {
 
   $("ownerPersonaGithubLink").hidden = !quota.owner;
   $("ownerPersonaGithubHint").hidden = !quota.owner;
+  $("ownerGeminiKeyLink").hidden = !quota.owner;
+  $("ownerGeminiKeyHint").hidden = !quota.owner;
 
   $("quota").textContent = quota.owner
     ? "👑 Owner: kuota unlimited"
