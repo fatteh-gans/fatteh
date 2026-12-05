@@ -19,7 +19,7 @@ module.exports = async (req, res) => {
   if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method !== "GET") return send(res, 405, { error: "Method not allowed." });
 
-  const url = String(process.env.SUPABASE_URL || "").replace(/\\/+$/, "");
+  const url = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
   const key = process.env.SUPABASE_SECRET_KEY || "";
   if (!url || !key) return send(res, 503, { error: "Konfigurasi Supabase belum lengkap." });
 
