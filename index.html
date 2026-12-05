@@ -389,6 +389,23 @@ footer{
   footer{padding:18px 12px calc(18px + env(safe-area-inset-bottom))}
 }
 
+/* FIX UTAMA: DRAWER DAN BACKDROP TIDAK BOLEH MENGAMBIL RUANG HALAMAN */
+.chat-drawer-backdrop{
+  position:fixed!important;
+  inset:0!important;
+  z-index:20!important;
+}
+.chat-drawer{
+  position:fixed!important;
+  top:0!important;
+  left:0!important;
+  bottom:0!important;
+  z-index:21!important;
+  height:100dvh!important;
+  max-height:100dvh!important;
+  overflow-y:auto!important;
+}
+
 /* DARKSOUL VISUAL REFRESH: SPACING DAN HIERARKI LAYOUT */
 /* Hilangkan flex halaman yang sebelumnya mendorong video ke bawah pada HP */
 body{display:block!important;min-height:100dvh!important}
