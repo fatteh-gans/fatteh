@@ -81,12 +81,12 @@ module.exports = async (req, res) => {
     if (chatId !== adminChatId) return send(res, 200, { ok: true });
     if (!message.reply_to_message?.message_id) {
       const rawText = String(message.text || "").trim();
-      const commandToken = (rawText.split(/\\s+/, 1)[0] || "").split("@")[0].toLowerCase();
+      const commandToken = (rawText.split(/\s+/, 1)[0] || "").split("@")[0].toLowerCase();
 
       if (commandToken === "/pemberitahuan" || commandToken === "/notice") {
-        const announcement = rawText.replace(/^\\/[^\\s]+(?:@[^\\s]+)?\\s*/i, "").trim().slice(0, 700);
+        const announcement = rawText.replace(/^\/[^\s]+(?:@[^\s]+)?\s*/i, "").trim().slice(0, 700);
         if (!announcement) {
-          await telegramSend(token, chatId, "Format: /pemberitahuan isi pengumuman\\nContoh: /pemberitahuan Website sedang dalam pemeliharaan.");
+          await telegramSend(token, chatId, "Format: /pemberitahuan isi pengumuman\nContoh: /pemberitahuan Website sedang dalam pemeliharaan.");
           return send(res, 200, { ok: true });
         }
         await supabaseRequest("site_announcements?on_conflict=id", {
@@ -115,7 +115,7 @@ module.exports = async (req, res) => {
 
       const command = rawText.split("@")[0].toLowerCase();
       if (command === "/start") {
-        await telegramSend(token, chatId, "Bot Customer Service FattsXion aktif.\nPerintah status:\n/online = matikan balasan otomatis\n/offline = aktifkan balasan otomatis");
+        await telegramSend(token, chatId, "Bot DarkSoul aktif.\nPerintah:\n/online = matikan balasan otomatis CS\n/offline = aktifkan balasan otomatis CS\n/pemberitahuan isi pesan = ubah pengumuman website\n/hapus_pemberitahuan = hapus pengumuman");
         return send(res, 200, { ok: true });
       }
       if (command === "/online" || command === "/offline") {
