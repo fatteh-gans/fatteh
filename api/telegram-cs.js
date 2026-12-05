@@ -80,7 +80,40 @@ module.exports = async (req, res) => {
     const chatId = String(message.chat.id);
     if (chatId !== adminChatId) return send(res, 200, { ok: true });
     if (!message.reply_to_message?.message_id) {
-      const command = String(message.text || "").trim().split("@")[0].toLowerCase();
+      const rawText = String(message.text || "").trim();
+      const commandToken = (rawText.split(/\\s+/, 1)[0] || "").split("@")[0].toLowerCase();
+
+      if (commandToken === "/pemberitahuan" || commandToken === "/notice") {
+        const announcement = rawText.replace(/^\\/[^\\s]+(?:@[^\\s]+)?\\s*/i, "").trim().slice(0, 700);
+        if (!announcement) {
+          await telegramSend(token, chatId, "Format: /pemberitahuan isi pengumuman\\nContoh: /pemberitahuan Website sedang dalam pemeliharaan.");
+          return send(res, 200, { ok: true });
+        }
+        await supabaseRequest("site_announcements?on_conflict=id", {
+          method: "POST",
+          headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+          body: JSON.stringify({
+            id: 1,
+            message: announcement,
+            active: true,
+            updated_at: new Date().toISOString()
+          })
+        });
+        await telegramSend(token, chatId, "✅ Pemberitahuan DarkSoul berhasil diperbarui dan akan tampil di website.");
+        return send(res, 200, { ok: true });
+      }
+
+      if (commandToken === "/hapus_pemberitahuan" || commandToken === "/clear_notice") {
+        await supabaseRequest("site_announcements?id=eq.1", {
+          method: "PATCH",
+          headers: { Prefer: "return=minimal" },
+          body: JSON.stringify({ message: "", active: false, updated_at: new Date().toISOString() })
+        });
+        await telegramSend(token, chatId, "🗑️ Pemberitahuan website sudah dihapus.");
+        return send(res, 200, { ok: true });
+      }
+
+      const command = rawText.split("@")[0].toLowerCase();
       if (command === "/start") {
         await telegramSend(token, chatId, "Bot Customer Service FattsXion aktif.\nPerintah status:\n/online = matikan balasan otomatis\n/offline = aktifkan balasan otomatis");
         return send(res, 200, { ok: true });
