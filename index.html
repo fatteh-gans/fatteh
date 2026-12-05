@@ -466,8 +466,8 @@ main.container{margin:0 auto 20px!important;padding-top:0!important}
     <span class="clock-icon" aria-hidden="true">◷</span>
     <div><div id="liveClock" role="timer" aria-live="off">--:--:--</div><div id="liveClockDate">Memuat waktu WIB...</div></div>
   </div>
-  <section class="announcement-box" id="announcementBox" aria-live="polite" hidden>
-    <div class="announcement-heading">☠️ PEMBERITAHUAN DARKSOUL</div>
+  <section class="announcement-box" id="announcementBox" aria-live="polite">
+    <div class="announcement-heading">☠️ PEMBERITAHUAN</div>
     <div class="announcement-message" id="announcementMessage"></div>
     <div class="announcement-updated" id="announcementUpdated"></div>
   </section>
@@ -722,10 +722,8 @@ async function loadAnnouncement() {
     if (!response.ok) throw new Error("Pemberitahuan tidak dapat dimuat.");
     const data = await response.json();
     const message = String(data.message || "").trim();
-    box.hidden = !data.active || !message;
-    if (box.hidden) return;
-    $("announcementMessage").textContent = message;
-    $("announcementUpdated").textContent = data.updated_at
+    $("announcementMessage").textContent = data.active ? message : "";
+    $("announcementUpdated").textContent = data.active && data.updated_at
       ? "Diperbarui: " + new Date(data.updated_at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" }) + " WIB"
       : "";
   } catch (error) {
