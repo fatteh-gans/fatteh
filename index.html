@@ -868,11 +868,6 @@ const STATS_URL = "https://fatteh.vercel.app/api/stats";
 
 const ANNOUNCEMENT_URL = "https://fatteh.vercel.app/api/announcement";
 
-$("announcementClose")?.addEventListener("click", closeAnnouncement);
-$("announcementOverlay")?.addEventListener("click", (event) => {
-  if (event.target === $("announcementOverlay")) closeAnnouncement();
-});
-
 let announcementShown = false;
 
 function closeAnnouncement() {
@@ -985,6 +980,12 @@ let busy = false;
 let imageMode = false;
 
 const $ = id => document.getElementById(id);
+
+$("announcementClose")?.addEventListener("click", closeAnnouncement);
+$("announcementOverlay")?.addEventListener("click", (event) => {
+  if (event.target === $("announcementOverlay")) closeAnnouncement();
+});
+
 const chatBox = $("chatBox");
 
 function scrollChat() {
