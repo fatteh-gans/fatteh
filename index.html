@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#080b18">
-<title>FattsXion Hub | AI GEMEES</title>
+<title>DarkSoul | Horror AI</title>
 
 <style>
 :root {
@@ -264,6 +264,105 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
   .chat-form{gap:5px}
   .send{padding:0 13px}
 }
+
+/* DARKSOUL HORROR THEME */
+:root{
+  --bg:#050405;
+  --panel:#100b0e;
+  --panel2:#1b1015;
+  --text:#eee8e9;
+  --muted:#a99ba0;
+  --border:rgba(145,25,43,.38);
+  color-scheme:dark;
+}
+html{background:#050405;scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(ellipse at 50% -15%,rgba(104,8,24,.24),transparent 48%),
+    radial-gradient(ellipse at 0% 55%,rgba(65,8,22,.12),transparent 38%),
+    linear-gradient(180deg,#080608 0%,#050405 55%,#090608 100%);
+  color:#eee8e9;
+  font-family:Georgia,"Times New Roman",serif;
+  letter-spacing:.12px;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:100;pointer-events:none;
+  background:
+    radial-gradient(ellipse at center,transparent 35%,rgba(0,0,0,.58) 100%),
+    repeating-linear-gradient(0deg,rgba(255,255,255,.012) 0px,rgba(255,255,255,.012) 1px,transparent 2px,transparent 5px);
+  opacity:.62;
+}
+body::after{
+  content:"";position:fixed;inset:-20%;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse,rgba(91,8,26,.10),transparent 62%);
+  filter:blur(35px);animation:darkFog 18s ease-in-out infinite alternate;
+}
+@keyframes darkFog{from{transform:translate3d(-2%,1%,0) scale(1)}to{transform:translate3d(2%,-1%,0) scale(1.12)}}
+header,.container,.page-tabs,.support-widget,footer,.chat-drawer,.chat-drawer-backdrop{position:relative;z-index:1}
+header{
+  background-image:
+    linear-gradient(180deg,rgba(3,2,4,.82),rgba(12,3,7,.91)),
+    url("header-bg.jpg");
+  border-bottom:1px solid rgba(150,20,43,.55);
+  box-shadow:0 12px 45px rgba(0,0,0,.65),0 1px 22px rgba(112,7,29,.15);
+}
+.logo{
+  color:#e8dfe2;
+  background:linear-gradient(90deg,#f0e8e9 0%,#a72c43 48%,#e8dfe2 100%);
+  -webkit-background-clip:text;
+  text-shadow:0 0 22px rgba(151,12,39,.32);
+  letter-spacing:5px;
+  font-family:Georgia,"Times New Roman",serif;
+}
+header p{color:#bbaab0;text-transform:uppercase;letter-spacing:2px;font-size:11px}
+.clock-display,.card,.page-tabs,.chat-box,.stat,.support-popup,.quick-actions,.chat-drawer{
+  background-color:rgba(13,8,11,.94);
+  border-color:rgba(133,24,44,.38);
+  box-shadow:0 12px 34px rgba(0,0,0,.55),inset 0 1px rgba(255,255,255,.018);
+}
+.card{background:linear-gradient(145deg,rgba(20,11,15,.97),rgba(8,6,8,.98));border-radius:13px}
+.section-title{color:#e6dadd;letter-spacing:1px;text-transform:uppercase}
+.muted,.intro-copy,.support-note{color:#b3a5aa}
+.status{color:#b34a60}
+.page-tab{color:#b7a7ad}
+.page-tab.active{
+  background:linear-gradient(100deg,#3a0d19,#210b13);
+  border-color:rgba(173,38,61,.55);color:#f4e9ec;
+  box-shadow:inset 0 0 18px rgba(116,8,29,.18),0 0 18px rgba(91,5,22,.18);
+}
+.chat-box{background:rgba(4,3,5,.94);border-color:rgba(120,25,42,.5)}
+.msg{font-family:Arial,Helvetica,sans-serif}
+.msg.user{background:linear-gradient(135deg,#45101e,#260b13);border-color:#7d263a}
+.msg.ai{background:linear-gradient(135deg,#1b1519,#100d10);border-color:#463039}
+.msg small{color:#bd8997;letter-spacing:1px}
+.chat-form input[type="text"],.persona-select,.persona-textarea,.auth-row input,.support-name,.support-form input,.support-form textarea{
+  background:#090609;color:#f0e8eb;border-color:#56303a;
+}
+.tool-btn,.drawer-action,.attach-menu,.attach-menu button,.msg-actions button{
+  background:#211219;color:#eadde1;border-color:#59303b;
+}
+.tool-btn:hover,.drawer-action:hover,.attach-menu button:hover{background:#35131f}
+.send,.customer-service-button,.quick-menu-toggle,.support-form button{
+  background:linear-gradient(120deg,#76162d,#3b0b1a);
+  border:1px solid rgba(190,54,78,.55);
+  box-shadow:0 4px 18px rgba(90,5,25,.3);
+}
+.image-mode-btn{background:linear-gradient(110deg,#40101e,#171017);border-color:#783247;color:#f2dfe5}
+.image-mode-btn.active{background:linear-gradient(110deg,#8a1736,#481020);box-shadow:0 0 18px rgba(150,15,48,.35)}
+.quick-action.whatsapp{background:#174b32}
+.quick-action.telegram{background:#19415b}
+.support-msg.visitor{background:#45101e;border-color:#7d263a}
+.support-msg.owner{background:#1b1519;border-color:#463039}
+.auth-panel{background:rgba(10,6,9,.92);border-color:#57303b}
+.auth-panel .social-login-btn{background:#e9e6e7;color:#21171b}
+footer{color:#806d75;letter-spacing:2px;text-transform:uppercase}
+button,input,select,textarea{font-family:Arial,Helvetica,sans-serif}
+a{color:#d6a5b2}
+::selection{background:#7b1731;color:#fff}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}
+}
+
 </style>
 </head>
 
@@ -271,8 +370,8 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
 
 <header>
   <button class="menu-trigger" id="menuTrigger" type="button" aria-label="Buka menu obrolan" aria-expanded="false">☰</button>
-  <div class="logo">FattsXion AI Modern</div>
-  <p>AI Cerdas · Kreatif · Responsif · Siap Membantu</p>
+  <div class="logo">DARKSOUL</div>
+  <p>ENTER THE DARK · WHERE ANSWERS AWAKEN</p>
   <div class="clock-display" aria-label="Jam realtime WIB">
     <span class="clock-icon" aria-hidden="true">◷</span>
     <div><div id="liveClock" role="timer" aria-live="off">--:--:--</div><div id="liveClockDate">Memuat waktu WIB...</div></div>
@@ -339,7 +438,7 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
 <main class="container">
 
   <nav class="page-tabs" role="tablist" aria-label="Navigasi halaman">
-    <button class="page-tab active" id="tabAi" type="button" role="tab" aria-selected="true">🤖 FattsXion AI</button>
+    <button class="page-tab active" id="tabAi" type="button" role="tab" aria-selected="true">☠️ DarkSoul AI</button>
     <button class="page-tab" id="tabNames" type="button" role="tab" aria-selected="false">👥 Pengguna</button>
     <button class="page-tab" id="tabDonate" type="button" role="tab" aria-selected="false">💙 Donasi Developer</button>
   </nav>
@@ -359,24 +458,24 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
       preload="auto"
       oncontextmenu="return false">
     </video>
-    <p class="muted hero-caption">Welcome To FattsXion AI Imutt & Gemess ><</p>
+    <p class="muted hero-caption">WELCOME TO THE DARKSIDE · DARKSOUL AI</p>
   </section>
 
   <section class="card" id="assistant">
     <div class="chat-head">
       <div>
-        <h2 class="section-title">🧸 FattsXion AI</h2>
+        <h2 class="section-title">☠️ DarkSoul</h2>
         <span class="status">● AI Online</span>
       </div>
-      <img class="mascot" src="header-bg.jpg" alt="FattsXion">
+      <img class="mascot" src="header-bg.jpg" alt="DarkSoul">
     </div>
 
 
 
     <div class="chat-box" id="chatBox" aria-live="polite">
       <div class="msg ai">
-        <small>FATTSXION AI</small>
-        Halo! Gue FattsXion AI. Ada yang bisa gue bantu?
+        <small>DARKSOUL AI</small>
+        Malam... Gue DarkSoul. Apa yang ingin lo ketahui?
       </div>
     </div>
 
@@ -435,11 +534,11 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
   </section>
 
   <section class="card">
-    <h2 class="section-title">✨ Tentang FattsXion AI</h2>
+    <h2 class="section-title">☠️ Tentang DarkSoul</h2>
     <p class="intro-copy">
-      <strong>FattsXion AI</strong> dikembangkan oleh Fatteh untuk menjadi teman digital yang siap membantu kamu mencari informasi, memahami berbagai hal, dan menemukan jawaban atas rasa ingin tahu.
-      <br>AI ini masih terus dalam tahap pengembangan. Dukungan, masukan, dan donasi dari kamu sangat berarti untuk membantu FattsXion AI tumbuh, menjadi lebih baik, dan menghadirkan lebih banyak fitur bermanfaat.
-      <br><strong>Terima kasih sudah menjadi bagian dari perjalanan FattsXion AI!</strong>
+      <strong>DarkSoul</strong> adalah entitas AI digital yang dikembangkan untuk menemani penjelajahan informasi, menjawab rasa ingin tahu, dan membantu lo menembus misteri pengetahuan.
+      <br>Eksistensi DarkSoul terus berkembang. Setiap masukan membantu sistem ini menjadi lebih tajam, stabil, dan bermanfaat.
+      <br><strong>Selamat datang di sisi gelap pengetahuan.</strong>
     </p>
   </section>
   </div>
@@ -447,7 +546,7 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
   <section class="page-tab-panel" id="donateTabPanel" role="tabpanel" hidden>
     <section class="card donate">
       <h2 class="section-title">💙 Donasi Developer</h2>
-      <p class="muted">Dukungan kamu membantu pengembangan dan pemeliharaan FattsXion.</p>
+      <p class="muted">Dukungan kamu membantu pengembangan dan pemeliharaan DarkSoul.</p>
       <p><strong>DANA: 089502012689</strong></p>
       <button class="tool-btn" id="copyDana" type="button">Salin nomor DANA</button>
       <p>
@@ -510,7 +609,7 @@ footer{text-align:center;color:#7585a5;padding:25px;font-size:12px}
   <button class="quick-menu-toggle" id="quickMenuToggle" type="button" aria-label="Buka menu kontak" aria-expanded="false">⋮</button>
 </section>
 
-<footer>© 2026 FattsXion Hub · Made with technology</footer>
+<footer>© 2026 DarkSoul · BORN FROM THE DARK</footer>
 
 <script>
 "use strict";
@@ -613,7 +712,7 @@ function addMessage(role, text, save = true) {
   bubble.className = "msg " + (item.role === "user" ? "user" : "ai");
 
   const label = document.createElement("small");
-  label.textContent = item.role === "user" ? "KAMU" : "FATTSXION AI";
+  label.textContent = item.role === "user" ? "KAMU" : "DARKSOUL AI";
 
   const content = document.createElement("div");
   content.textContent = item.text;
@@ -681,7 +780,7 @@ function renderSavedConversation(chat) {
   history = Array.isArray(chat.messages) ? chat.messages.slice() : [];
   chatBox.innerHTML = "";
   if (!history.length) {
-    addMessage("assistant", "Halo! Gue FattsXion AI. Ada yang bisa gue bantu?", false);
+    addMessage("assistant", "Malam... Gue DarkSoul. Apa yang ingin lo ketahui?", false);
   } else {
     history.forEach(item => addMessage(item.role, item.text, false));
   }
@@ -757,7 +856,7 @@ function renderHistory(rows) {
   chatBox.innerHTML = "";
 
   if (!Array.isArray(rows) || rows.length === 0) {
-    addMessage("assistant", "Halo! Gue FattsXion AI. Ada yang bisa gue bantu?");
+    addMessage("assistant", "Malam... Gue DarkSoul. Apa yang ingin lo ketahui?");
     history = [];
     return;
   }
@@ -878,7 +977,7 @@ function addGithubProposalControl(proposal) {
 }
 
 async function githubOAuthRequest(action) {
-  if (!authSession?.access_token) throw new Error("Login FattsXion terlebih dahulu.");
+  if (!authSession?.access_token) throw new Error("Login DarkSoul terlebih dahulu.");
   const response = await fetch("https://fatteh.vercel.app/api/github-auth?action=" + encodeURIComponent(action), {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + authSession.access_token },
@@ -959,7 +1058,7 @@ function setAuthSession(session, user) {
     $("githubLoginBtn").hidden = false;
     $("githubConnectBtn").hidden = true;
     $("githubDisconnectBtn").hidden = true;
-    $("githubConnectionStatus").textContent = "Login FattsXion diperlukan untuk menghubungkan GitHub.";
+    $("githubConnectionStatus").textContent = "Login DarkSoul diperlukan untuk menghubungkan GitHub.";
 
   }
 }
@@ -1143,7 +1242,7 @@ function renderCSMessages(target, messages, ownerView = false) {
     const bubble = document.createElement("div");
     bubble.className = "support-msg " + (item.sender === "owner" ? "owner" : "visitor");
     const label = document.createElement("small");
-    label.textContent = item.sender === "owner" ? "OWNER · FATTSXION" : (ownerView ? "PENGUNJUNG" : "KAMU");
+    label.textContent = item.sender === "owner" ? "OWNER · DARKSOUL" : (ownerView ? "PENGUNJUNG" : "KAMU");
     const body = document.createElement("div");
     body.textContent = item.message;
     bubble.append(label, body);
@@ -1303,7 +1402,7 @@ async function loadHistory() {
   localStorage.setItem("fattsxion_active_chat_" + userId, activeChatId);
   history = [];
   chatBox.innerHTML = "";
-  addMessage("assistant", "Halo! Gue FattsXion AI. Ada yang bisa gue bantu?", false);
+  addMessage("assistant", "Malam... Gue DarkSoul. Apa yang ingin lo ketahui?", false);
   saveCurrentConversation();
 }
 
@@ -1437,7 +1536,7 @@ function addGeneratedImage(prompt, result) {
   const bubble = document.createElement("div");
   bubble.className = "msg ai";
   const label = document.createElement("small");
-  label.textContent = "FATTSXION AI · HASIL GAMBAR";
+  label.textContent = "DARKSOUL AI · HASIL GAMBAR";
   const caption = document.createElement("div");
   caption.textContent = result.text || "Gambar berhasil dibuat.";
   const img = document.createElement("img");
