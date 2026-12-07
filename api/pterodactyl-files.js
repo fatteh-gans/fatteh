@@ -110,7 +110,7 @@ module.exports = async (req, res) => {
       const data = await pteroRequest(config, "/files/list?directory=" + encodeURIComponent(path));
       return reply(res, 200, {
         directory: path,
-        files: (data.attributes?.data || []).map(item => ({
+        files: (data.data || data.attributes?.data || []).map(item => ({
           name: item.attributes?.name || item.name,
           isFile: item.attributes?.is_file ?? item.is_file,
           size: item.attributes?.size ?? item.size ?? 0,
@@ -149,11 +149,11 @@ module.exports = async (req, res) => {
 
     if (action === "rename") {
       if (body.confirm !== true) return reply(res, 400, { error: "Konfirmasi perubahan nama diperlukan." });
-      const from = safePath(body.from, false);
-      const to = safePath(body.to, false);
+      const from = safePath(body.from, false).slice(1);
+      const to = safePath(body.to, false).slice(1);
       if (from === to) return reply(res, 400, { error: "Nama file tidak berubah." });
       await pteroRequest(config, "/files/rename", {
-        method: "PUT", contentType: "application/json",
+        method: "POST", contentType: "application/json",
         body: JSON.stringify({ root: path, files: [{ from, to }] })
       });
       return reply(res, 200, { success: true, message: "Nama file berhasil diubah." });
@@ -161,7 +161,7 @@ module.exports = async (req, res) => {
 
     if (action === "delete") {
       if (body.confirm !== true) return reply(res, 400, { error: "Konfirmasi penghapusan diperlukan." });
-      const files = Array.isArray(body.files) ? body.files.map(item => safePath(item, false)) : [];
+      const files = Array.isArray(body.files) ? body.files.map(item => safePath(item, false).slice(1)) : [];
       if (!files.length || files.length > 20) return reply(res, 400, { error: "Pilih 1 sampai 20 file." });
       await pteroRequest(config, "/files/delete", {
         method: "POST", contentType: "application/json",
@@ -180,9 +180,9 @@ module.exports = async (req, res) => {
       const bytes = Buffer.from(base64, "base64");
       if (!bytes.length || bytes.length > 2000000) return reply(res, 413, { error: "File maksimal 2 MB." });
 
-      const signed = await pteroRequest(config, "/files/upload");
+      const signed = await pteroRequest(config, "/files/upload?directory=" + encodeURIComponent(path));
       const uploadUrl = signed.attributes?.url;
-      if (!uploadUrl) throw new Error("URL upload Pterodactyl tidak tersedia.");
+      if (!uploadUrl || new URL(uploadUrl).protocol !== "https:") throw new Error("URL upload Pterodactyl tidak valid.");
       const form = new FormData();
       form.append("files", new Blob([bytes]), name);
       const uploadResponse = await fetch(uploadUrl, { method: "POST", body: form });
