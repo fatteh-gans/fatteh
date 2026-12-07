@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080b16">
+<title>FATTSXION AI · Server Control</title>
+<style>
+:root{color-scheme:dark;--bg:#080b16;--panel:#11182a;--line:#26334d;--text:#edf2ff;--muted:#9aa8c2;--blue:#6685ff;--purple:#9b72ff;--red:#ff657a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172347 0,#080b16 52%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+.wrap{max-width:1050px;margin:auto;padding:24px 16px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}.brand{font-weight:850;letter-spacing:.08em}.brand span{color:#91a5ff}.sub{color:var(--muted);font-size:13px}
+.card{background:linear-gradient(145deg,rgba(20,29,51,.96),rgba(12,17,31,.97));border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 18px 50px #0005;margin-bottom:16px}
+h1{font-size:clamp(23px,5vw,34px);line-height:1.15;margin:0 0 7px}h2{font-size:17px;margin:0 0 12px}.muted{color:var(--muted)}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+button,.btn{border:1px solid #3b4c70;background:#1b2947;color:var(--text);padding:10px 13px;border-radius:11px;font-weight:650;cursor:pointer}button:hover{border-color:#8197ff;background:#263963}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:linear-gradient(120deg,#4969e8,#8055db);border:0}.danger{background:#492333;border-color:#744052;color:#ffdce3}.small{padding:7px 10px;font-size:13px}.status{font-size:13px;padding:7px 10px;border-radius:99px;background:#1c2940;color:#c5d1ed}.status.ok{background:#123b32;color:#a9f3d7}.status.bad{background:#492333;color:#ffd1dc}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.path{font:13px ui-monospace,monospace;color:#c8d5ff;overflow-wrap:anywhere}
+.files{display:grid;gap:7px}.file{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid #24314a;background:#0d1424;border-radius:12px}.file .name{flex:1;min-width:0;overflow-wrap:anywhere}.file button{flex-shrink:0}.file-icon{font-size:19px}.size{font-size:12px;color:var(--muted)}
+input,textarea{width:100%;background:#090f1d;color:var(--text);border:1px solid #30405f;border-radius:10px;padding:11px;font:14px ui-monospace,monospace}textarea{min-height:260px;resize:vertical;margin:10px 0}.field{display:grid;gap:6px;min-width:0;flex:1}.editor-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.hidden{display:none!important}.notice{padding:12px;border-radius:12px;background:#17223a;border:1px solid #304365;color:#cbd8f6;font-size:13px}.foot{text-align:center;color:#75829c;font-size:12px;margin-top:25px}
+@media(max-width:600px){.wrap{padding:17px 11px 40px}.card{padding:14px}.file{flex-wrap:wrap}.file .name{min-width:55%}.file button{padding:7px 9px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div><div class="brand">FATTSXION <span>AI</span></div><div class="sub">SERVER CONTROL · FILE MANAGER</div></div>
+    <a href="/" style="color:#b9c8ff;text-decoration:none;font-size:13px">← Kembali ke website</a>
+  </header>
+
+  <section class="card">
+    <div class="row between"><div><h1>Server File Manager</h1><div class="muted">Kelola file Pterodactyl dari website FattsXion.</div></div><span id="connection" class="status">Memeriksa sesi…</span></div>
+    <p class="notice">Akses dibatasi untuk akun owner yang terverifikasi. File yang diubah atau dihapus perlu konfirmasi. Jangan unggah file rahasia ke server publik.</p>
+    <div id="message" class="muted" role="status" style="margin-top:10px">Menghubungkan…</div>
+  </section>
+
+  <section id="manager" class="card hidden">
+    <div class="row between"><h2>📁 File server</h2><button id="refresh" class="small">↻ Refresh</button></div>
+    <div class="path" id="currentPath">/</div>
+    <div class="toolbar">
+      <button id="up" class="small">↑ Folder atas</button>
+      <button id="newFolder" class="small">＋ Folder</button>
+      <button id="uploadBtn" class="small">↑ Upload file</button>
+      <input id="uploadInput" type="file" class="hidden">
+    </div>
+    <div id="fileList" class="files"><div class="muted">Memuat daftar file…</div></div>
+  </section>
+
+  <section id="editor" class="card hidden">
+    <div class="editor-head"><div><h2>📝 Editor file</h2><div class="path" id="editPath"></div></div><button id="closeEditor" class="small">Tutup</button></div>
+    <textarea id="fileContent" spellcheck="false" placeholder="Isi file akan muncul di sini…"></textarea>
+    <div class="row between"><span class="muted" id="editorHint">Simpan akan mengganti isi file di server.</span><button id="saveFile" class="primary">Simpan perubahan</button></div>
+  </section>
+  <div class="foot">© 2026 FattsXion · Server actions are owner-only</div>
+</div>
+<script>
+"use strict";
+const API="https://fatteh.vercel.app/api/pterodactyl-files";
+const $=id=>document.getElementById(id);
+let token="", current="/", editing="";
+function setMessage(text,bad=false){$("message").textContent=text;$("message").className=bad?"status bad":"muted"}
+function sessionToken(){try{return JSON.parse(localStorage.getItem("fattsxion_auth_session")||"null")?.access_token||""}catch{return ""}}
+async function api(action,extra={}){
+  const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({action,path:current,...extra})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||"Permintaan gagal ("+response.status+")");
+  return data;
+}
+function fmtSize(n){n=Number(n)||0;if(n<1024)return n+" B";if(n<1048576)return (n/1024).toFixed(1)+" KB";return (n/1048576).toFixed(2)+" MB"}
+function joinPath(base,name){return (base==="/"?"":base)+"/"+name}
+async function loadFiles(){
+  $("currentPath").textContent=current;$("fileList").innerHTML='<div class="muted">Memuat file…</div>';
+  const data=await api("list");
+  const files=data.files||[];
+  files.sort((a,b)=>Number(b.isFile)-Number(a.isFile)||a.name.localeCompare(b.name));
+  $("fileList").innerHTML="";
+  if(current!=="/"){
+    const up=document.createElement("div");up.className="file";up.innerHTML='<span class="file-icon">↩️</span><span class="name">..</span>';
+    up.addEventListener("click",goUp);$("fileList").append(up);
+  }
+  if(!files.length&&current==="/"){$("fileList").innerHTML='<div class="muted">Folder ini masih kosong.</div>';return}
+  for(const f of files){
+    const row=document.createElement("div");row.className="file";
+    const icon=document.createElement("span");icon.className="file-icon";icon.textContent=f.isFile?"📄":"📁";
+    const name=document.createElement("span");name.className="name";name.textContent=f.name;
+    const size=document.createElement("span");size.className="size";size.textContent=f.isFile?fmtSize(f.size):"Folder";
+    row.append(icon,name,size);
+    if(f.isFile){
+      const open=document.createElement("button");open.className="small";open.textContent="Buka";
+      open.addEventListener("click",()=>openFile(joinPath(current,f.name)));row.append(open);
+      const rename=document.createElement("button");rename.className="small";rename.textContent="Ubah nama";
+      rename.addEventListener("click",()=>renameFile(f.name));row.append(rename);
+      const del=document.createElement("button");del.className="small danger";del.textContent="Hapus";
+      del.addEventListener("click",()=>deleteFile(f.name));row.append(del);
+    }else{
+      row.addEventListener("click",()=>{current=joinPath(current,f.name);loadFiles().catch(showError)});
+    }
+    $("fileList").append(row);
+  }
+}
+function showError(e){setMessage(e.message||"Terjadi kesalahan.",true)}
+function goUp(){current=current.split("/").slice(0,-1).join("/")||"/";loadFiles().catch(showError)}
+async function openFile(path){
+  try{setMessage("Membaca "+path+"…");const d=await api("read",{path});editing=path;$("editPath").textContent=path;$("fileContent").value=d.content;$("editor").classList.remove("hidden");$("editorHint").textContent="Perubahan belum disimpan.";$("fileContent").focus();setMessage("File berhasil dibuka.");}
+  catch(e){showError(e)}
+}
+async function renameFile(name){
+  const next=prompt("Nama baru untuk "+name,name);if(!next||next===name)return;
+  if(!confirm("Ubah nama "+name+" menjadi "+next+"?"))return;
+  try{await api("rename",{from:joinPath(current,name),to:joinPath(current,next),confirm:true});setMessage("Nama file berhasil diubah.");await loadFiles()}catch(e){showError(e)}
+}
+async function deleteFile(name){
+  if(!confirm("Hapus file "+name+" secara permanen?"))return;
+  try{await api("delete",{files:[joinPath(current,name)],confirm:true});setMessage("File berhasil dihapus.");await loadFiles()}catch(e){showError(e)}
+}
+$("refresh").addEventListener("click",()=>loadFiles().catch(showError));
+$("up").addEventListener("click",goUp);
+$("newFolder").addEventListener("click",async()=>{
+  const name=prompt("Nama folder baru:");if(!name)return;
+  try{await api("createFolder",{name});setMessage("Folder berhasil dibuat.");await loadFiles()}catch(e){showError(e)}
+});
+$("uploadBtn").addEventListener("click",()=>$("uploadInput").click());
+$("uploadInput").addEventListener("change",async()=>{
+  const file=$("uploadInput").files[0];if(!file)return;
+  if(file.size>2*1024*1024){setMessage("Ukuran maksimal upload 2 MB.",true);$("uploadInput").value="";return}
+  try{
+    setMessage("Mengunggah "+file.name+"…");
+    const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]||"");reader.onerror=reject;reader.readAsDataURL(file)});
+    await api("upload",{name:file.name,base64});setMessage("Upload berhasil.");await loadFiles();
+  }catch(e){showError(e)}finally{$("uploadInput").value=""}
+});
+$("saveFile").addEventListener("click",async()=>{
+  if(!editing)return;
+  if(!confirm("Simpan dan timpa isi file "+editing+"?"))return;
+  try{await api("write",{path:editing,content:$("fileContent").value,confirm:true});setMessage("File berhasil disimpan.");$("editorHint").textContent="Tersimpan.";await loadFiles()}catch(e){showError(e)}
+});
+$("closeEditor").addEventListener("click",()=>{$("editor").classList.add("hidden");editing=""});
+(async()=>{
+  token=sessionToken();
+  if(!token){$("connection").textContent="Belum login";$("connection").className="status bad";setMessage("Login ke website FattsXion terlebih dahulu, lalu buka halaman ini lagi.",true);return}
+  try{
+    $("connection").textContent="Memverifikasi owner…";
+    await api("list");
+    $("connection").textContent="Terhubung";$("connection").className="status ok";
+    $("manager").classList.remove("hidden");setMessage("Koneksi berhasil. Folder server siap dikelola.");
+    await loadFiles();
+  }catch(e){$("connection").textContent="Tidak terhubung";$("connection").className="status bad";showError(e)}
+})();
+</script>
+</body>
+</html>
