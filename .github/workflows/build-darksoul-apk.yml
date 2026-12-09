@@ -44,6 +44,14 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Package website inside APK
+        run: |
+          mkdir -p app/src/main/assets
+          cp ../index.html app/src/main/assets/index.html
+          cp ../video.mp4 app/src/main/assets/video.mp4
+          cp ../header-bg.jpg app/src/main/assets/header-bg.jpg
+          cp ../qris-dana.png app/src/main/assets/qris-dana.png
+
       - name: Build APK
         run: gradle assembleDebug
 
