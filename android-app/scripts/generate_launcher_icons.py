@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Generate Android launcher mipmap PNGs from one square logo image."""
+"""Generate Android launcher mipmap PNGs from the uploaded logo image."""
 from pathlib import Path
 from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parent
-SOURCE = ROOT / "logo" / "ic_launcher.png"
+LOGO_DIR = ROOT / "logo"
+# Accept both common spellings so an already-uploaded logo is not ignored.
+CANDIDATES = [LOGO_DIR / "ic_launcher.png", LOGO_DIR / "ic-launcher.png"]
+SOURCE = next((path for path in CANDIDATES if path.is_file()), None)
 RES = ROOT / "app" / "src" / "main" / "res"
 SIZES = {
     "mipmap-mdpi": 48,
@@ -14,7 +17,7 @@ SIZES = {
     "mipmap-xxxhdpi": 192,
 }
 
-if not SOURCE.is_file():
+if SOURCE is None:
     print("No custom logo found; keeping the built-in DarkSoul AI placeholder icon.")
     raise SystemExit(0)
 
@@ -31,4 +34,4 @@ with Image.open(SOURCE) as original:
         output = image.resize((size, size), Image.Resampling.LANCZOS)
         output.save(output_dir / "ic_launcher.png", format="PNG", optimize=True)
         print(f"Created {folder}/ic_launcher.png ({size}x{size})")
-print("Launcher icons generated from android-app/logo/ic_launcher.png")
+print(f"Launcher icons generated from {SOURCE.name}")
