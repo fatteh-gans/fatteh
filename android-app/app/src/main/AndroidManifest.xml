@@ -4,6 +4,8 @@
     <application
         android:allowBackup="false"
         android:label="DarkSoul AI"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="false">
         <activity
