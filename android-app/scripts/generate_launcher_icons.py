@@ -3,12 +3,13 @@
 from pathlib import Path
 from PIL import Image, ImageOps
 
-ROOT = Path(__file__).resolve().parent
-LOGO_DIR = ROOT / "logo"
-# Accept both common spellings so an already-uploaded logo is not ignored.
-CANDIDATES = [LOGO_DIR / "ic_launcher.png", LOGO_DIR / "ic-launcher.png"]
+# This script lives in android-app/scripts/, while logo/ and app/ are
+# siblings of scripts/ inside android-app/.
+ANDROID_APP = Path(__file__).resolve().parent.parent
+LOGO_DIR = ANDROID_APP / "logo"
+CANDIDATES = [LOGO_DIR / "ic-launcher.png", LOGO_DIR / "ic_launcher.png"]
 SOURCE = next((path for path in CANDIDATES if path.is_file()), None)
-RES = ROOT / "app" / "src" / "main" / "res"
+RES = ANDROID_APP / "app" / "src" / "main" / "res"
 SIZES = {
     "mipmap-mdpi": 48,
     "mipmap-hdpi": 72,
@@ -18,8 +19,9 @@ SIZES = {
 }
 
 if SOURCE is None:
-    print("No custom logo found; keeping the built-in DarkSoul AI placeholder icon.")
-    raise SystemExit(0)
+    raise SystemExit(
+        f"No launcher logo found. Checked: {', '.join(str(p) for p in CANDIDATES)}"
+    )
 
 with Image.open(SOURCE) as original:
     image = ImageOps.fit(
@@ -34,4 +36,4 @@ with Image.open(SOURCE) as original:
         output = image.resize((size, size), Image.Resampling.LANCZOS)
         output.save(output_dir / "ic_launcher.png", format="PNG", optimize=True)
         print(f"Created {folder}/ic_launcher.png ({size}x{size})")
-print(f"Launcher icons generated from {SOURCE.name}")
+print(f"Launcher icons generated from {SOURCE}")
