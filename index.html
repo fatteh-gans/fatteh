@@ -699,7 +699,8 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
       id="heroVideo"
       src="video.mp4"
       autoplay
-      loop
+      muted
+      controls      loop
       playsinline
       webkit-playsinline
       preload="auto"
@@ -2169,8 +2170,11 @@ const video = $("heroVideo");
 async function playHeroVideo() {
   if (!video) return;
 
-  video.muted = false;
-  video.removeAttribute("muted");
+  // Autoplay dengan suara sering diblokir Android/WebView.
+  // Mulai muted agar video tetap tampil dan otomatis berjalan.
+  video.muted = true;
+  video.setAttribute("muted", "");
+  video.controls = true;
   video.setAttribute("playsinline", "");
   video.setAttribute("autoplay", "");
 
@@ -2178,7 +2182,7 @@ async function playHeroVideo() {
     await video.play();
   } catch (error) {
     console.log(
-      "Browser membatasi autoplay. Pengguna dapat menekan tombol play.",
+      "Autoplay belum diizinkan oleh browser. Tombol play tersedia pada video.",
       error
     );
   }
