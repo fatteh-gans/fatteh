@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.MotionEvent;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -14,8 +15,11 @@ import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 1001;
+    private static final float REFRESH_DISTANCE = 160f;
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
+    private float touchStartY;
+    private boolean refreshTriggered;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -36,6 +40,29 @@ public class MainActivity extends Activity {
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setSupportMultipleWindows(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+
+        webView.setOnTouchListener((view, event) -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    touchStartY = event.getY();
+                    refreshTriggered = false;
+                    break;
+                case MotionEvent.ACTION_UP:
+                    float pullDistance = event.getY() - touchStartY;
+                    if (!refreshTriggered && webView.getScrollY() == 0
+                            && pullDistance > REFRESH_DISTANCE) {
+                        refreshTriggered = true;
+                        webView.clearCache(false);
+                        webView.reload();
+                    }
+                    break;
+                case MotionEvent.ACTION_CANCEL:
+                    refreshTriggered = false;
+                    break;
+            }
+            return false;
+        });
 
         webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient() {
