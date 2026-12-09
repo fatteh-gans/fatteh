@@ -218,7 +218,11 @@ header{position:relative;padding-top:16px}
 .stat strong{display:block;font-size:23px;color:#70c9ff}
 .stat span{font-size:12px;color:var(--muted)}
 .donate{text-align:center}
-.donate img{max-width:230px;width:80%;border-radius:12px}
+.donate img{display:block;max-width:230px;width:80%;border-radius:12px;background:#fff;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.22)}
+.dana-qr-card{position:relative;isolation:isolate;overflow:hidden;width:min(100%,330px);margin:22px auto 8px;padding:18px 16px 20px;border:1px solid rgba(255,255,255,.22);border-radius:20px;background:linear-gradient(145deg,#087fe0 0%,#0865bd 52%,#064b98 100%);box-shadow:0 12px 30px rgba(0,95,190,.25),inset 0 1px rgba(255,255,255,.18);color:#fff}
+.dana-qr-card::before{content:"";position:absolute;z-index:-1;width:190px;height:190px;right:-85px;top:-110px;border-radius:50%;background:rgba(255,255,255,.10)}
+.dana-qr-title{margin:0 0 5px;font:800 17px Arial,Helvetica,sans-serif;letter-spacing:.2px}
+.dana-qr-caption{margin:0 0 14px;color:rgba(255,255,255,.85);font:12px Arial,Helvetica,sans-serif}
 .dana-number-card{
   position:relative;isolation:isolate;overflow:hidden;
   display:flex;flex-direction:column;align-items:flex-start;gap:10px;
@@ -825,10 +829,12 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
         <strong class="dana-phone">0895 0201 2689</strong>
         <button class="tool-btn" id="copyDana" type="button">Salin nomor DANA</button>
       </div>
-      <p>
+      <div class="dana-qr-card">
+        <h3 class="dana-qr-title">DANA · QRIS</h3>
+        <p class="dana-qr-caption">Scan kode QR untuk mendukung developer</p>
         <img src="qris-dana.png" alt="QRIS DANA"
-             onerror="this.style.display='none'">
-      </p>
+             onerror="this.closest('.dana-qr-card').style.display='none'">
+      </div>
     </section>
   </section>
 
