@@ -699,7 +699,6 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
       id="heroVideo"
       src="video.mp4"
       autoplay
-      muted
       loop
       playsinline
       webkit-playsinline
@@ -2170,8 +2169,8 @@ const video = $("heroVideo");
 async function playHeroVideo() {
   if (!video) return;
 
-  video.muted = true;
-  video.setAttribute("muted", "");
+  video.muted = false;
+  video.removeAttribute("muted");
   video.setAttribute("playsinline", "");
   video.setAttribute("autoplay", "");
 
