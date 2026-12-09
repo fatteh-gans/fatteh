@@ -3,7 +3,8 @@
 const ALLOWED_ORIGINS = new Set([
   "https://fattsxion.my.id",
   "https://www.fattsxion.my.id",
-  "https://fatteh-gans.github.io"
+  "https://fatteh-gans.github.io",
+  "https://appassets.androidplatform.net"
 ]);
 
 // Lightweight per-instance throttle. The endpoint accepts metadata only, never auth headers.
