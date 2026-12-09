@@ -2147,14 +2147,19 @@ async function recordAIMessage() {
 ========================= */
 
 const video = $("heroVideo");
+let videoSoundEnabled = false;
 
 async function playHeroVideo() {
   if (!video) return;
 
-  // Autoplay yang paling kompatibel: mulai tanpa suara.
-  video.muted = true;
-  video.defaultMuted = true;
-  video.setAttribute("muted", "");
+  // Awalnya mute agar autoplay diizinkan browser.
+  // Setelah pengguna mengaktifkan suara, jangan mute lagi saat video mengulang
+  // atau saat halaman kembali aktif.
+  if (!videoSoundEnabled) {
+    video.muted = true;
+    video.defaultMuted = true;
+    video.setAttribute("muted", "");
+  }
   video.controls = false;
   video.loop = true;
   video.playsInline = true;
@@ -2172,9 +2177,9 @@ if (video) {
   document.addEventListener("DOMContentLoaded", playHeroVideo);
   window.addEventListener("load", playHeroVideo);
 
-  // Satu sentuhan pada video mengaktifkan suara.
-  // Suara akan terus berjalan saat video mengulang.
+  // Satu ketukan mengaktifkan suara dan statusnya dipertahankan selama sesi halaman.
   video.addEventListener("click", async () => {
+    videoSoundEnabled = true;
     video.muted = false;
     video.defaultMuted = false;
     video.removeAttribute("muted");
