@@ -755,7 +755,6 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
       <input type="file" id="imageInput" accept="image/png,image/jpeg,image/webp" hidden>
       <input type="file" id="documentInput" accept="application/pdf,text/plain,.pdf,.txt" hidden>
 
-      <button class="image-mode-btn" id="imageModeBtn" type="button" aria-pressed="false">🎨 Gambar</button>
       <button class="send" id="sendBtn" type="submit">Kirim</button>
     </form>
 
@@ -1852,15 +1851,6 @@ function addGeneratedImage(prompt, result) {
   scrollChat();
 }
 
-$("imageModeBtn").addEventListener("click", () => {
-  imageMode = !imageMode;
-  $("imageModeBtn").classList.toggle("active", imageMode);
-  $("imageModeBtn").setAttribute("aria-pressed", String(imageMode));
-  $("messageInput").placeholder = imageMode ? "Jelaskan gambar yang ingin dibuat..." : "Tulis pesan...";
-  $("sendBtn").textContent = imageMode ? "Buat" : "Kirim";
-  $("messageInput").focus();
-});
-
 $("chatForm").addEventListener("submit", async event => {
   event.preventDefault();
 
@@ -1888,15 +1878,6 @@ $("chatForm").addEventListener("submit", async event => {
   input.value = "";
 
   try {
-    if (imageMode) {
-      const generated = await apiRequest({ action: "generate_image", prompt: promptText });
-      addGeneratedImage(promptText, generated);
-      updateQuota(generated.quota);
-      recordAIMessage();
-      clearPreview();
-      return;
-    }
-
     const recallRequested = /\b(ingat|inget|mengingat|ingat-ingat|inget-inget|ingatkan|sebelumnya|obrolan lama|chat lama|percakapan lama|riwayat chat|riwayat obrolan|bahas yang kemarin|topik kemarin)\b/i.test(promptText);
     const payload = {
       // Kirim konteks hanya dari obrolan yang sedang dibuka.
