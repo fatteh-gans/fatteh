@@ -699,7 +699,6 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
       id="heroVideo"
       src="video.mp4"
       autoplay
-      muted
       loop
       playsinline
       webkit-playsinline
@@ -2143,31 +2142,26 @@ async function recordAIMessage() {
 }
 
 /* =========================
-   VIDEO AUTOPLAY
+   VIDEO AUTOPLAY DENGAN SUARA
 ========================= */
 
 const video = $("heroVideo");
-let videoSoundEnabled = false;
 
 async function playHeroVideo() {
   if (!video) return;
 
-  // Awalnya mute agar autoplay diizinkan browser.
-  // Setelah pengguna mengaktifkan suara, jangan mute lagi saat video mengulang
-  // atau saat halaman kembali aktif.
-  if (!videoSoundEnabled) {
-    video.muted = true;
-    video.defaultMuted = true;
-    video.setAttribute("muted", "");
-  }
+  video.muted = false;
+  video.defaultMuted = false;
+  video.removeAttribute("muted");
+  video.volume = 1;
   video.controls = false;
   video.loop = true;
   video.playsInline = true;
 
   try {
-    if (video.paused) await video.play();
+    await video.play();
   } catch (error) {
-    console.warn("Video belum bisa diputar otomatis:", error);
+    console.warn("Autoplay bersuara tidak diizinkan perangkat:", error);
   }
 }
 
@@ -2176,20 +2170,6 @@ if (video) {
   video.addEventListener("canplay", playHeroVideo);
   document.addEventListener("DOMContentLoaded", playHeroVideo);
   window.addEventListener("load", playHeroVideo);
-
-  // Satu ketukan mengaktifkan suara dan statusnya dipertahankan selama sesi halaman.
-  video.addEventListener("click", async () => {
-    videoSoundEnabled = true;
-    video.muted = false;
-    video.defaultMuted = false;
-    video.removeAttribute("muted");
-    video.volume = 1;
-    try {
-      await video.play();
-    } catch (error) {
-      console.warn("Suara video belum dapat diaktifkan:", error);
-    }
-  });
 
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && video.paused) playHeroVideo();
