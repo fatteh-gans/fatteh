@@ -8,7 +8,8 @@ module.exports = async (req, res) => {
     "https://fattsxion.my.id",
     "https://www.fattsxion.my.id",
     "https://fatteh-gans.github.io",
-    "https://fatteh.vercel.app"
+    "https://fatteh.vercel.app",
+    "https://appassets.androidplatform.net"
   ];
   if (allowed.includes(origin)) res.setHeader("Access-Control-Allow-Origin", origin);
   res.setHeader("Vary", "Origin");
