@@ -631,6 +631,60 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
   .page-tab{font-size:10px!important}
   #tabDonate{width:82%!important}
 }
+
+/* Efek crimson liquid pada tiga tab utama */
+.page-tab#tabAi,.page-tab#tabNames,.page-tab#tabDonate{
+  position:relative!important;isolation:isolate;overflow:hidden;
+  border:1px solid rgba(142,28,49,.72)!important;
+  background:
+    radial-gradient(ellipse at 18% 120%,rgba(139,8,31,.72),transparent 48%),
+    linear-gradient(145deg,#211016 0%,#100a0e 58%,#2b0c16 100%)!important;
+  color:#f1e5e8!important;
+  box-shadow:inset 0 1px rgba(255,225,230,.08),inset 0 -8px 18px rgba(83,4,22,.32),0 4px 13px rgba(0,0,0,.42)!important;
+  text-shadow:0 1px 5px rgba(0,0,0,.9);
+}
+.page-tab#tabAi::before,.page-tab#tabNames::before,.page-tab#tabDonate::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.9;
+  background:
+    radial-gradient(ellipse 15px 8px at 12% 12%,rgba(153,13,42,.95) 0 65%,transparent 75%),
+    radial-gradient(ellipse 7px 13px at 18% 19%,rgba(111,5,27,.95) 0 65%,transparent 78%),
+    radial-gradient(ellipse 18px 7px at 82% 88%,rgba(132,8,34,.9) 0 62%,transparent 76%),
+    radial-gradient(ellipse 6px 12px at 88% 80%,rgba(104,4,24,.95) 0 65%,transparent 78%),
+    radial-gradient(circle at 72% 18%,rgba(170,20,49,.62) 0 2px,transparent 3px),
+    radial-gradient(circle at 30% 82%,rgba(170,20,49,.55) 0 1.5px,transparent 3px),
+    radial-gradient(circle at 94% 34%,rgba(170,20,49,.55) 0 2px,transparent 3px);
+  filter:drop-shadow(0 1px 2px rgba(90,0,18,.65));
+}
+.page-tab#tabAi::after,.page-tab#tabNames::after,.page-tab#tabDonate::after{
+  content:"";position:absolute;left:8%;right:8%;bottom:0;height:8px;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(ellipse at 8% 0,rgba(151,9,38,.95) 0 35%,transparent 70%),
+    radial-gradient(ellipse at 28% 0,rgba(111,5,27,.9) 0 28%,transparent 68%),
+    radial-gradient(ellipse at 76% 0,rgba(151,9,38,.9) 0 32%,transparent 70%),
+    radial-gradient(ellipse at 94% 0,rgba(111,5,27,.9) 0 25%,transparent 68%);
+  opacity:.9;
+}
+.page-tab#tabAi.active,.page-tab#tabNames.active,.page-tab#tabDonate.active{
+  border-color:rgba(205,49,76,.9)!important;
+  background:
+    radial-gradient(ellipse at 50% 120%,rgba(173,13,46,.58),transparent 58%),
+    linear-gradient(135deg,#42101e,#1c0b12 65%,#350d1a)!important;
+  box-shadow:inset 0 0 18px rgba(160,9,39,.24),0 0 15px rgba(120,5,28,.24)!important;
+}
+.page-tab#tabAi:hover,.page-tab#tabNames:hover,.page-tab#tabDonate:hover{
+  border-color:rgba(220,67,91,.95)!important;
+  filter:brightness(1.13);
+}
+@media(prefers-reduced-motion:no-preference){
+  .page-tab#tabAi.active,.page-tab#tabNames.active,.page-tab#tabDonate.active{
+    animation:crimsonPulse 3.8s ease-in-out infinite alternate;
+  }
+  @keyframes crimsonPulse{
+    from{box-shadow:inset 0 0 14px rgba(160,9,39,.18),0 0 8px rgba(120,5,28,.16)}
+    to{box-shadow:inset 0 0 20px rgba(190,14,48,.28),0 0 16px rgba(140,5,34,.28)}
+  }
+}
+
 </style>
 </head>
 
