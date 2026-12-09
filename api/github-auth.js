@@ -143,7 +143,8 @@ const ALLOWED_ORIGINS = [
   "https://fattsxion.my.id",
   "https://www.fattsxion.my.id",
   "https://fatteh-gans.github.io",
-  "https://fatteh.vercel.app"
+  "https://fatteh.vercel.app",
+  "https://appassets.androidplatform.net"
 ];
 
 module.exports = async (req, res) => {
