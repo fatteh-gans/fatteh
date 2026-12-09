@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - 'android-app/**'
+      - 'index.html'
       - '.github/workflows/build-darksoul-apk.yml'
 
 jobs:
