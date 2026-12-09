@@ -1075,7 +1075,7 @@ function renderSavedConversation(chat) {
   history = Array.isArray(chat.messages) ? chat.messages.slice() : [];
   chatBox.innerHTML = "";
   if (!history.length) {
-    addMessage("assistant", "Malam... Gue DarkSoul. Apa yang ingin lo ketahui?", false);
+    addMessage("assistant", "Malam... Gue DarkSoul. Semua pertanyaan Sudah Pasti Ada Jawaban!. Apa Yang Ingin Lo Ketahui Tuan?", false);
   } else {
     history.forEach(item => addMessage(item.role, item.text, false));
   }
@@ -1151,7 +1151,7 @@ function renderHistory(rows) {
   chatBox.innerHTML = "";
 
   if (!Array.isArray(rows) || rows.length === 0) {
-    addMessage("assistant", "Malam... Gue DarkSoul. Apa yang ingin lo ketahui?");
+    addMessage("assistant", "Malam... Gue DarkSoul. Semua pertanyaan Sudah Pasti Ada Jawaban!. Apa Yang Ingin Lo Ketahui Tuan?");
     history = [];
     return;
   }
@@ -1697,7 +1697,7 @@ async function loadHistory() {
   localStorage.setItem("fattsxion_active_chat_" + userId, activeChatId);
   history = [];
   chatBox.innerHTML = "";
-  addMessage("assistant", "Malam... Gue DarkSoul. Apa yang ingin lo ketahui?", false);
+  addMessage("assistant", "Malam... Gue DarkSoul. Semua pertanyaan Sudah Pasti Ada Jawaban!. Apa Yang Ingin Lo Ketahui Tuan?", false);
   saveCurrentConversation();
 }
 
