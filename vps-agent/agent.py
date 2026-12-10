@@ -166,7 +166,7 @@ def project_operation(task, payload):
     return {"success": True, "project": name, "directory": project_dir, "written": written, "total_bytes": total}
 
 def execute(task, payload=None):
-    if task in ("create_project", "update_project", "inspect_project"):
+    if task in ("create_project", "update_project", "inspect_project", "preview_project"):
         return project_operation(task, payload)
     if task == "status":
         return {
