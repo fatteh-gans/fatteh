@@ -59,6 +59,24 @@ async function telegramSend(token, chatId, text) {
 }
 
 module.exports = async (req, res) => {
+  if (req.method === "GET") {
+    const checks = {
+      botToken: Boolean(process.env.TELEGRAM_BOT_TOKEN),
+      adminChatId: Boolean(process.env.TELEGRAM_ADMIN_CHAT_ID),
+      webhookSecret: Boolean(process.env.TELEGRAM_WEBHOOK_SECRET),
+      supabaseUrl: Boolean(process.env.SUPABASE_URL),
+      supabaseSecret: Boolean(process.env.SUPABASE_SECRET_KEY)
+    };
+    const ready = Object.values(checks).every(Boolean);
+    return send(res, ready ? 200 : 503, {
+      service: "DarkSoul AI Telegram Customer Service",
+      status: ready ? "configured" : "missing_configuration",
+      checks,
+      webhookEndpoint: "https://fatteh.vercel.app/api/telegram-cs",
+      note: "This check confirms server configuration only; Telegram webhook registration is verified by successful bot message delivery."
+    });
+  }
+
   if (req.method !== "POST") return send(res, 405, { error: "Method not allowed." });
 
   const expectedSecret = process.env.TELEGRAM_WEBHOOK_SECRET || "";
