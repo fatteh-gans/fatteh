@@ -1324,7 +1324,7 @@ async function vpsRequest(payload) {
 
 function addVpsProposalControl(proposal) {
   const bubble = chatBox.lastElementChild;
-  if (!bubble || !authSession?.access_token) return;
+  if (!bubble) return;
   const labels = {
     status: "Identitas server dan uptime",
     disk: "Penggunaan ruang disk",
@@ -1349,10 +1349,18 @@ function addVpsProposalControl(proposal) {
   description.textContent = "DarkSoul AI meminta izin untuk memeriksa VPS: " + labels[task] + ". Tugas ini hanya membaca informasi, tidak mengubah server.";
   const button = document.createElement("button");
   button.type = "button";
-  button.textContent = "Konfirmasi & jalankan";
+  button.textContent = authSession?.access_token ? "Konfirmasi & jalankan" : "Login Owner terlebih dahulu";
   button.style.cssText = "margin-top:10px;padding:9px 12px;border:0;border-radius:8px;cursor:pointer";
   const status = document.createElement("div");
   status.style.cssText = "margin-top:9px;font-size:12px;color:#b9c9e8;white-space:pre-wrap;overflow-wrap:anywhere";
+  if (!authSession?.access_token) {
+    button.disabled = true;
+    status.textContent = "Sesi login belum terbaca. Login sebagai Owner, lalu kirim ulang permintaan pemeriksaan VPS.";
+    panel.append(description, button, status);
+    bubble.append(panel);
+    scrollChat();
+    return;
+  }
   button.addEventListener("click", async () => {
     button.disabled = true;
     status.textContent = "Mengirim tugas ke antrean VPS...";
@@ -2064,7 +2072,7 @@ $("chatForm").addEventListener("submit", async event => {
 
     const vpsProposalMatch = assistantReply.match(/\[\[FATTSXION_VPS_PROPOSAL\]\]([\s\S]*?)\[\[\/FATTSXION_VPS_PROPOSAL\]\]/);
     let vpsProposal = null;
-    if (vpsProposalMatch && authSession?.access_token) {
+    if (vpsProposalMatch) {
       try {
         const candidate = JSON.parse(vpsProposalMatch[1].trim());
         if (["status", "disk", "memory", "processes", "pwd", "list_projects", "tools", "cpu", "network", "ports", "agent_logs", "docker", "services"].includes(candidate?.task)) {
