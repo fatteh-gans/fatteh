@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DarkSoul AI VPS agent. Executes only fixed, read-only diagnostic tasks."""
+"""DarkSoul AI VPS agent. Runs a fixed allowlist of diagnostic tasks only."""
 import json
 import os
 import socket
@@ -13,6 +13,7 @@ TOKEN = os.environ.get("VPS_AGENT_TOKEN", "")
 AGENT_ID = os.environ.get("VPS_AGENT_ID", socket.gethostname())[:64]
 POLL_SECONDS = 5
 MAX_OUTPUT = 12000
+SAFE_DIR = "/opt/darksoul-vps"
 
 if not TOKEN:
     raise SystemExit("VPS_AGENT_TOKEN belum diatur.")
@@ -34,14 +35,8 @@ def request(payload):
         raw = response.read(200000).decode("utf-8")
         return json.loads(raw) if raw else {}
 
-def run_readonly(args):
-    result = subprocess.run(
-        args,
-        capture_output=True,
-        text=True,
-        timeout=10,
-        check=False,
-    )
+def run_fixed(args, timeout=10):
+    result = subprocess.run(args, capture_output=True, text=True, timeout=timeout, check=False)
     output = (result.stdout or "") + (result.stderr or "")
     return {"exit_code": result.returncode, "output": output[:MAX_OUTPUT]}
 
@@ -49,19 +44,43 @@ def execute(task):
     if task == "status":
         return {
             "hostname": socket.gethostname(),
-            "platform": run_readonly(["uname", "-a"])["output"].strip(),
-            "uptime": run_readonly(["uptime", "-p"])["output"].strip(),
+            "platform": run_fixed(["uname", "-a"])["output"].strip(),
+            "uptime": run_fixed(["uptime", "-p"])["output"].strip(),
         }
     if task == "disk":
-        return run_readonly(["df", "-h", "/"])
+        return run_fixed(["df", "-h", "/"])
     if task == "memory":
-        return run_readonly(["free", "-h"])
+        return run_fixed(["free", "-h"])
     if task == "processes":
-        return run_readonly(["ps", "-eo", "pid,comm,%cpu,%mem", "--sort=-%cpu"])
+        return run_fixed(["ps", "-eo", "pid,comm,%cpu,%mem", "--sort=-%cpu"])
+    if task == "pwd":
+        return {"working_directory": os.getcwd()}
+    if task == "list_projects":
+        os.makedirs("/opt", exist_ok=True)
+        entries = []
+        for item in sorted(os.scandir("/opt"), key=lambda entry: entry.name.lower()):
+            if item.is_dir(follow_symlinks=False) and not item.name.startswith("."):
+                entries.append(item.name)
+        return {"directory": "/opt", "folders": entries[:100]}
+    if task == "tools":
+        versions = {}
+        for name, args in {
+            "python": ["python3", "--version"],
+            "node": ["node", "--version"],
+            "npm": ["npm", "--version"],
+            "git": ["git", "--version"],
+            "java": ["java", "-version"],
+        }.items():
+            try:
+                result = run_fixed(args, timeout=5)
+                versions[name] = result["output"].strip() or ("tersedia" if result["exit_code"] == 0 else "tidak tersedia")
+            except (FileNotFoundError, subprocess.TimeoutExpired):
+                versions[name] = "tidak tersedia"
+        return {"installed_tools": versions}
     raise ValueError("Tugas tidak masuk daftar izin.")
 
 def main():
-    print("DarkSoul VPS Agent aktif:", AGENT_ID)
+    print("DarkSoul VPS Agent aktif:", AGENT_ID, flush=True)
     while True:
         try:
             data = request({"action": "agent_claim", "agent_id": AGENT_ID})
@@ -69,7 +88,6 @@ def main():
             if not command:
                 time.sleep(POLL_SECONDS)
                 continue
-
             command_id = command.get("id")
             task = command.get("action")
             try:
@@ -81,7 +99,7 @@ def main():
                     "success": True,
                     "result": result,
                 })
-                print("Selesai:", command_id, task)
+                print("Selesai:", command_id, task, flush=True)
             except Exception as exc:
                 request({
                     "action": "agent_complete",
@@ -90,12 +108,12 @@ def main():
                     "success": False,
                     "error": str(exc)[:1000],
                 })
-                print("Gagal:", command_id, str(exc))
+                print("Gagal:", command_id, str(exc), flush=True)
         except urllib.error.HTTPError as exc:
-            print("HTTP error:", exc.code)
+            print("HTTP error:", exc.code, flush=True)
             time.sleep(10)
         except Exception as exc:
-            print("Agent error:", str(exc)[:300])
+            print("Agent error:", str(exc)[:300], flush=True)
             time.sleep(10)
 
 if __name__ == "__main__":
