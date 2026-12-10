@@ -1214,6 +1214,9 @@ module.exports = async (req, res) => {
     }
 
     const botSettings = await loadBotControlSettings();
+    if (botSettings.maintenance_mode) {
+      return send(res, 503, { error: "DarkSoul AI sedang dalam pemeliharaan. Coba lagi nanti." });
+    }
     if (!botSettings.ai_enabled) {
       return send(res, 503, { error: "DarkSoul AI sedang dinonaktifkan sementara oleh Owner." });
     }
