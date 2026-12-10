@@ -91,7 +91,7 @@ def project_operation(task, payload):
         html = read_preview_file("index.html", required=True)
         css = read_preview_file("style.css")
         return {"project": name, "directory": project_dir, "html": html, "css": css,
-                "preview_note": "Preview sandbox; JavaScript dan akses jaringan dibatasi."}
+                "preview_note": "Preview sandbox; JavaScript inline diizinkan, akses jaringan dan origin parent diblokir."}
     if task == "inspect_project":
         if not os.path.isdir(project_dir) or os.path.islink(project_dir):
             raise ValueError("Project tidak ditemukan.")
