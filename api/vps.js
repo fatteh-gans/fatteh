@@ -8,7 +8,7 @@ const ALLOWED_ORIGINS = [
   "https://appassets.androidplatform.net"
 ];
 
-const ALLOWED_TASKS = new Set(["status", "disk", "memory", "processes"]);
+const ALLOWED_TASKS = new Set(["status", "disk", "memory", "processes", "pwd", "list_projects", "tools"]);
 
 function send(res, status, data) {
   return res.status(status).json(data);
