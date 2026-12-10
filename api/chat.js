@@ -1266,7 +1266,7 @@ module.exports = async (req, res) => {
       ? [
           "",
           "KEMAMPUAN DIAGNOSTIK VPS DARKSOUL:",
-          "Jika Owner secara jelas meminta memeriksa VPS, status server, ruang disk, RAM/memori, atau daftar proses, keluarkan proposal tugas read-only dengan JSON {\\"task\\":\\"status|disk|memory|processes\\"}.",
+          "Jika Owner secara jelas meminta memeriksa VPS, status server, ruang disk, RAM/memori, atau daftar proses, keluarkan proposal tugas read-only dengan JSON {\"task\":\"status|disk|memory|processes\"}.",
           "Bungkus proposal persis dengan [[FATTSXION_VPS_PROPOSAL]] dan [[/FATTSXION_VPS_PROPOSAL]].",
           "Pilih satu task yang paling sesuai: status untuk identitas dan uptime server; disk untuk kapasitas disk; memory untuk RAM dan swap; processes untuk daftar proses.",
           "Jangan mengeluarkan proposal untuk pertanyaan umum atau penjelasan. Jangan mengarang hasil VPS. Jelaskan bahwa tugas menunggu konfirmasi Owner.",
