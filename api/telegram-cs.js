@@ -8,7 +8,7 @@ function getSupabaseConfig() {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY;
   if (!url || !key) throw new Error("Konfigurasi Supabase belum lengkap.");
-  return { url: url.replace(/\\/+$/, ""), key };
+  return { url: url.replace(/\/+$/, ""), key };
 }
 
 async function supabaseRequest(path, options = {}) {
@@ -355,8 +355,8 @@ module.exports = async (req, res) => {
     }
 
     const rawText = String(message.text || "").trim();
-    const commandToken = (rawText.split(/\\s+/, 1)[0] || "").split("@")[0].toLowerCase();
-    const args = rawText.replace(/^\\/[^\\s]+(?:@[^\\s]+)?\\s*/i, "").trim();
+    const commandToken = (rawText.split(/\s+/, 1)[0] || "").split("@")[0].toLowerCase();
+    const args = rawText.replace(/^\/[^\s]+(?:@[^\s]+)?\s*/i, "").trim();
 
     if (["/start", "/menu", "/panel"].includes(commandToken)) {
       await showMenu(token, chatId, null, "home");
