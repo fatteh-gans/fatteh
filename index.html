@@ -1339,7 +1339,7 @@ function addVpsProposalControl(proposal) {
   const projectName = String(proposal.project_name || "");
   const files = Array.isArray(proposal.files) ? proposal.files : [];
   if (projectTask && (!/^[a-z0-9][a-z0-9_-]{1,39}$/.test(projectName) ||
-      (task !== "inspect_project" && (!files.length || files.length > 40 ||
+      (!["inspect_project", "preview_project"].includes(task) && (!files.length || files.length > 40 ||
       files.some(file => !file || typeof file.path !== "string" || typeof file.content !== "string" || file.content.length > 100000))))) return;
   const panel = document.createElement("div");
   panel.style.cssText = "margin-top:12px;padding:12px;border:1px solid #8b6bd1;border-radius:12px;background:rgba(100,65,160,.13)";
