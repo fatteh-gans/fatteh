@@ -1331,11 +1331,11 @@ function addVpsProposalControl(proposal) {
     tools: "Versi perangkat developer", cpu: "Jumlah CPU dan beban sistem", network: "Antarmuka dan rute jaringan",
     ports: "Daftar port yang sedang listen", agent_logs: "Log DarkSoul VPS Agent", docker: "Daftar container Docker",
     services: "Status service yang tersedia", create_project: "Membuat project baru",
-    update_project: "Memperbarui file project", inspect_project: "Melihat struktur project"
+    update_project: "Memperbarui file project", inspect_project: "Melihat struktur project", preview_project: "Preview website project"
   };
   const task = proposal.task;
   if (!Object.prototype.hasOwnProperty.call(labels, task)) return;
-  const projectTask = ["create_project", "update_project", "inspect_project"].includes(task);
+  const projectTask = ["create_project", "update_project", "inspect_project", "preview_project"].includes(task);
   const projectName = String(proposal.project_name || "");
   const files = Array.isArray(proposal.files) ? proposal.files : [];
   if (projectTask && (!/^[a-z0-9][a-z0-9_-]{1,39}$/.test(projectName) ||
@@ -1346,7 +1346,7 @@ function addVpsProposalControl(proposal) {
   const description = document.createElement("div");
   description.textContent = projectTask
     ? labels[task] + ": " + projectName + ". Lokasi: /opt/darksoul-projects/" + projectName +
-      (task === "inspect_project" ? "" : ". Jumlah file: " + files.length + ". Maksimal total 1 MB.")
+      (["inspect_project", "preview_project"].includes(task) ? "" : ". Jumlah file: " + files.length + ". Maksimal total 1 MB.")
     : "DarkSoul AI meminta izin untuk memeriksa VPS: " + labels[task] + ". Tugas ini hanya membaca informasi.";
   const fileList = document.createElement("pre");
   fileList.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;color:#c7d7f4;max-height:180px;overflow:auto";
@@ -1372,7 +1372,7 @@ function addVpsProposalControl(proposal) {
       const payload = { action: "enqueue", task };
       if (projectTask) {
         payload.project_name = projectName;
-        if (task !== "inspect_project") {
+        if (task !== "inspect_project" && task !== "preview_project") {
           payload.files = files;
           if (task === "update_project") payload.replace = proposal.replace === true;
         }
@@ -1386,7 +1386,31 @@ function addVpsProposalControl(proposal) {
         const item = (list.commands || []).find(row => Number(row.id) === Number(queued.command_id));
         if (!item) continue;
         if (item.status === "completed") {
-          status.textContent = "Selesai.\n" + JSON.stringify(item.result || {}, null, 2);
+          if (task === "preview_project") {
+            const result = item.result || {};
+            if (typeof result.html !== "string") throw new Error("Agent tidak mengirim HTML preview.");
+            status.textContent = "Preview siap: " + projectName + ". JavaScript dan akses jaringan dinonaktifkan.";
+            const previewFrame = document.createElement("iframe");
+            previewFrame.title = "Preview " + projectName;
+            previewFrame.setAttribute("sandbox", "");
+            previewFrame.setAttribute("referrerpolicy", "no-referrer");
+            previewFrame.style.cssText = "display:block;width:100%;height:520px;margin-top:10px;border:1px solid #72505a;border-radius:10px;background:#fff";
+            const previewDoc = new DOMParser().parseFromString(result.html, "text/html");
+            const head = previewDoc.head || previewDoc.documentElement.insertBefore(previewDoc.createElement("head"), previewDoc.body);
+            const policy = previewDoc.createElement("meta");
+            policy.httpEquiv = "Content-Security-Policy";
+            policy.content = "default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; font-src data:; media-src data: blob:";
+            head.prepend(policy);
+            if (typeof result.css === "string" && result.css) {
+              const style = previewDoc.createElement("style");
+              style.textContent = result.css;
+              head.append(style);
+            }
+            previewFrame.srcdoc = "<!doctype html>\\n" + previewDoc.documentElement.outerHTML;
+            panel.append(previewFrame);
+          } else {
+            status.textContent = "Selesai.\\n" + JSON.stringify(item.result || {}, null, 2);
+          }
           return;
         }
         if (item.status === "failed") {
