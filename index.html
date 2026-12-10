@@ -2112,7 +2112,7 @@ $("chatForm").addEventListener("submit", async event => {
       try {
         const candidate = JSON.parse(vpsProposalMatch[1].trim());
         const task = candidate?.task;
-        const isProjectTask = ["create_project", "update_project", "inspect_project"].includes(task);
+        const isProjectTask = ["create_project", "update_project", "inspect_project", "preview_project"].includes(task);
         const validProjectName = typeof candidate?.project_name === "string" && /^[a-z0-9][a-z0-9_-]{1,39}$/.test(candidate.project_name);
         const validProjectFiles = ["inspect_project", "preview_project"].includes(task) ||
           (Array.isArray(candidate?.files) && candidate.files.length >= 1 && candidate.files.length <= 40 &&
