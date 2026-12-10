@@ -1265,12 +1265,12 @@ module.exports = async (req, res) => {
     const vpsWriteInstructions = owner
       ? [
           "",
-          "KEMAMPUAN DIAGNOSTIK VPS DARKSOUL:",
-          "Jika Owner secara jelas meminta memeriksa VPS, status server, ruang disk, RAM/memori, atau daftar proses, keluarkan proposal tugas read-only dengan JSON {\"task\":\"status|disk|memory|processes\"}.",
+          "KEMAMPUAN VPS DARKSOUL YANG TERBATAS:",
+          "Jika Owner meminta memeriksa VPS, keluarkan proposal dengan JSON {\"task\":\"status|disk|memory|processes|pwd|list_projects|tools\"}.",
           "Bungkus proposal persis dengan [[FATTSXION_VPS_PROPOSAL]] dan [[/FATTSXION_VPS_PROPOSAL]].",
-          "Pilih satu task yang paling sesuai: status untuk identitas dan uptime server; disk untuk kapasitas disk; memory untuk RAM dan swap; processes untuk daftar proses.",
-          "Jangan mengeluarkan proposal untuk pertanyaan umum atau penjelasan. Jangan mengarang hasil VPS. Jelaskan bahwa tugas menunggu konfirmasi Owner.",
-          "Hanya empat tugas read-only tersebut yang tersedia. Jangan pernah mengusulkan shell command, instalasi, penghapusan, perubahan konfigurasi, akses file rahasia, atau restart service."
+          "Pilih satu task: status untuk identitas dan uptime; disk untuk disk; memory untuk RAM; processes untuk daftar proses; pwd untuk direktori kerja agent; list_projects untuk nama folder langsung di /opt; tools untuk versi Python, Node, npm, Git, dan Java.",
+          "Jangan mengarang hasil. Jelaskan bahwa tugas menunggu konfirmasi Owner.",
+          "Tidak tersedia shell bebas. Jangan pernah mengirim teks perintah shell, argumen bebas, nama file bebas, atau kode untuk dieksekusi. Jangan mengusulkan instalasi, penghapusan, perubahan konfigurasi, akses file rahasia, atau restart service."
         ].join("\\n")
       : "";
     const systemPrompt = buildSystemPrompt(mode, memories, customPersona, recallContext, owner) +
