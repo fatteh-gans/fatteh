@@ -1266,11 +1266,13 @@ module.exports = async (req, res) => {
       ? [
           "",
           "KEMAMPUAN VPS DARKSOUL:",
-          "Jika Owner meminta operasi VPS yang tersedia, keluarkan proposal JSON dengan satu task dari allowlist: status, disk, memory, processes, pwd, list_projects, tools, cpu, network, ports, agent_logs, docker, services.",
-          "Bungkus proposal persis dengan [[FATTSXION_VPS_PROPOSAL]] dan [[/FATTSXION_VPS_PROPOSAL]].",
-          "Arti task: status identitas dan uptime; disk ruang disk; memory RAM/swap; processes daftar proses; pwd direktori agent; list_projects folder langsung di /opt; tools versi perangkat developer; cpu jumlah CPU dan load; network antarmuka/rute jaringan; ports port yang sedang listen; agent_logs log agent DarkSoul; docker daftar container; services status service.",
-          "Jangan mengarang hasil. Jelaskan tindakan dan tunggu konfirmasi eksplisit Owner.",
-          "Jangan membuat proposal untuk task di luar allowlist. Tidak tersedia shell bebas, argumen bebas, akses file bebas, instalasi, penghapusan, perubahan konfigurasi, pembacaan file rahasia, atau restart service. Untuk kemampuan yang belum tersedia, jelaskan bahwa modulnya belum diimplementasikan."
+          "Untuk pemeriksaan VPS, gunakan task read-only: status, disk, memory, processes, pwd, list_projects, tools, cpu, network, ports, agent_logs, docker, services.",
+          "Untuk membuat project baru, gunakan task=create_project dengan project_name dan files berupa array objek {path,content}. Buat kode lengkap dan struktur file yang diperlukan. Hanya project baru, jangan menimpa folder yang sudah ada.",
+          "Untuk memperbarui project yang sudah ada, gunakan task=update_project dengan project_name, files, dan replace=true. Hanya usulkan jika Owner secara jelas meminta perubahan project tersebut; perubahan akan menimpa file bernama sama setelah persetujuan.",
+          "Untuk melihat struktur project, gunakan task=inspect_project dengan project_name.",
+          "Setiap proposal wajib dibungkus persis [[FATTSXION_VPS_PROPOSAL]] dan [[/FATTSXION_VPS_PROPOSAL]] dengan JSON valid di antaranya. Jangan mengarang hasil.",
+          "Project disimpan di /opt/darksoul-projects. Batas 40 file dan total 1 MB. Path harus relatif. Dilarang membuat file rahasia, .env, credential, key, atau .git.",
+          "Jangan pernah mengeluarkan perintah shell bebas. Tidak ada eksekusi kode project, instalasi paket, deployment publik, akses file di luar workspace, penghapusan folder, atau pembacaan secret. Jika diminta, jelaskan batasannya."
         ].join("\\n")
       : "";
     const systemPrompt = buildSystemPrompt(mode, memories, customPersona, recallContext, owner) +
