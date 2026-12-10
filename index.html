@@ -1389,17 +1389,17 @@ function addVpsProposalControl(proposal) {
           if (task === "preview_project") {
             const result = item.result || {};
             if (typeof result.html !== "string") throw new Error("Agent tidak mengirim HTML preview.");
-            status.textContent = "Preview siap: " + projectName + ". JavaScript dan akses jaringan dinonaktifkan.";
+            status.textContent = "Preview siap: " + projectName + ". JavaScript inline aktif dalam sandbox; akses jaringan dan data halaman utama tetap diblokir.";
             const previewFrame = document.createElement("iframe");
             previewFrame.title = "Preview " + projectName;
-            previewFrame.setAttribute("sandbox", "");
+            previewFrame.setAttribute("sandbox", "allow-scripts");
             previewFrame.setAttribute("referrerpolicy", "no-referrer");
             previewFrame.style.cssText = "display:block;width:100%;height:520px;margin-top:10px;border:1px solid #72505a;border-radius:10px;background:#fff";
             const previewDoc = new DOMParser().parseFromString(result.html, "text/html");
             const head = previewDoc.head || previewDoc.documentElement.insertBefore(previewDoc.createElement("head"), previewDoc.body);
             const policy = previewDoc.createElement("meta");
             policy.httpEquiv = "Content-Security-Policy";
-            policy.content = "default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; font-src data:; media-src data: blob:";
+            policy.content = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'";
             head.prepend(policy);
             if (typeof result.css === "string" && result.css) {
               const style = previewDoc.createElement("style");
