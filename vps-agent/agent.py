@@ -2,7 +2,9 @@
 """DarkSoul AI VPS agent. Runs a fixed allowlist of diagnostic tasks only."""
 import json
 import os
+import re
 import socket
+import tempfile
 import subprocess
 import time
 import urllib.error
@@ -14,6 +16,10 @@ AGENT_ID = os.environ.get("VPS_AGENT_ID", socket.gethostname())[:64]
 POLL_SECONDS = 5
 MAX_OUTPUT = 12000
 SAFE_DIR = "/opt/darksoul-vps"
+PROJECT_ROOT = "/opt/darksoul-projects"
+MAX_PROJECT_FILES = 40
+MAX_FILE_BYTES = 100000
+MAX_PROJECT_BYTES = 1000000
 
 if not TOKEN:
     raise SystemExit("VPS_AGENT_TOKEN belum diatur.")
@@ -40,7 +46,102 @@ def run_fixed(args, timeout=10):
     output = (result.stdout or "") + (result.stderr or "")
     return {"exit_code": result.returncode, "output": output[:MAX_OUTPUT]}
 
-def execute(task):
+def safe_project_name(value):
+    return isinstance(value, str) and re.fullmatch(r"[a-z0-9][a-z0-9_-]{1,39}", value) is not None
+
+def safe_relative_path(value):
+    if not isinstance(value, str) or not value or len(value) > 160 or value.startswith("/"):
+        return False
+    parts = value.split("/")
+    if any(part in ("", ".", "..") for part in parts):
+        return False
+    if any(part.startswith(".") for part in parts):
+        return False
+    if re.search(r"(^|/)(\.env(?:\..*)?|.*\.(?:pem|key)|secrets?|credentials?|\.git)(/|$)", value, re.I):
+        return False
+    return True
+
+def project_operation(task, payload):
+    payload = payload if isinstance(payload, dict) else {}
+    name = payload.get("project_name")
+    if not safe_project_name(name):
+        raise ValueError("Nama project tidak valid.")
+    os.makedirs(PROJECT_ROOT, mode=0o750, exist_ok=True)
+    root = os.path.realpath(PROJECT_ROOT)
+    project_dir = os.path.join(root, name)
+    if os.path.commonpath([root, os.path.abspath(project_dir)]) != root:
+        raise ValueError("Lokasi project tidak valid.")
+    if task == "inspect_project":
+        if not os.path.isdir(project_dir) or os.path.islink(project_dir):
+            raise ValueError("Project tidak ditemukan.")
+        found = []
+        for current, dirs, files in os.walk(project_dir, followlinks=False):
+            dirs[:] = [d for d in dirs if not d.startswith(".") and not os.path.islink(os.path.join(current, d))]
+            for filename in files:
+                full = os.path.join(current, filename)
+                rel = os.path.relpath(full, project_dir).replace(os.sep, "/")
+                if safe_relative_path(rel) and not os.path.islink(full):
+                    found.append({"path": rel, "bytes": os.path.getsize(full)})
+                    if len(found) >= 200:
+                        break
+            if len(found) >= 200:
+                break
+        return {"project": name, "directory": project_dir, "files": found}
+    files = payload.get("files")
+    if not isinstance(files, list) or not 1 <= len(files) <= MAX_PROJECT_FILES:
+        raise ValueError("Project harus berisi 1-40 file.")
+    if task == "create_project":
+        if os.path.exists(project_dir):
+            raise FileExistsError("Folder project sudah ada. Gunakan update project setelah memeriksa isinya.")
+        os.makedirs(project_dir, mode=0o750)
+    elif task == "update_project":
+        if payload.get("replace") is not True:
+            raise ValueError("Update tidak disetujui.")
+        if not os.path.isdir(project_dir) or os.path.islink(project_dir):
+            raise ValueError("Project tujuan tidak ditemukan.")
+    else:
+        raise ValueError("Operasi project tidak dikenal.")
+    total = 0
+    written = []
+    for item in files:
+        rel = item.get("path") if isinstance(item, dict) else None
+        content = item.get("content") if isinstance(item, dict) else None
+        if not safe_relative_path(rel) or not isinstance(content, str):
+            raise ValueError("Path atau konten file tidak valid.")
+        encoded = content.encode("utf-8")
+        total += len(encoded)
+        if len(encoded) > MAX_FILE_BYTES or total > MAX_PROJECT_BYTES:
+            raise ValueError("Batas ukuran file/project terlampaui.")
+        destination = os.path.abspath(os.path.join(project_dir, *rel.split("/")))
+        if os.path.commonpath([project_dir, destination]) != project_dir:
+            raise ValueError("Path keluar dari folder project.")
+        parent = os.path.dirname(destination)
+        os.makedirs(parent, mode=0o750, exist_ok=True)
+        cursor = project_dir
+        for part in rel.split("/")[:-1]:
+            cursor = os.path.join(cursor, part)
+            if os.path.islink(cursor):
+                raise ValueError("Symlink tidak diizinkan.")
+        if os.path.islink(destination):
+            raise ValueError("File symlink tidak diizinkan.")
+        if task == "create_project" and os.path.exists(destination):
+            raise FileExistsError("File sudah ada: " + rel)
+        fd, temp_path = tempfile.mkstemp(prefix=".darksoul-", dir=parent)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
+                handle.write(content)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temp_path, destination)
+        finally:
+            if os.path.exists(temp_path):
+                os.unlink(temp_path)
+        written.append({"path": rel, "bytes": len(encoded)})
+    return {"success": True, "project": name, "directory": project_dir, "written": written, "total_bytes": total}
+
+def execute(task, payload=None):
+    if task in ("create_project", "update_project", "inspect_project"):
+        return project_operation(task, payload)
     if task == "status":
         return {
             "hostname": socket.gethostname(),
@@ -112,7 +213,7 @@ def main():
             command_id = command.get("id")
             task = command.get("action")
             try:
-                result = execute(task)
+                result = execute(task, command.get("payload") or {})
                 request({
                     "action": "agent_complete",
                     "agent_id": AGENT_ID,
