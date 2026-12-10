@@ -90,6 +90,20 @@ def project_operation(task, payload):
     files = payload.get("files")
     if not isinstance(files, list) or not 1 <= len(files) <= MAX_PROJECT_FILES:
         raise ValueError("Project harus berisi 1-40 file.")
+    validated = []
+    seen = set()
+    total = 0
+    for item in files:
+        rel = item.get("path") if isinstance(item, dict) else None
+        content = item.get("content") if isinstance(item, dict) else None
+        if not safe_relative_path(rel) or not isinstance(content, str) or rel in seen:
+            raise ValueError("Path/konten file tidak valid atau path duplikat.")
+        encoded = content.encode("utf-8")
+        total += len(encoded)
+        if len(encoded) > MAX_FILE_BYTES or total > MAX_PROJECT_BYTES:
+            raise ValueError("Batas ukuran file/project terlampaui.")
+        validated.append((rel, content, len(encoded)))
+        seen.add(rel)
     if task == "create_project":
         if os.path.exists(project_dir):
             raise FileExistsError("Folder project sudah ada. Gunakan update project setelah memeriksa isinya.")
@@ -101,17 +115,8 @@ def project_operation(task, payload):
             raise ValueError("Project tujuan tidak ditemukan.")
     else:
         raise ValueError("Operasi project tidak dikenal.")
-    total = 0
     written = []
-    for item in files:
-        rel = item.get("path") if isinstance(item, dict) else None
-        content = item.get("content") if isinstance(item, dict) else None
-        if not safe_relative_path(rel) or not isinstance(content, str):
-            raise ValueError("Path atau konten file tidak valid.")
-        encoded = content.encode("utf-8")
-        total += len(encoded)
-        if len(encoded) > MAX_FILE_BYTES or total > MAX_PROJECT_BYTES:
-            raise ValueError("Batas ukuran file/project terlampaui.")
+    for rel, content, byte_count in validated:
         destination = os.path.abspath(os.path.join(project_dir, *rel.split("/")))
         if os.path.commonpath([project_dir, destination]) != project_dir:
             raise ValueError("Path keluar dari folder project.")
@@ -136,7 +141,7 @@ def project_operation(task, payload):
         finally:
             if os.path.exists(temp_path):
                 os.unlink(temp_path)
-        written.append({"path": rel, "bytes": len(encoded)})
+        written.append({"path": rel, "bytes": byte_count})
     return {"success": True, "project": name, "directory": project_dir, "written": written, "total_bytes": total}
 
 def execute(task, payload=None):
@@ -157,12 +162,12 @@ def execute(task, payload=None):
     if task == "pwd":
         return {"working_directory": os.getcwd()}
     if task == "list_projects":
-        os.makedirs("/opt", exist_ok=True)
+        os.makedirs(PROJECT_ROOT, mode=0o750, exist_ok=True)
         entries = []
-        for item in sorted(os.scandir("/opt"), key=lambda entry: entry.name.lower()):
-            if item.is_dir(follow_symlinks=False) and not item.name.startswith("."):
+        for item in sorted(os.scandir(PROJECT_ROOT), key=lambda entry: entry.name.lower()):
+            if item.is_dir(follow_symlinks=False) and not item.is_symlink() and safe_project_name(item.name):
                 entries.append(item.name)
-        return {"directory": "/opt", "folders": entries[:100]}
+        return {"directory": PROJECT_ROOT, "folders": entries[:100]}
     if task == "tools":
         versions = {}
         for name, args in {
