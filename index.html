@@ -1329,7 +1329,10 @@ function addVpsProposalControl(proposal) {
     status: "Identitas server dan uptime",
     disk: "Penggunaan ruang disk",
     memory: "RAM dan swap",
-    processes: "Daftar proses yang berjalan"
+    processes: "Daftar proses yang berjalan",
+    pwd: "Direktori kerja agent",
+    list_projects: "Daftar folder proyek di /opt",
+    tools: "Versi Python, Node.js, npm, Git, dan Java"
   };
   const task = proposal.task;
   if (!Object.prototype.hasOwnProperty.call(labels, task)) return;
@@ -2058,7 +2061,7 @@ $("chatForm").addEventListener("submit", async event => {
     if (vpsProposalMatch && authSession?.access_token) {
       try {
         const candidate = JSON.parse(vpsProposalMatch[1].trim());
-        if (["status", "disk", "memory", "processes"].includes(candidate?.task)) {
+        if (["status", "disk", "memory", "processes", "pwd", "list_projects", "tools"].includes(candidate?.task)) {
           vpsProposal = candidate;
           assistantReply = assistantReply.replace(vpsProposalMatch[0], "").trim();
         }
