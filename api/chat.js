@@ -1265,12 +1265,12 @@ module.exports = async (req, res) => {
     const vpsWriteInstructions = owner
       ? [
           "",
-          "KEMAMPUAN VPS DARKSOUL YANG TERBATAS:",
-          "Jika Owner meminta memeriksa VPS, keluarkan proposal dengan JSON {\"task\":\"status|disk|memory|processes|pwd|list_projects|tools\"}.",
+          "KEMAMPUAN VPS DARKSOUL:",
+          "Jika Owner meminta operasi VPS yang tersedia, keluarkan proposal JSON dengan satu task dari allowlist: status, disk, memory, processes, pwd, list_projects, tools, cpu, network, ports, agent_logs, docker, services.",
           "Bungkus proposal persis dengan [[FATTSXION_VPS_PROPOSAL]] dan [[/FATTSXION_VPS_PROPOSAL]].",
-          "Pilih satu task: status untuk identitas dan uptime; disk untuk disk; memory untuk RAM; processes untuk daftar proses; pwd untuk direktori kerja agent; list_projects untuk nama folder langsung di /opt; tools untuk versi Python, Node, npm, Git, dan Java.",
-          "Jangan mengarang hasil. Jelaskan bahwa tugas menunggu konfirmasi Owner.",
-          "Tidak tersedia shell bebas. Jangan pernah mengirim teks perintah shell, argumen bebas, nama file bebas, atau kode untuk dieksekusi. Jangan mengusulkan instalasi, penghapusan, perubahan konfigurasi, akses file rahasia, atau restart service."
+          "Arti task: status identitas dan uptime; disk ruang disk; memory RAM/swap; processes daftar proses; pwd direktori agent; list_projects folder langsung di /opt; tools versi perangkat developer; cpu jumlah CPU dan load; network antarmuka/rute jaringan; ports port yang sedang listen; agent_logs log agent DarkSoul; docker daftar container; services status service.",
+          "Jangan mengarang hasil. Jelaskan tindakan dan tunggu konfirmasi eksplisit Owner.",
+          "Jangan membuat proposal untuk task di luar allowlist. Tidak tersedia shell bebas, argumen bebas, akses file bebas, instalasi, penghapusan, perubahan konfigurasi, pembacaan file rahasia, atau restart service. Untuk kemampuan yang belum tersedia, jelaskan bahwa modulnya belum diimplementasikan."
         ].join("\\n")
       : "";
     const systemPrompt = buildSystemPrompt(mode, memories, customPersona, recallContext, owner) +
