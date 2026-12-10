@@ -2114,7 +2114,7 @@ $("chatForm").addEventListener("submit", async event => {
         const task = candidate?.task;
         const isProjectTask = ["create_project", "update_project", "inspect_project"].includes(task);
         const validProjectName = typeof candidate?.project_name === "string" && /^[a-z0-9][a-z0-9_-]{1,39}$/.test(candidate.project_name);
-        const validProjectFiles = task === "inspect_project" ||
+        const validProjectFiles = ["inspect_project", "preview_project"].includes(task) ||
           (Array.isArray(candidate?.files) && candidate.files.length >= 1 && candidate.files.length <= 40 &&
            candidate.files.every(file => file && typeof file.path === "string" && file.path.length <= 160 &&
              !file.path.startsWith("/") && !file.path.split("/").some(part => !part || part === "." || part === "..") &&
