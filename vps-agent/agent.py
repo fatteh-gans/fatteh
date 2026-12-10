@@ -65,18 +65,39 @@ def execute(task):
     if task == "tools":
         versions = {}
         for name, args in {
-            "python": ["python3", "--version"],
-            "node": ["node", "--version"],
-            "npm": ["npm", "--version"],
-            "git": ["git", "--version"],
-            "java": ["java", "-version"],
+            "python": ["python3", "--version"], "node": ["node", "--version"],
+            "npm": ["npm", "--version"], "git": ["git", "--version"],
+            "java": ["java", "-version"], "docker": ["docker", "--version"],
+            "curl": ["curl", "--version"],
         }.items():
             try:
                 result = run_fixed(args, timeout=5)
-                versions[name] = result["output"].strip() or ("tersedia" if result["exit_code"] == 0 else "tidak tersedia")
+                versions[name] = result["output"].strip().splitlines()[0] if result["output"].strip() else ("tersedia" if result["exit_code"] == 0 else "tidak tersedia")
             except (FileNotFoundError, subprocess.TimeoutExpired):
                 versions[name] = "tidak tersedia"
         return {"installed_tools": versions}
+    if task == "cpu":
+        return {"logical_cpus": os.cpu_count(), "load_average": list(os.getloadavg()) if hasattr(os, "getloadavg") else None, "uptime": run_fixed(["uptime", "-p"])["output"].strip()}
+    if task == "network":
+        return {"interfaces": run_fixed(["ip", "-brief", "addr"])["output"], "routes": run_fixed(["ip", "route"])["output"]}
+    if task == "ports":
+        return run_fixed(["ss", "-tuln"])
+    if task == "agent_logs":
+        try:
+            with open(os.path.join(SAFE_DIR, "agent.log"), "r", encoding="utf-8", errors="replace") as log_file:
+                return {"file": os.path.join(SAFE_DIR, "agent.log"), "last_lines": log_file.read()[-8000:]}
+        except FileNotFoundError:
+            return {"file": os.path.join(SAFE_DIR, "agent.log"), "message": "Log belum tersedia."}
+    if task == "docker":
+        try:
+            return run_fixed(["docker", "ps", "-a", "--format", "table {{.Names}}\\t{{.Status}}\\t{{.Image}}"], timeout=8)
+        except FileNotFoundError:
+            return {"message": "Docker tidak terpasang."}
+    if task == "services":
+        try:
+            return run_fixed(["service", "--status-all"], timeout=8)
+        except FileNotFoundError:
+            return {"message": "Utilitas service tidak tersedia."}
     raise ValueError("Tugas tidak masuk daftar izin.")
 
 def main():
