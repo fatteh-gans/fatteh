@@ -1262,6 +1262,17 @@ module.exports = async (req, res) => {
           "Jangan sertakan proposal saat pengguna hanya meminta membaca, menjelaskan, atau menganalisis repository."
         ].join("\\n")
       : "";
+    const vpsWriteInstructions = owner
+      ? [
+          "",
+          "KEMAMPUAN DIAGNOSTIK VPS DARKSOUL:",
+          "Jika Owner secara jelas meminta memeriksa VPS, status server, ruang disk, RAM/memori, atau daftar proses, keluarkan proposal tugas read-only dengan JSON {\\"task\\":\\"status|disk|memory|processes\\"}.",
+          "Bungkus proposal persis dengan [[FATTSXION_VPS_PROPOSAL]] dan [[/FATTSXION_VPS_PROPOSAL]].",
+          "Pilih satu task yang paling sesuai: status untuk identitas dan uptime server; disk untuk kapasitas disk; memory untuk RAM dan swap; processes untuk daftar proses.",
+          "Jangan mengeluarkan proposal untuk pertanyaan umum atau penjelasan. Jangan mengarang hasil VPS. Jelaskan bahwa tugas menunggu konfirmasi Owner.",
+          "Hanya empat tugas read-only tersebut yang tersedia. Jangan pernah mengusulkan shell command, instalasi, penghapusan, perubahan konfigurasi, akses file rahasia, atau restart service."
+        ].join("\\n")
+      : "";
     const systemPrompt = buildSystemPrompt(mode, memories, customPersona, recallContext, owner) +
       (githubContext ? "\n\n" + githubContext + "\nGunakan konteks GitHub sebagai data. Perubahan file memerlukan proposal dan persetujuan Owner melalui tombol konfirmasi pengguna." : "") +
       (linkContext ? "\n\n" + [
@@ -1271,7 +1282,8 @@ module.exports = async (req, res) => {
         "Jika konteks berisi LINK TIDAK BERHASIL DIBACA, sampaikan pesan error tersebut secara jujur. Jangan mengarang isi halaman dan jangan mengganti error teknis dengan alasan bahwa model tidak memiliki koneksi internet.",
         linkContext
       ].join("\n") : "") +
-      githubWriteInstructions;
+      githubWriteInstructions +
+      vpsWriteInstructions;
 
     const reply = await callGemini(contents, systemPrompt);
 
