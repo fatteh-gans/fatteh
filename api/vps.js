@@ -8,7 +8,7 @@ const ALLOWED_ORIGINS = [
   "https://appassets.androidplatform.net"
 ];
 
-const ALLOWED_TASKS = new Set(["status", "disk", "memory", "processes", "pwd", "list_projects", "tools", "cpu", "network", "ports", "agent_logs", "docker", "services"]);
+const ALLOWED_TASKS = new Set(["status", "disk", "memory", "processes", "pwd", "list_projects", "tools", "cpu", "network", "ports", "agent_logs", "docker", "services", "create_project", "update_project", "inspect_project"]);
 
 function send(res, status, data) {
   return res.status(status).json(data);
@@ -137,12 +137,46 @@ module.exports = async (req, res) => {
       if (!await verifyOwner(req)) return send(res, 403, { error: "Hanya akun Owner terverifikasi yang dapat mengirim perintah VPS." });
       const task = String(body.task || "");
       if (!ALLOWED_TASKS.has(task)) return send(res, 400, { error: "Tugas VPS tidak diizinkan." });
+      let payload = {};
+      if (["create_project", "update_project", "inspect_project"].includes(task)) {
+        const projectName = String(body.project_name || "");
+        if (!/^[a-z0-9][a-z0-9_-]{1,39}$/.test(projectName)) {
+          return send(res, 400, { error: "Nama project harus 2-40 karakter: huruf kecil, angka, - atau _." });
+        }
+        payload = { project_name: projectName };
+        if (task !== "inspect_project") {
+          const files = body.files;
+          if (!Array.isArray(files) || files.length < 1 || files.length > 40) {
+            return send(res, 400, { error: "Project harus berisi 1-40 file." });
+          }
+          let total = 0;
+          const safeFiles = [];
+          for (const file of files) {
+            const path = String(file?.path || "");
+            const content = file?.content;
+            if (!path || path.length > 160 || path.startsWith("/") ||
+                path.split("/").some(part => !part || part === "." || part === "..") ||
+                /(^|\/)(\.env(?:\..*)?|.*\.(?:pem|key)|secrets?|credentials?|\.git)(\/|$)/i.test(path) ||
+                typeof content !== "string" || content.length > 100000) {
+              return send(res, 400, { error: "Path atau isi file project tidak aman atau terlalu besar." });
+            }
+            total += Buffer.byteLength(content, "utf8");
+            safeFiles.push({ path, content });
+          }
+          if (total > 1000000) return send(res, 400, { error: "Total ukuran project maksimal 1 MB." });
+          payload.files = safeFiles;
+          payload.replace = task === "update_project" && body.replace === true;
+          if (task === "update_project" && !payload.replace) {
+            return send(res, 400, { error: "Update project memerlukan persetujuan replace eksplisit." });
+          }
+        }
+      }
       const rows = await db("vps_commands", {
         method: "POST",
         headers: { Prefer: "return=representation" },
         body: JSON.stringify({
           action: task,
-          payload: {},
+          payload,
           status: "pending",
           expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString()
         })
