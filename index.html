@@ -1326,27 +1326,31 @@ function addVpsProposalControl(proposal) {
   const bubble = chatBox.lastElementChild;
   if (!bubble) return;
   const labels = {
-    status: "Identitas server dan uptime",
-    disk: "Penggunaan ruang disk",
-    memory: "RAM dan swap",
-    processes: "Daftar proses yang berjalan",
-    pwd: "Direktori kerja agent",
-    list_projects: "Daftar folder proyek di /opt",
-    tools: "Versi Python, Node.js, npm, Git, Java, Docker, dan curl",
-    cpu: "Jumlah CPU dan beban sistem",
-    network: "Antarmuka dan rute jaringan",
-    ports: "Daftar port yang sedang listen",
-    agent_logs: "Log DarkSoul VPS Agent",
-    docker: "Daftar container Docker",
-    services: "Status service yang tersedia"
+    status: "Identitas server dan uptime", disk: "Penggunaan ruang disk", memory: "RAM dan swap",
+    processes: "Daftar proses yang berjalan", pwd: "Direktori kerja agent", list_projects: "Daftar folder project",
+    tools: "Versi perangkat developer", cpu: "Jumlah CPU dan beban sistem", network: "Antarmuka dan rute jaringan",
+    ports: "Daftar port yang sedang listen", agent_logs: "Log DarkSoul VPS Agent", docker: "Daftar container Docker",
+    services: "Status service yang tersedia", create_project: "Membuat project baru",
+    update_project: "Memperbarui file project", inspect_project: "Melihat struktur project"
   };
   const task = proposal.task;
   if (!Object.prototype.hasOwnProperty.call(labels, task)) return;
-
+  const projectTask = ["create_project", "update_project", "inspect_project"].includes(task);
+  const projectName = String(proposal.project_name || "");
+  const files = Array.isArray(proposal.files) ? proposal.files : [];
+  if (projectTask && (!/^[a-z0-9][a-z0-9_-]{1,39}$/.test(projectName) ||
+      (task !== "inspect_project" && (!files.length || files.length > 40 ||
+      files.some(file => !file || typeof file.path !== "string" || typeof file.content !== "string" || file.content.length > 100000))))) return;
   const panel = document.createElement("div");
   panel.style.cssText = "margin-top:12px;padding:12px;border:1px solid #8b6bd1;border-radius:12px;background:rgba(100,65,160,.13)";
   const description = document.createElement("div");
-  description.textContent = "DarkSoul AI meminta izin untuk memeriksa VPS: " + labels[task] + ". Tugas ini hanya membaca informasi, tidak mengubah server.";
+  description.textContent = projectTask
+    ? labels[task] + ": " + projectName + ". Lokasi: /opt/darksoul-projects/" + projectName +
+      (task === "inspect_project" ? "" : ". Jumlah file: " + files.length + ". Maksimal total 1 MB.")
+    : "DarkSoul AI meminta izin untuk memeriksa VPS: " + labels[task] + ". Tugas ini hanya membaca informasi.";
+  const fileList = document.createElement("pre");
+  fileList.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;color:#c7d7f4;max-height:180px;overflow:auto";
+  if (projectTask && files.length) fileList.textContent = files.map(file => file.path + " (" + new Blob([file.content]).size + " byte)").join("\n");
   const button = document.createElement("button");
   button.type = "button";
   button.textContent = authSession?.access_token ? "Konfirmasi & jalankan" : "Login Owner terlebih dahulu";
@@ -1355,7 +1359,7 @@ function addVpsProposalControl(proposal) {
   status.style.cssText = "margin-top:9px;font-size:12px;color:#b9c9e8;white-space:pre-wrap;overflow-wrap:anywhere";
   if (!authSession?.access_token) {
     button.disabled = true;
-    status.textContent = "Sesi login belum terbaca. Login sebagai Owner, lalu kirim ulang permintaan pemeriksaan VPS.";
+    status.textContent = "Sesi login belum terbaca. Login sebagai Owner, lalu kirim ulang permintaan.";
     panel.append(description, button, status);
     bubble.append(panel);
     scrollChat();
@@ -1365,11 +1369,18 @@ function addVpsProposalControl(proposal) {
     button.disabled = true;
     status.textContent = "Mengirim tugas ke antrean VPS...";
     try {
-      const queued = await vpsRequest({ action: "enqueue", task });
+      const payload = { action: "enqueue", task };
+      if (projectTask) {
+        payload.project_name = projectName;
+        if (task !== "inspect_project") {
+          payload.files = files;
+          if (task === "update_project") payload.replace = proposal.replace === true;
+        }
+      }
+      const queued = await vpsRequest(payload);
       status.textContent = "Perintah #" + queued.command_id + " masuk antrean. Menunggu agent VPS...";
       button.textContent = "Terkirim";
-
-      for (let attempt = 0; attempt < 15; attempt++) {
+      for (let attempt = 0; attempt < 20; attempt++) {
         await new Promise(resolve => setTimeout(resolve, 3000));
         const list = await vpsRequest({ action: "list" });
         const item = (list.commands || []).find(row => Number(row.id) === Number(queued.command_id));
@@ -1390,11 +1401,12 @@ function addVpsProposalControl(proposal) {
       button.textContent = "Coba lagi";
     }
   });
-  panel.append(description, button, status);
+  panel.append(description);
+  if (fileList.textContent) panel.append(fileList);
+  panel.append(button, status);
   bubble.append(panel);
   scrollChat();
 }
-
 async function githubOAuthRequest(action) {
   if (!authSession?.access_token) throw new Error("Login DarkSoul terlebih dahulu.");
   const response = await fetch("https://fatteh.vercel.app/api/github-auth?action=" + encodeURIComponent(action), {
@@ -2075,7 +2087,18 @@ $("chatForm").addEventListener("submit", async event => {
     if (vpsProposalMatch) {
       try {
         const candidate = JSON.parse(vpsProposalMatch[1].trim());
-        if (["status", "disk", "memory", "processes", "pwd", "list_projects", "tools", "cpu", "network", "ports", "agent_logs", "docker", "services"].includes(candidate?.task)) {
+        const task = candidate?.task;
+        const isProjectTask = ["create_project", "update_project", "inspect_project"].includes(task);
+        const validProjectName = typeof candidate?.project_name === "string" && /^[a-z0-9][a-z0-9_-]{1,39}$/.test(candidate.project_name);
+        const validProjectFiles = task === "inspect_project" ||
+          (Array.isArray(candidate?.files) && candidate.files.length >= 1 && candidate.files.length <= 40 &&
+           candidate.files.every(file => file && typeof file.path === "string" && file.path.length <= 160 &&
+             !file.path.startsWith("/") && !file.path.split("/").some(part => !part || part === "." || part === "..") &&
+             !/(^|\/)(\.env(?:\..*)?|.*\.(?:pem|key)|secrets?|credentials?|\.git)(\/|$)/i.test(file.path) &&
+             typeof file.content === "string" && file.content.length <= 100000) &&
+           (task !== "update_project" || candidate.replace === true));
+        if (["status", "disk", "memory", "processes", "pwd", "list_projects", "tools", "cpu", "network", "ports", "agent_logs", "docker", "services"].includes(task) ||
+            (isProjectTask && validProjectName && validProjectFiles)) {
           vpsProposal = candidate;
           assistantReply = assistantReply.replace(vpsProposalMatch[0], "").trim();
         }
