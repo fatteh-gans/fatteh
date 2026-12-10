@@ -1332,7 +1332,13 @@ function addVpsProposalControl(proposal) {
     processes: "Daftar proses yang berjalan",
     pwd: "Direktori kerja agent",
     list_projects: "Daftar folder proyek di /opt",
-    tools: "Versi Python, Node.js, npm, Git, dan Java"
+    tools: "Versi Python, Node.js, npm, Git, Java, Docker, dan curl",
+    cpu: "Jumlah CPU dan beban sistem",
+    network: "Antarmuka dan rute jaringan",
+    ports: "Daftar port yang sedang listen",
+    agent_logs: "Log DarkSoul VPS Agent",
+    docker: "Daftar container Docker",
+    services: "Status service yang tersedia"
   };
   const task = proposal.task;
   if (!Object.prototype.hasOwnProperty.call(labels, task)) return;
@@ -2061,7 +2067,7 @@ $("chatForm").addEventListener("submit", async event => {
     if (vpsProposalMatch && authSession?.access_token) {
       try {
         const candidate = JSON.parse(vpsProposalMatch[1].trim());
-        if (["status", "disk", "memory", "processes", "pwd", "list_projects", "tools"].includes(candidate?.task)) {
+        if (["status", "disk", "memory", "processes", "pwd", "list_projects", "tools", "cpu", "network", "ports", "agent_logs", "docker", "services"].includes(candidate?.task)) {
           vpsProposal = candidate;
           assistantReply = assistantReply.replace(vpsProposalMatch[0], "").trim();
         }
