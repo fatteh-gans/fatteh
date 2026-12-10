@@ -2053,7 +2053,7 @@ $("chatForm").addEventListener("submit", async event => {
       }
     }
 
-    const vpsProposalMatch = assistantReply.match(/\\[\\[FATTSXION_VPS_PROPOSAL\\]\\]([\\s\\S]*?)\\[\\[\\/FATTSXION_VPS_PROPOSAL\\]\\]/);
+    const vpsProposalMatch = assistantReply.match(/\[\[FATTSXION_VPS_PROPOSAL\]\]([\s\S]*?)\[\[\/FATTSXION_VPS_PROPOSAL\]\]/);
     let vpsProposal = null;
     if (vpsProposalMatch && authSession?.access_token) {
       try {
