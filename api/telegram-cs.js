@@ -313,12 +313,28 @@ module.exports = async (req, res) => {
       supabaseSecret: Boolean(process.env.SUPABASE_SECRET_KEY)
     };
     const ready = Object.values(checks).every(Boolean);
+    let webhook = { registered: false, status: "not_checked" };
+    if (checks.botToken) {
+      try {
+        const infoResponse = await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/getWebhookInfo`);
+        const info = await infoResponse.json().catch(() => ({}));
+        const webhookUrl = String(info.result?.url || "");
+        webhook = {
+          registered: Boolean(info.ok && webhookUrl === "https://fatteh.vercel.app/api/telegram-cs"),
+          status: webhookUrl ? "registered_to_endpoint" : "not_registered",
+          pendingUpdates: Number(info.result?.pending_update_count || 0)
+        };
+      } catch {
+        webhook = { registered: false, status: "check_failed" };
+      }
+    }
     return send(res, ready ? 200 : 503, {
       service: "DarkSoul AI Telegram Control Center",
       status: ready ? "configured" : "missing_configuration",
       checks,
       webhookEndpoint: "https://fatteh.vercel.app/api/telegram-cs",
-      note: "Configuration check only; test the bot in Telegram to verify delivery."
+      webhook,
+      note: "Configuration and Telegram webhook registration status; send /menu to test bot interaction."
     });
   }
 
