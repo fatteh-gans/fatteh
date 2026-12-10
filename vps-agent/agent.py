@@ -71,6 +71,27 @@ def project_operation(task, payload):
     project_dir = os.path.join(root, name)
     if os.path.commonpath([root, os.path.abspath(project_dir)]) != root:
         raise ValueError("Lokasi project tidak valid.")
+    if task == "preview_project":
+        if not os.path.isdir(project_dir) or os.path.islink(project_dir):
+            raise ValueError("Project tidak ditemukan.")
+        def read_preview_file(filename, required=False):
+            full = os.path.join(project_dir, filename)
+            if os.path.islink(full) or not os.path.isfile(full):
+                if required:
+                    raise ValueError("File index.html tidak ditemukan.")
+                return ""
+            real = os.path.realpath(full)
+            if os.path.commonpath([project_dir, real]) != project_dir:
+                raise ValueError("File preview berada di luar project.")
+            size = os.path.getsize(real)
+            if size > 100000:
+                raise ValueError("File preview melebihi batas 100 KB.")
+            with open(real, "r", encoding="utf-8", errors="replace") as handle:
+                return handle.read(100001)
+        html = read_preview_file("index.html", required=True)
+        css = read_preview_file("style.css")
+        return {"project": name, "directory": project_dir, "html": html, "css": css,
+                "preview_note": "Preview sandbox; JavaScript dan akses jaringan dibatasi."}
     if task == "inspect_project":
         if not os.path.isdir(project_dir) or os.path.islink(project_dir):
             raise ValueError("Project tidak ditemukan.")
