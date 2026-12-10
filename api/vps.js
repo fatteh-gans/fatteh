@@ -8,7 +8,7 @@ const ALLOWED_ORIGINS = [
   "https://appassets.androidplatform.net"
 ];
 
-const ALLOWED_TASKS = new Set(["status", "disk", "memory", "processes", "pwd", "list_projects", "tools", "cpu", "network", "ports", "agent_logs", "docker", "services", "create_project", "update_project", "inspect_project"]);
+const ALLOWED_TASKS = new Set(["status", "disk", "memory", "processes", "pwd", "list_projects", "tools", "cpu", "network", "ports", "agent_logs", "docker", "services", "create_project", "update_project", "inspect_project", "preview_project"]);
 
 function send(res, status, data) {
   return res.status(status).json(data);
@@ -138,13 +138,13 @@ module.exports = async (req, res) => {
       const task = String(body.task || "");
       if (!ALLOWED_TASKS.has(task)) return send(res, 400, { error: "Tugas VPS tidak diizinkan." });
       let payload = {};
-      if (["create_project", "update_project", "inspect_project"].includes(task)) {
+      if (["create_project", "update_project", "inspect_project", "preview_project"].includes(task)) {
         const projectName = String(body.project_name || "");
         if (!/^[a-z0-9][a-z0-9_-]{1,39}$/.test(projectName)) {
           return send(res, 400, { error: "Nama project harus 2-40 karakter: huruf kecil, angka, - atau _." });
         }
         payload = { project_name: projectName };
-        if (task !== "inspect_project") {
+        if (task !== "inspect_project" && task !== "preview_project") {
           const files = body.files;
           if (!Array.isArray(files) || files.length < 1 || files.length > 40) {
             return send(res, 400, { error: "Project harus berisi 1-40 file." });
