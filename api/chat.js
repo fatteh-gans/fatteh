@@ -1269,7 +1269,7 @@ module.exports = async (req, res) => {
           "Untuk pemeriksaan VPS, gunakan task read-only: status, disk, memory, processes, pwd, list_projects, tools, cpu, network, ports, agent_logs, docker, services.",
           "Untuk membuat project baru, gunakan task=create_project dengan project_name dan files berupa array objek {path,content}. Buat kode lengkap dan struktur file yang diperlukan. Hanya project baru, jangan menimpa folder yang sudah ada.",
           "Untuk memperbarui project yang sudah ada, gunakan task=update_project dengan project_name, files, dan replace=true. Hanya usulkan jika Owner secara jelas meminta perubahan project tersebut; perubahan akan menimpa file bernama sama setelah persetujuan.",
-          "Untuk melihat struktur project, gunakan task=inspect_project dengan project_name.",
+          "Untuk melihat struktur project, gunakan task=inspect_project dengan project_name. Untuk membuka preview aman project HTML, gunakan task=preview_project dengan project_name; file index.html wajib ada dan style.css opsional.",
           "Setiap proposal wajib dibungkus persis [[FATTSXION_VPS_PROPOSAL]] dan [[/FATTSXION_VPS_PROPOSAL]] dengan JSON valid di antaranya. Jangan mengarang hasil.",
           "Project disimpan di /opt/darksoul-projects. Batas 40 file dan total 1 MB. Path harus relatif. Dilarang membuat file rahasia, .env, credential, key, atau .git.",
           "Jangan pernah mengeluarkan perintah shell bebas. Tidak ada eksekusi kode project, instalasi paket, deployment publik, akses file di luar workspace, penghapusan folder, atau pembacaan secret. Jika diminta, jelaskan batasannya."
