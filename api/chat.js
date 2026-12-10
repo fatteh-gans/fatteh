@@ -345,14 +345,14 @@ function makeGeminiContents(history, prompt, image) {
   return contents;
 }
 
-async function callGemini(contents, systemPrompt) {
+async function callGemini(contents, systemPrompt, selectedModel = "") {
   const keys = getKeys();
 
   if (!keys.length) {
     throw new Error("API key Gemini belum dipasang di Vercel.");
   }
 
-  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+  const model = /^gemini-[a-z0-9.-]+$/i.test(String(selectedModel || "")) ? selectedModel : (process.env.GEMINI_MODEL || "gemini-3.5-flash-lite");
   let lastError = "Gemini gagal merespons.";
 
   for (const key of keys) {
@@ -523,6 +523,17 @@ function validSupportToken(token) {
 
 function validSupportMessage(message) {
   return typeof message === "string" && message.trim().length > 0 && message.trim().length <= 2000;
+}
+
+async function loadBotControlSettings() {
+  const defaults = { ai_enabled: true, ai_mode: "santai", ai_persona: "", gemini_model: "", maintenance_mode: false };
+  try {
+    const rows = await supabaseRequest("bot_control_settings?select=ai_enabled,ai_mode,ai_persona,gemini_model,maintenance_mode&id=eq.1&limit=1");
+    return { ...defaults, ...(rows?.[0] || {}) };
+  } catch (error) {
+    console.error("Bot control settings unavailable:", error.message);
+    return defaults;
+  }
 }
 
 async function supportGetConversation(id) {
@@ -1202,6 +1213,11 @@ module.exports = async (req, res) => {
       return send(res, 400, { error: "Aksi tidak dikenal." });
     }
 
+    const botSettings = await loadBotControlSettings();
+    if (!botSettings.ai_enabled) {
+      return send(res, 503, { error: "DarkSoul AI sedang dinonaktifkan sementara oleh Owner." });
+    }
+
     const prompt = getLatestUserMessage(body.messages);
 
     if (!prompt && !body.image) {
@@ -1240,8 +1256,11 @@ module.exports = async (req, res) => {
       body.image || null
     );
 
-    const mode = String(body.mode || "santai").toLowerCase();
-    const customPersona = typeof body.customPersona === "string" ? body.customPersona.slice(0, 500) : "";
+    const mode = String(botSettings.ai_mode || body.mode || "santai").toLowerCase();
+    const customPersona = [
+      String(botSettings.ai_persona || "").trim(),
+      typeof body.customPersona === "string" ? body.customPersona.trim() : ""
+    ].filter(Boolean).join("\n").slice(0, 500);
     const recallRequested = /\b(ingat|inget|mengingat|ingat-ingat|inget-inget|ingatkan|sebelumnya|obrolan lama|chat lama|percakapan lama|riwayat chat|riwayat obrolan|bahas yang kemarin|topik kemarin)\b/i.test(prompt || "");
     const recallContext = recallRequested ? buildRecallContext(body.previousConversations) : "";
     const githubContext = authUser ? await getGithubContext(prompt || "", authUser.id) : "";
@@ -1287,7 +1306,7 @@ module.exports = async (req, res) => {
       githubWriteInstructions +
       vpsWriteInstructions;
 
-    const reply = await callGemini(contents, systemPrompt);
+    const reply = await callGemini(contents, systemPrompt, botSettings.gemini_model);
 
     await saveMessages(
       userId,
