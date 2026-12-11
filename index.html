@@ -2383,10 +2383,10 @@ setInterval(loadStats, 30000);
 // Public website content is controlled by the Owner through the Telegram bot.
 (async function loadTelegramManagedWebsiteConfig() {
   try {
-    const response = await fetch("https://fatteh.vercel.app/api/site-config", { cache: "no-store" });
+    const response = await fetch("https://fatteh.vercel.app/api/site-status", { cache: "no-store" });
     if (!response.ok) return;
     const payload = await response.json();
-    const config = payload.config || {};
+    const config = payload.websiteConfig || {};
     const setText = (id, value) => {
       const el = document.getElementById(id);
       if (el && typeof value === "string" && value) el.textContent = value;
