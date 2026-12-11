@@ -35,7 +35,7 @@ module.exports = async (req, res) => {
 
   try {
     const response = await fetch(
-      url + "/rest/v1/bot_control_settings?select=website_config&id=eq.1&limit=1",
+      url + "/rest/v1/bot_control_settings?select=website_config,updated_at&id=eq.1&limit=1",
       { headers: { apikey: key, Authorization: "Bearer " + key } }
     );
     const data = await response.json().catch(() => null);
