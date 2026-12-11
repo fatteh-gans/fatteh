@@ -29,7 +29,7 @@ module.exports = async (req, res) => {
   if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed." });
 
-  const url = String(process.env.SUPABASE_URL || "").replace(/\\/+$/, "");
+  const url = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
   const key = process.env.SUPABASE_SECRET_KEY || "";
   if (!url || !key) return res.status(503).json({ error: "Website config belum dikonfigurasi." });
 
