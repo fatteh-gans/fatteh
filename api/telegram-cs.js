@@ -477,13 +477,13 @@ module.exports = async (req, res) => {
     }
 
     if (commandToken === "/setsite") {
-      const split = args.match(/^([a-z_]+)\\s+([\\s\\S]+)$/i);
+      const split = args.match(/^([a-z_]+)\s+([\s\S]+)$/i);
       if (!split) {
-        await telegramSend(token, chatId, "Format: /setsite field nilai\\nContoh: /setsite title FattsXion AI\\nKirim /site untuk melihat semua field.");
+        await telegramSend(token, chatId, "Format: /setsite field nilai\nContoh: /setsite title FattsXion AI\nKirim /site untuk melihat semua field.");
       } else {
         try {
           const key = await updateWebsiteField(split[1].toLowerCase(), split[2]);
-          await telegramSend(token, chatId, "✅ Website diperbarui: " + key + "\\nPerubahan akan tampil setelah halaman dimuat ulang.");
+          await telegramSend(token, chatId, "✅ Website diperbarui: " + key + "\nPerubahan akan tampil setelah halaman dimuat ulang.");
         } catch (error) {
           await telegramSend(token, chatId, "❌ " + String(error.message || "Gagal memperbarui website").slice(0, 700));
         }
