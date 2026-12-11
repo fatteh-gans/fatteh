@@ -75,7 +75,7 @@ async function getSettings() {
   const rows = await supabaseRequest("bot_control_settings?select=*&id=eq.1&limit=1");
   return rows?.[0] || {
     ai_enabled: true, ai_mode: "santai", ai_persona: "",
-    gemini_model: "", maintenance_mode: false
+    gemini_model: "", maintenance_mode: false, website_config: {}
   };
 }
 
@@ -85,6 +85,66 @@ async function updateSettings(patch) {
     headers: { Prefer: "return=minimal" },
     body: JSON.stringify({ ...patch, updated_at: new Date().toISOString() })
   });
+}
+
+const DEFAULT_WEBSITE_CONFIG = {
+  siteName: "DARKSOUL",
+  tagline: "ENTER THE DARK · WHERE ANSWERS AWAKEN",
+  heroCaption: "WELCOME TO THE DARKSIDE · DARKSOUL AI",
+  whatsappUrl: "https://wa.me/6285773060834",
+  telegramUrl: "https://t.me/fattehxxyz",
+  danaNumber: "0895 0201 2689",
+  qrisImageUrl: "https://raw.githubusercontent.com/fatteh-gans/fatteh/main/qris-dana.png",
+  videoUrl: "video.mp4",
+  channelUrl: "https://whatsapp.com/channel/0029VbCTdaj3LdQcZBgUAH2L",
+  footerText: "© 2026 DarkSoul · BORN FROM THE DARK"
+};
+
+async function getWebsiteConfig() {
+  const settings = await getSettings();
+  return { ...DEFAULT_WEBSITE_CONFIG, ...(settings.website_config || {}) };
+}
+
+function validHttpsUrl(value) {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+async function updateWebsiteField(field, value) {
+  const aliases = {
+    title: "siteName", tagline: "tagline", caption: "heroCaption",
+    whatsapp: "whatsappUrl", telegram: "telegramUrl", dana: "danaNumber",
+    qris: "qrisImageUrl", video: "videoUrl", channel: "channelUrl", footer: "footerText"
+  };
+  const key = aliases[field];
+  if (!key) throw new Error("Field tidak dikenal. Gunakan title, tagline, caption, whatsapp, telegram, dana, qris, video, channel, atau footer.");
+  const text = String(value || "").trim();
+  if (!text) throw new Error("Nilai tidak boleh kosong.");
+  if (["siteName", "tagline", "heroCaption", "footerText"].includes(key) && text.length > 160) {
+    throw new Error("Teks maksimal 160 karakter.");
+  }
+  if (key === "danaNumber" && !/^[0-9 +().-]{8,24}$/.test(text)) {
+    throw new Error("Nomor DANA tidak valid. Masukkan angka dan pemisah saja.");
+  }
+  if (["whatsappUrl", "telegramUrl", "qrisImageUrl", "channelUrl"].includes(key) && !validHttpsUrl(text)) {
+    throw new Error("URL harus menggunakan HTTPS yang valid.");
+  }
+  if (key === "videoUrl" && !(validHttpsUrl(text) || /^[a-zA-Z0-9_./-]{1,240}$/.test(text) && !text.includes(".."))) {
+    throw new Error("Video harus berupa URL HTTPS atau path relatif aman, misalnya video.mp4.");
+  }
+  if (text.length > 1200) throw new Error("Nilai terlalu panjang.");
+  const config = await getWebsiteConfig();
+  config[key] = text;
+  await updateSettings({ website_config: config });
+  return key;
+}
+
+async function resetWebsiteConfig() {
+  await updateSettings({ website_config: { ...DEFAULT_WEBSITE_CONFIG } });
 }
 
 async function setNotice(message, active = true) {
@@ -149,22 +209,41 @@ async function menuText(section) {
   }
   if (section === "web") {
     const s = await getSettings();
+    const n = await getWebsiteConfig();
     const notices = await supabaseRequest("site_announcements?select=message,active&id=eq.1&limit=1");
-    const n = notices?.[0];
+    const notice = notices?.[0];
     return {
       text: [
         "🌐 WEBSITE CONTROL",
         "Website: fattsxion.my.id",
-        "Update Center: fatteh-gans.github.io/panel/",
         "Status: " + (s.maintenance_mode ? "🟠 MAINTENANCE" : "🟢 ONLINE"),
-        "Pengumuman: " + (n?.active ? String(n.message).slice(0, 250) : "Tidak ada"),
+        "Nama: " + n.siteName,
+        "Tagline: " + n.tagline,
+        "WhatsApp: " + n.whatsappUrl,
+        "Telegram: " + n.telegramUrl,
+        "DANA: " + n.danaNumber,
+        "QRIS: " + n.qrisImageUrl,
+        "Video: " + n.videoUrl,
+        "Pengumuman: " + (notice?.active ? String(notice.message).slice(0, 180) : "Tidak ada"),
         "",
-        "Kirim /notice isi pengumuman untuk memasang pengumuman.",
-        "Kirim /clear_notice untuk menghapusnya."
+        "Ubah dari Telegram:",
+        "/setsite title Nama Website",
+        "/setsite tagline Teks tagline",
+        "/setsite caption Teks caption video",
+        "/setsite whatsapp https://wa.me/...",
+        "/setsite telegram https://t.me/...",
+        "/setsite dana 08xxxxxxxxxx",
+        "/setsite qris https://.../qris.png",
+        "/setsite video video.mp4 atau URL HTTPS",
+        "/setsite channel https://whatsapp.com/channel/...",
+        "/setsite footer Teks footer",
+        "/site_reset untuk mengembalikan pengaturan awal.",
+        "/notice isi pengumuman · /clear_notice"
       ].join("\n"),
       keyboard: { inline_keyboard: [
         [{ text: s.maintenance_mode ? "🟢 Matikan maintenance" : "🟠 Aktifkan maintenance", callback_data: "web:maintenance" }],
         [{ text: "🗑 Hapus pengumuman", callback_data: "web:clear" }],
+        [{ text: "🔄 Muat ulang", callback_data: "menu:web" }],
         [{ text: "⬅️ Menu utama", callback_data: "menu:home" }]
       ]}
     };
@@ -389,6 +468,32 @@ module.exports = async (req, res) => {
       await telegramSend(token, chatId, ownerStatus === "online"
         ? "🟢 Status Owner ONLINE. Balasan otomatis dimatikan."
         : "⚪ Status Owner OFFLINE. Balasan otomatis diaktifkan.");
+      return send(res, 200, { ok: true });
+    }
+
+    if (commandToken === "/site" || commandToken === "/website") {
+      await showMenu(token, chatId, null, "web");
+      return send(res, 200, { ok: true });
+    }
+
+    if (commandToken === "/setsite") {
+      const split = args.match(/^([a-z_]+)\\s+([\\s\\S]+)$/i);
+      if (!split) {
+        await telegramSend(token, chatId, "Format: /setsite field nilai\\nContoh: /setsite title FattsXion AI\\nKirim /site untuk melihat semua field.");
+      } else {
+        try {
+          const key = await updateWebsiteField(split[1].toLowerCase(), split[2]);
+          await telegramSend(token, chatId, "✅ Website diperbarui: " + key + "\\nPerubahan akan tampil setelah halaman dimuat ulang.");
+        } catch (error) {
+          await telegramSend(token, chatId, "❌ " + String(error.message || "Gagal memperbarui website").slice(0, 700));
+        }
+      }
+      return send(res, 200, { ok: true });
+    }
+
+    if (commandToken === "/site_reset") {
+      await resetWebsiteConfig();
+      await telegramSend(token, chatId, "♻️ Pengaturan website dikembalikan ke konfigurasi awal.");
       return send(res, 200, { ok: true });
     }
 
