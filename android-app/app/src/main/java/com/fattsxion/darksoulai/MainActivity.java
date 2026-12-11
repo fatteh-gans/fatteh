@@ -37,7 +37,7 @@ import java.util.concurrent.Executors;
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 1001;
     private static final float REFRESH_DISTANCE = 160f;
-    private static final String FRONTEND_BASE_URL = "https://fattsxion.my.id/";
+    private static final String FRONTEND_BASE_URL = "https://fatteh.vercel.app/";
     private static final String[] FRONTEND_FILES = {
             "index.html", "video.mp4", "header-bg.jpg", "qris-dana.png"
     };
