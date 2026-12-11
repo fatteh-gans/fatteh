@@ -1,7 +1,9 @@
 const ALLOWED_ORIGINS = new Set([
   "https://fatteh-gans.github.io",
   "https://fattsxion.my.id",
-  "https://www.fattsxion.my.id"
+  "https://www.fattsxion.my.id",
+  "https://fatteh.vercel.app",
+  "https://appassets.androidplatform.net"
 ]);
 
 module.exports = async (req, res) => {
@@ -30,7 +32,7 @@ module.exports = async (req, res) => {
 
   try {
     const [settings, notices] = await Promise.all([
-      read("bot_control_settings?select=maintenance_mode&id=eq.1&limit=1"),
+      read("bot_control_settings?select=maintenance_mode,website_config,updated_at&id=eq.1&limit=1"),
       read("site_announcements?select=message,active,updated_at&id=eq.1&limit=1")
     ]);
     const notice = notices?.[0];
@@ -38,7 +40,8 @@ module.exports = async (req, res) => {
       service: "DarkSoul AI Update Center",
       status: settings?.[0]?.maintenance_mode ? "maintenance" : "online",
       announcement: notice?.active ? notice.message : "",
-      updatedAt: notice?.updated_at || null
+      updatedAt: notice?.updated_at || null,
+      websiteConfig: settings?.[0]?.website_config || {}
     });
   } catch {
     return res.status(503).json({ error: "Status website belum tersedia. Jalankan SQL Control Center di Supabase." });
