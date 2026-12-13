@@ -195,13 +195,16 @@ async function menuText(section) {
         "Model: " + (s.gemini_model || process.env.GEMINI_MODEL || "gemini-3.5-flash-lite"),
         "Persona tambahan: " + (s.ai_persona ? s.ai_persona.slice(0, 180) : "Belum diatur"),
         "",
-        "Ubah mode lewat tombol. Untuk persona: /persona isi persona baru",
-        "Untuk model: /model gemini-3.5-flash-lite"
+        "Perintah cepat: /ai_on, /ai_off, /aistatus",
+        "Persona: /persona isi persona baru · reset: /persona reset",
+        "Model: /model gemini-3.5-flash-lite"
       ].join("\n"),
       keyboard: { inline_keyboard: [
         [{ text: s.ai_enabled ? "⏸ Nonaktifkan AI" : "▶️ Aktifkan AI", callback_data: "ai:toggle" }],
         [{ text: "Santai", callback_data: "ai:mode:santai" }, { text: "Formal", callback_data: "ai:mode:formal" }],
         [{ text: "Guru", callback_data: "ai:mode:guru" }, { text: "Cuek", callback_data: "ai:mode:cuek" }],
+        [{ text: "Roasting", callback_data: "ai:mode:roasting" }, { text: "Imut", callback_data: "ai:mode:imut" }],
+        [{ text: "Galak (bercanda)", callback_data: "ai:mode:marah" }],
         [{ text: "♻️ Reset persona", callback_data: "ai:persona:reset" }],
         [{ text: "⬅️ Menu utama", callback_data: "menu:home" }]
       ]}
@@ -351,7 +354,7 @@ async function handleCallback(token, callback) {
       await showMenu(token, chatId, messageId, "ai");
     } else if (data.startsWith("ai:mode:")) {
       const mode = data.split(":")[2];
-      if (["santai", "formal", "guru", "cuek"].includes(mode)) await updateSettings({ ai_mode: mode });
+      if (["santai", "formal", "guru", "cuek", "roasting", "imut", "marah"].includes(mode)) await updateSettings({ ai_mode: mode });
       await showMenu(token, chatId, messageId, "ai");
     } else if (data === "ai:persona:reset") {
       await updateSettings({ ai_persona: "" });
@@ -513,9 +516,26 @@ module.exports = async (req, res) => {
       return send(res, 200, { ok: true });
     }
 
+    if (commandToken === "/ai" || commandToken === "/aistatus") {
+      await showMenu(token, chatId, null, "ai");
+      return send(res, 200, { ok: true });
+    }
+
+    if (commandToken === "/ai_on" || commandToken === "/ai_off") {
+      const enabled = commandToken === "/ai_on";
+      await updateSettings({ ai_enabled: enabled });
+      await telegramSend(token, chatId, enabled
+        ? "🟢 DarkSoul AI sekarang AKTIF."
+        : "🔴 DarkSoul AI sekarang NONAKTIF.");
+      return send(res, 200, { ok: true });
+    }
+
     if (commandToken === "/persona") {
       if (!args) {
-        await telegramSend(token, chatId, "Format: /persona Persona baru untuk DarkSoul AI");
+        await telegramSend(token, chatId, "Format: /persona Persona baru untuk DarkSoul AI\nGunakan /persona reset untuk menghapus persona tambahan.");
+      } else if (args.toLowerCase() === "reset") {
+        await updateSettings({ ai_persona: "" });
+        await telegramSend(token, chatId, "♻️ Persona tambahan DarkSoul AI direset.");
       } else {
         await updateSettings({ ai_persona: args.slice(0, 500) });
         await telegramSend(token, chatId, "✅ Persona AI diperbarui.");
