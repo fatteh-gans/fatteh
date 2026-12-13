@@ -539,12 +539,12 @@ module.exports = async (req, res) => {
       const parts = args.split("|").map(value => value.trim());
       if (parts.length !== 3 || parts[2].toUpperCase() !== "SAYA PUNYA IZIN") {
         await telegramSend(token, chatId,
-          "🎤 DARKSOUL LYRICS STUDIO\\n\\nFormat:\\n/lyricsdev judul lagu | 00:56 - 01:16 | SAYA PUNYA IZIN\\n\\nGunakan hanya untuk audio dan lirik yang kamu miliki atau sudah mendapat izin."
+          "🎤 DARKSOUL LYRICS STUDIO\n\nFormat:\n/lyricsdev judul lagu | 00:56 - 01:16 | SAYA PUNYA IZIN\n\nGunakan hanya untuk audio dan lirik yang kamu miliki atau sudah mendapat izin."
         );
         return send(res, 200, { ok: true });
       }
       const [title, part] = parts;
-      const match = part.match(/^(\\d{2}):(\\d{2})\\s*-\\s*(\\d{2}):(\\d{2})$/);
+      const match = part.match(/^(\d{2}):(\d{2})\s*-\s*(\d{2}):(\d{2})$/);
       if (!title || title.length > 120 || !match) {
         await telegramSend(token, chatId, "❌ Format judul atau waktu tidak valid. Contoh: /lyricsdev Lagu Originalku | 00:10 - 00:35 | SAYA PUNYA IZIN");
         return send(res, 200, { ok: true });
@@ -567,9 +567,9 @@ module.exports = async (req, res) => {
           await telegramCall(token, "sendVideo", {
             chat_id: chatId,
             video: result.videoUrl,
-            caption: "🎤 LYRICS VIDEO\\n\\nTitle: " + String(result.titleSong || title).slice(0, 180) +
-              "\\nArtist: " + String(result.artistsSong || "-").slice(0, 120) +
-              "\\nPart: " + String(result.duration || part).slice(0, 40)
+            caption: "🎤 LYRICS VIDEO\n\nTitle: " + String(result.titleSong || title).slice(0, 180) +
+              "\nArtist: " + String(result.artistsSong || "-").slice(0, 120) +
+              "\nPart: " + String(result.duration || part).slice(0, 40)
           });
         }
       } catch (error) {
