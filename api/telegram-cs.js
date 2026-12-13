@@ -180,11 +180,30 @@ const MAIN_MENU = {
   inline_keyboard: [
     [{ text: "🤖 AI Control", callback_data: "menu:ai" }, { text: "🌐 Website", callback_data: "menu:web" }],
     [{ text: "📦 Update Manager", callback_data: "menu:update" }, { text: "💬 Customer Service", callback_data: "menu:cs" }],
+    [{ text: "🎤 Lyrics Studio", callback_data: "menu:lyrics" }],
     [{ text: "📊 System Monitor", callback_data: "menu:monitor" }]
   ]
 };
 
 async function menuText(section) {
+  if (section === "lyrics") {
+    return {
+      text: [
+        "🎤 DARKSOUL LYRICS STUDIO",
+        "Buat video lirik dari lagu yang kamu punya hak/izin untuk gunakan.",
+        "",
+        "Format:",
+        "/lyricsdev judul lagu | 00:56 - 01:16 | SAYA PUNYA IZIN",
+        "",
+        "Contoh:",
+        "/lyricsdev Lagu Originalku | 00:10 - 00:35 | SAYA PUNYA IZIN",
+        "",
+        "Batas potongan maksimal 60 detik. API akan mengirim hasil video ke chat ini.",
+        "Jangan gunakan untuk mengambil atau membagikan lirik berhak cipta tanpa izin."
+      ].join("\n"),
+      keyboard: { inline_keyboard: [[{ text: "⬅️ Menu utama", callback_data: "menu:home" }]] }
+    };
+  }
   if (section === "ai") {
     const s = await getSettings();
     return {
@@ -513,6 +532,49 @@ module.exports = async (req, res) => {
     if (commandToken === "/clear_notice" || commandToken === "/hapus_pemberitahuan") {
       await setNotice("", false);
       await telegramSend(token, chatId, "🗑️ Pengumuman dihapus.");
+      return send(res, 200, { ok: true });
+    }
+
+    if (commandToken === "/lyrics" || commandToken === "/lyricsdev") {
+      const parts = args.split("|").map(value => value.trim());
+      if (parts.length !== 3 || parts[2].toUpperCase() !== "SAYA PUNYA IZIN") {
+        await telegramSend(token, chatId,
+          "🎤 DARKSOUL LYRICS STUDIO\\n\\nFormat:\\n/lyricsdev judul lagu | 00:56 - 01:16 | SAYA PUNYA IZIN\\n\\nGunakan hanya untuk audio dan lirik yang kamu miliki atau sudah mendapat izin."
+        );
+        return send(res, 200, { ok: true });
+      }
+      const [title, part] = parts;
+      const match = part.match(/^(\\d{2}):(\\d{2})\\s*-\\s*(\\d{2}):(\\d{2})$/);
+      if (!title || title.length > 120 || !match) {
+        await telegramSend(token, chatId, "❌ Format judul atau waktu tidak valid. Contoh: /lyricsdev Lagu Originalku | 00:10 - 00:35 | SAYA PUNYA IZIN");
+        return send(res, 200, { ok: true });
+      }
+      const [, sh, sm, eh, em] = match;
+      const start = Number(sh) * 60 + Number(sm);
+      const end = Number(eh) * 60 + Number(em);
+      if (Number(sm) >= 60 || Number(em) >= 60 || end <= start || end - start > 60) {
+        await telegramSend(token, chatId, "❌ Potongan waktu tidak valid. Durasi maksimal 60 detik.");
+        return send(res, 200, { ok: true });
+      }
+      await telegramSend(token, chatId, "⏳ Sedang membuat video lirik. Tunggu sebentar...");
+      try {
+        const response = await fetch("https://rizkyrohan.ai.id/api/lyricsdev?key=lyricsdev&title=" + encodeURIComponent(title) + "&part=" + encodeURIComponent(part), { method: "GET", signal: AbortSignal.timeout(180000) });
+        const data = await response.json();
+        if (!response.ok || !data.status || !data.result?.videoUrl) {
+          await telegramSend(token, chatId, "❌ Gagal membuat video: " + String(data.message || "API tidak mengembalikan video.").slice(0, 500));
+        } else {
+          const result = data.result;
+          await telegramCall(token, "sendVideo", {
+            chat_id: chatId,
+            video: result.videoUrl,
+            caption: "🎤 LYRICS VIDEO\\n\\nTitle: " + String(result.titleSong || title).slice(0, 180) +
+              "\\nArtist: " + String(result.artistsSong || "-").slice(0, 120) +
+              "\\nPart: " + String(result.duration || part).slice(0, 40)
+          });
+        }
+      } catch (error) {
+        await telegramSend(token, chatId, "❌ Proses gagal: " + String(error.message || "Kesalahan API").slice(0, 400));
+      }
       return send(res, 200, { ok: true });
     }
 
