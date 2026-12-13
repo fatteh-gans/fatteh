@@ -190,18 +190,19 @@ async function menuText(section) {
     return {
       text: [
         "🎤 DARKSOUL LYRICS STUDIO",
-        "Buat video lirik dari lagu yang kamu punya hak/izin untuk gunakan.",
+        "Buat video lirik lewat langkah singkat, tanpa mengetik perintah panjang.",
         "",
-        "Format:",
-        "/lyricsdev judul lagu | 00:56 - 01:16 | SAYA PUNYA IZIN",
+        "1. Pilih judul + artis atau tempel URL YouTube/Spotify.",
+        "2. Masukkan rentang waktu maksimal 60 detik.",
+        "3. Konfirmasi bahwa kamu punya hak/izin atas materi tersebut.",
         "",
-        "Contoh:",
-        "/lyricsdev Lagu Originalku | 00:10 - 00:35 | SAYA PUNYA IZIN",
-        "",
-        "Batas potongan maksimal 60 detik. API akan mengirim hasil video ke chat ini.",
-        "Jangan gunakan untuk mengambil atau membagikan lirik berhak cipta tanpa izin."
+        "Hasil video dikirim langsung ke chat Telegram ini."
       ].join("\n"),
-      keyboard: { inline_keyboard: [[{ text: "⬅️ Menu utama", callback_data: "menu:home" }]] }
+      keyboard: { inline_keyboard: [
+        [{ text: "🎵 Cari dari judul + artis", callback_data: "lyrics:start:title" }],
+        [{ text: "🔗 Gunakan URL YouTube / Spotify", callback_data: "lyrics:start:url" }],
+        [{ text: "⬅️ Menu utama", callback_data: "menu:home" }]
+      ]}
     };
   }
   if (section === "ai") {
@@ -359,6 +360,135 @@ async function showMenu(token, chatId, messageId, section) {
   }
 }
 
+async function getLyricsSession(chatId) {
+  const settings = await getSettings();
+  const config = settings.website_config || {};
+  return config.lyricsSessions?.[String(chatId)] || null;
+}
+
+async function setLyricsSession(chatId, session) {
+  const settings = await getSettings();
+  const config = { ...(settings.website_config || {}) };
+  const sessions = { ...(config.lyricsSessions || {}) };
+  if (session) sessions[String(chatId)] = { ...session, updatedAt: Date.now() };
+  else delete sessions[String(chatId)];
+  config.lyricsSessions = sessions;
+  await updateSettings({ website_config: config });
+}
+
+async function startLyrics(token, chatId, mode) {
+  await setLyricsSession(chatId, { mode, step: mode === "title" ? "title_artist" : "url" });
+  if (mode === "title") {
+    await telegramSend(token, chatId,
+      "🎵 Kirim judul lagu dan nama artis dalam satu pesan.\nContoh: Blinding Lights | The Weeknd\n\nKirim /batal untuk membatalkan."
+    );
+  } else {
+    await telegramSend(token, chatId,
+      "🔗 Tempel URL video YouTube atau Spotify.\n\nKirim /batal untuk membatalkan."
+    );
+  }
+}
+
+async function askLyricsPart(token, chatId, session) {
+  session.step = "part";
+  await setLyricsSession(chatId, session);
+  await telegramSend(token, chatId,
+    "⏱️ Masukkan rentang waktu video.\nContoh: 00:10 - 00:35\nDurasi maksimal 60 detik.\n\nKirim /batal untuk membatalkan."
+  );
+}
+
+async function runLyrics(token, chatId, session) {
+  await setLyricsSession(chatId, null);
+  await telegramSend(token, chatId, "⏳ Sedang meminta API membuat video lirik. Proses bisa memerlukan waktu...");
+  try {
+    const params = new URLSearchParams({ key: "lyricsdev", part: session.part });
+    if (session.mode === "url") params.set("url", session.url);
+    else {
+      params.set("title", session.title);
+      params.set("artist", session.artist);
+    }
+    const response = await fetch("https://rizkyrohan.ai.id/api/lyricsdev?" + params.toString(), {
+      method: "GET", signal: AbortSignal.timeout(180000)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.status || !data.result?.videoUrl) {
+      await telegramSend(token, chatId,
+        "❌ Gagal membuat video: " + String(data.message || "API tidak mengembalikan video.").slice(0, 500) +
+        "\nPeriksa judul/artis atau URL, lalu coba lagi."
+      );
+      return;
+    }
+    const result = data.result;
+    await telegramCall(token, "sendVideo", {
+      chat_id: chatId,
+      video: result.videoUrl,
+      caption: "🎤 LYRICS VIDEO\n\nTitle: " + String(result.titleSong || session.title || "Dari URL").slice(0, 180) +
+        "\nArtist: " + String(result.artistsSong || session.artist || "-").slice(0, 120) +
+        "\nPart: " + String(result.duration || session.part).slice(0, 40)
+    });
+  } catch (error) {
+    await telegramSend(token, chatId,
+      "❌ Proses gagal: " + String(error.message || "Kesalahan API").slice(0, 400) +
+      "\nJika muncul timeout dari layanan API, masalahnya ada di server penyedia API."
+    );
+  }
+}
+
+async function handleLyricsText(token, chatId, text) {
+  const session = await getLyricsSession(chatId);
+  if (!session) return false;
+  const value = String(text || "").trim();
+  if (session.step === "title_artist") {
+    const parts = value.split("|").map(x => x.trim());
+    if (parts.length !== 2 || !parts[0] || !parts[1] || parts[0].length > 120 || parts[1].length > 120) {
+      await telegramSend(token, chatId, "Format belum tepat. Kirim seperti ini:\nBlinding Lights | The Weeknd");
+      return true;
+    }
+    session.title = parts[0];
+    session.artist = parts[1];
+    await askLyricsPart(token, chatId, session);
+    return true;
+  }
+  if (session.step === "url") {
+    try {
+      const parsed = new URL(value);
+      if (!["youtube.com", "www.youtube.com", "youtu.be", "m.youtube.com", "open.spotify.com"].includes(parsed.hostname.toLowerCase())) throw new Error();
+    } catch {
+      await telegramSend(token, chatId, "URL tidak valid. Tempel tautan YouTube atau Spotify yang lengkap.");
+      return true;
+    }
+    session.url = value;
+    await askLyricsPart(token, chatId, session);
+    return true;
+  }
+  if (session.step === "part") {
+    const match = value.match(/^(\d{2}):(\d{2})\s*-\s*(\d{2}):(\d{2})$/);
+    if (!match) {
+      await telegramSend(token, chatId, "Format waktu belum tepat. Contoh: 00:10 - 00:35");
+      return true;
+    }
+    const [, sh, sm, eh, em] = match;
+    const start = Number(sh) * 60 + Number(sm);
+    const end = Number(eh) * 60 + Number(em);
+    if (Number(sm) >= 60 || Number(em) >= 60 || end <= start || end - start > 60) {
+      await telegramSend(token, chatId, "Rentang waktu tidak valid. Durasi maksimal 60 detik.");
+      return true;
+    }
+    session.part = value;
+    session.step = "confirm";
+    await setLyricsSession(chatId, session);
+    await telegramSend(token, chatId,
+      "🔐 KONFIRMASI PENGGUNAAN\n\nPastikan kamu memiliki hak atau izin untuk menggunakan audio dan lirik ini. Konfirmasi hanya jika benar.",
+      { inline_keyboard: [
+        [{ text: "✅ Saya punya hak/izin, lanjutkan", callback_data: "lyrics:confirm" }],
+        [{ text: "✖️ Batalkan", callback_data: "lyrics:cancel" }]
+      ]}
+    );
+    return true;
+  }
+  return true;
+}
+
 async function handleCallback(token, callback) {
   const chatId = String(callback.message?.chat?.id || "");
   if (chatId !== String(process.env.TELEGRAM_ADMIN_CHAT_ID || "")) return;
@@ -367,6 +497,21 @@ async function handleCallback(token, callback) {
   try {
     if (data.startsWith("menu:")) {
       await showMenu(token, chatId, messageId, data.slice(5));
+    } else if (data === "lyrics:start:title" || data === "lyrics:start:url") {
+      await startLyrics(token, chatId, data.endsWith(":title") ? "title" : "url");
+      await telegramCall(token, "answerCallbackQuery", { callback_query_id: callback.id });
+      return;
+    } else if (data === "lyrics:confirm") {
+      const session = await getLyricsSession(chatId);
+      if (!session || session.step !== "confirm") throw new Error("Sesi Lyrics Studio tidak ditemukan. Mulai ulang dari menu.");
+      await telegramCall(token, "answerCallbackQuery", { callback_query_id: callback.id, text: "Konfirmasi diterima." });
+      await runLyrics(token, chatId, session);
+      return;
+    } else if (data === "lyrics:cancel") {
+      await setLyricsSession(chatId, null);
+      await telegramSend(token, chatId, "✖️ Pembuatan video lirik dibatalkan.");
+      await telegramCall(token, "answerCallbackQuery", { callback_query_id: callback.id });
+      return;
     } else if (data === "ai:toggle") {
       const s = await getSettings();
       await updateSettings({ ai_enabled: !s.ai_enabled });
@@ -480,6 +625,19 @@ module.exports = async (req, res) => {
       return send(res, 200, { ok: true });
     }
 
+    if (commandToken === "/lyrics" || commandToken === "/lyricsdev") {
+      await showMenu(token, chatId, null, "lyrics");
+      return send(res, 200, { ok: true });
+    }
+    if (commandToken === "/batal" || commandToken === "/cancel") {
+      await setLyricsSession(chatId, null);
+      await telegramSend(token, chatId, "✖️ Sesi Lyrics Studio dibatalkan.");
+      return send(res, 200, { ok: true });
+    }
+    if (await handleLyricsText(token, chatId, message.text)) {
+      return send(res, 200, { ok: true });
+    }
+
     if (commandToken === "/online" || commandToken === "/offline") {
       const ownerStatus = commandToken === "/online" ? "online" : "offline";
       await supabaseRequest("support_settings?id=eq.1", {
@@ -532,49 +690,6 @@ module.exports = async (req, res) => {
     if (commandToken === "/clear_notice" || commandToken === "/hapus_pemberitahuan") {
       await setNotice("", false);
       await telegramSend(token, chatId, "🗑️ Pengumuman dihapus.");
-      return send(res, 200, { ok: true });
-    }
-
-    if (commandToken === "/lyrics" || commandToken === "/lyricsdev") {
-      const parts = args.split("|").map(value => value.trim());
-      if (parts.length !== 3 || parts[2].toUpperCase() !== "SAYA PUNYA IZIN") {
-        await telegramSend(token, chatId,
-          "🎤 DARKSOUL LYRICS STUDIO\n\nFormat:\n/lyricsdev judul lagu | 00:56 - 01:16 | SAYA PUNYA IZIN\n\nGunakan hanya untuk audio dan lirik yang kamu miliki atau sudah mendapat izin."
-        );
-        return send(res, 200, { ok: true });
-      }
-      const [title, part] = parts;
-      const match = part.match(/^(\d{2}):(\d{2})\s*-\s*(\d{2}):(\d{2})$/);
-      if (!title || title.length > 120 || !match) {
-        await telegramSend(token, chatId, "❌ Format judul atau waktu tidak valid. Contoh: /lyricsdev Lagu Originalku | 00:10 - 00:35 | SAYA PUNYA IZIN");
-        return send(res, 200, { ok: true });
-      }
-      const [, sh, sm, eh, em] = match;
-      const start = Number(sh) * 60 + Number(sm);
-      const end = Number(eh) * 60 + Number(em);
-      if (Number(sm) >= 60 || Number(em) >= 60 || end <= start || end - start > 60) {
-        await telegramSend(token, chatId, "❌ Potongan waktu tidak valid. Durasi maksimal 60 detik.");
-        return send(res, 200, { ok: true });
-      }
-      await telegramSend(token, chatId, "⏳ Sedang membuat video lirik. Tunggu sebentar...");
-      try {
-        const response = await fetch("https://rizkyrohan.ai.id/api/lyricsdev?key=lyricsdev&title=" + encodeURIComponent(title) + "&part=" + encodeURIComponent(part), { method: "GET", signal: AbortSignal.timeout(180000) });
-        const data = await response.json();
-        if (!response.ok || !data.status || !data.result?.videoUrl) {
-          await telegramSend(token, chatId, "❌ Gagal membuat video: " + String(data.message || "API tidak mengembalikan video.").slice(0, 500));
-        } else {
-          const result = data.result;
-          await telegramCall(token, "sendVideo", {
-            chat_id: chatId,
-            video: result.videoUrl,
-            caption: "🎤 LYRICS VIDEO\n\nTitle: " + String(result.titleSong || title).slice(0, 180) +
-              "\nArtist: " + String(result.artistsSong || "-").slice(0, 120) +
-              "\nPart: " + String(result.duration || part).slice(0, 40)
-          });
-        }
-      } catch (error) {
-        await telegramSend(token, chatId, "❌ Proses gagal: " + String(error.message || "Kesalahan API").slice(0, 400));
-      }
       return send(res, 200, { ok: true });
     }
 
