@@ -635,13 +635,6 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
 
 
 
-/* Lyrics Studio */
-#tabDonate,#tabLyrics{grid-column:auto!important;justify-self:stretch!important;width:100%!important}
-#lyricsStudioForm label{display:grid;gap:7px;color:var(--text);font-size:13px;font-weight:650}
-#lyricsStudioForm input:not([type="checkbox"]),#lyricsStudioForm textarea{box-sizing:border-box;width:100%;min-width:0;padding:12px;border-radius:10px;border:1px solid var(--border);background:#0b1326;color:#fff;font:inherit}
-#lyricsStudioForm textarea{resize:vertical;line-height:1.5}
-#lyricsStudioForm input[type="file"]{font-size:12px}
-#lyricsCreateBtn{border:0;border-radius:10px;padding:13px;background:linear-gradient(100deg,#173c69,#39265f);color:#fff;font-weight:800}
 </style>
 </head>
 
@@ -728,7 +721,6 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
 
   <nav class="page-tabs" role="tablist" aria-label="Navigasi halaman">
     <button class="page-tab active" id="tabAi" type="button" role="tab" aria-selected="true">☠️ DarkSoul AI</button>
-    <button class="page-tab" id="tabLyrics" type="button" role="tab" aria-selected="false">🎤 Lyrics Studio</button>
     <button class="page-tab" id="tabNames" type="button" role="tab" aria-selected="false">👥 Pengguna</button>
     <button class="page-tab" id="tabDonate" type="button" role="tab" aria-selected="false">💙 Donasi Developer</button>
   </nav>
@@ -847,35 +839,6 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
         <img id="siteQrisImage" src="qris-dana.png" alt="QRIS DANA"
              onerror="this.closest('.dana-qr-card').style.display='none'">
       </div>
-    </section>
-  </section>
-
-  <section class="page-tab-panel" id="lyricsTabPanel" role="tabpanel" hidden>
-    <section class="card">
-      <h2 class="section-title">🎤 Lyrics Studio</h2>
-      <p class="muted">Buat video lirik dari teks, audio, atau lagu yang kamu miliki atau berhak gunakan. Proses dilakukan langsung di perangkat.</p>
-      <form id="lyricsStudioForm" class="support-form" style="display:grid;gap:12px;margin-top:16px">
-        <label>Judul video
-          <input id="lyricsVideoTitle" type="text" maxlength="70" placeholder="Contoh: Lagu Buatanku" required>
-        </label>
-        <label>Lirik milik sendiri / berizin
-          <textarea id="lyricsVideoText" rows="6" maxlength="5000" placeholder="Tulis lirik di sini. Pisahkan setiap baris." required></textarea>
-        </label>
-        <label>Audio milik sendiri / berizin (MP3, WAV, M4A, atau audio lain yang didukung browser)
-          <input id="lyricsAudioFile" type="file" accept="audio/*" required>
-        </label>
-        <label>Durasi video (detik, maksimal 60)
-          <input id="lyricsVideoDuration" type="number" min="5" max="60" value="30" required>
-        </label>
-        <label style="display:flex;gap:9px;align-items:flex-start">
-          <input id="lyricsRightsConfirm" type="checkbox" required style="width:auto;margin-top:3px">
-          <span>Saya memiliki hak atau izin untuk menggunakan teks lirik dan audio ini.</span>
-        </label>
-        <button class="send" id="lyricsCreateBtn" type="submit">🎬 Buat Lyrics Video</button>
-      </form>
-      <p id="lyricsStudioStatus" class="muted" aria-live="polite" style="margin-top:12px">Video akan dibuat sebagai WebM. Dukungan format bergantung pada browser perangkat.</p>
-      <video id="lyricsStudioPreview" controls playsinline style="display:none;width:100%;margin-top:14px;border-radius:12px;background:#050812"></video>
-      <a id="lyricsStudioDownload" class="tool-btn" href="#" download="darksoul-lyrics-video.webm" hidden style="display:inline-block;margin-top:12px">⬇️ Unduh video</a>
     </section>
   </section>
 
@@ -2193,7 +2156,6 @@ $("chatForm").addEventListener("submit", async event => {
 function activatePageTab(activeTab, activePanel) {
   const tabs = [
     ["tabAi", "aiTabPanel"],
-    ["tabLyrics", "lyricsTabPanel"],
     ["tabDonate", "donateTabPanel"],
     ["tabNames", "namesTabPanel"]
   ];
@@ -2209,7 +2171,6 @@ function activatePageTab(activeTab, activePanel) {
 $("tabAi").addEventListener("click", () => activatePageTab("tabAi", "aiTabPanel"));
 $("tabDonate").addEventListener("click", () => activatePageTab("tabDonate", "donateTabPanel"));
 $("tabNames").addEventListener("click", () => activatePageTab("tabNames", "namesTabPanel"));
-$("tabLyrics").addEventListener("click", () => activatePageTab("tabLyrics", "lyricsTabPanel"));
 
 async function loadVisitorNames() {
   const list = $("visitorNamesList");
@@ -2469,130 +2430,6 @@ setInterval(loadStats, 30000);
 })();
 
 
-/* Lyrics Studio: render original/licensed text over user-owned audio locally. */
-(() => {
-  const form = document.getElementById("lyricsStudioForm");
-  if (!form) return;
-  const $l = id => document.getElementById(id);
-  let previousUrl = "";
-  form.addEventListener("submit", async event => {
-    event.preventDefault();
-    const title = $l("lyricsVideoTitle").value.trim();
-    const lines = $l("lyricsVideoText").value.split(/\\r?\\n/).map(x => x.trim()).filter(Boolean);
-    const audioFile = $l("lyricsAudioFile").files[0];
-    const duration = Number($l("lyricsVideoDuration").value);
-    const status = $l("lyricsStudioStatus");
-    const button = $l("lyricsCreateBtn");
-    if (!title || !lines.length || !audioFile || !$l("lyricsRightsConfirm").checked) {
-      status.textContent = "Lengkapi judul, lirik, audio, dan konfirmasi hak penggunaan.";
-      return;
-    }
-    if (!Number.isFinite(duration) || duration < 5 || duration > 60) {
-      status.textContent = "Durasi harus antara 5 sampai 60 detik.";
-      return;
-    }
-    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
-      status.textContent = "Browser ini belum mendukung pembuatan video. Coba browser Chromium versi terbaru.";
-      return;
-    }
-    button.disabled = true;
-    status.textContent = "Menyiapkan audio dan membuat video...";
-    let audioUrl = "";
-    let audio = null;
-    let recorder = null;
-    let raf = 0;
-    try {
-      audioUrl = URL.createObjectURL(audioFile);
-      audio = new Audio();
-      audio.src = audioUrl;
-      audio.preload = "auto";
-      await new Promise((resolve, reject) => {
-        audio.oncanplay = resolve;
-        audio.onerror = () => reject(new Error("Audio tidak dapat dibaca browser."));
-        audio.load();
-      });
-      if (audio.duration && Number.isFinite(audio.duration) && audio.duration < duration) {
-        throw new Error("Durasi audio lebih pendek dari durasi video yang dipilih.");
-      }
-      const canvas = document.createElement("canvas");
-      canvas.width = 1280;
-      canvas.height = 720;
-      const ctx = canvas.getContext("2d");
-      const canvasStream = canvas.captureStream(30);
-      let audioStream;
-      if (typeof audio.captureStream === "function") audioStream = audio.captureStream();
-      else if (typeof audio.mozCaptureStream === "function") audioStream = audio.mozCaptureStream();
-      else throw new Error("Browser tidak mendukung pengambilan audio. Gunakan Chrome atau browser Chromium terbaru.");
-      const tracks = [...canvasStream.getVideoTracks(), ...audioStream.getAudioTracks()];
-      if (!audioStream.getAudioTracks().length) throw new Error("Audio tidak dapat dimasukkan ke video pada browser ini.");
-      const stream = new MediaStream(tracks);
-      const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus") ? "video/webm;codecs=vp9,opus" : "video/webm";
-      const chunks = [];
-      recorder = new MediaRecorder(stream, { mimeType: mime });
-      const draw = elapsed => {
-        const w = canvas.width, h = canvas.height;
-        const gradient = ctx.createLinearGradient(0,0,w,h);
-        gradient.addColorStop(0,"#080b16"); gradient.addColorStop(.55,"#17102b"); gradient.addColorStop(1,"#07182b");
-        ctx.fillStyle = gradient; ctx.fillRect(0,0,w,h);
-        ctx.strokeStyle = "rgba(125,145,255,.22)"; ctx.lineWidth = 2;
-        for(let i=0;i<7;i++){ctx.beginPath();ctx.arc(w/2,h/2,115+i*38,0,Math.PI*2);ctx.stroke();}
-        ctx.textAlign = "center";
-        ctx.fillStyle = "#9eadd0"; ctx.font = "600 22px Arial"; ctx.fillText("DARKSOUL  •  LYRICS STUDIO",w/2,105);
-        ctx.fillStyle = "#ffffff"; ctx.font = "bold 48px Arial";
-        const safeTitle = title.length > 34 ? title.slice(0,31)+"..." : title;
-        ctx.fillText(safeTitle,w/2,205);
-        const lineIndex = Math.min(lines.length-1,Math.floor((elapsed/duration)*lines.length));
-        const current = lines[lineIndex] || "";
-        const words = current.match(/.{1,34}(?:\\s|$)/g) || [current];
-        ctx.fillStyle = "#e9edff"; ctx.font = "bold 42px Arial";
-        words.slice(0,3).forEach((line,i)=>ctx.fillText(line.trim(),w/2,330+i*58));
-        ctx.fillStyle = "#8795b7"; ctx.font = "20px Arial";
-        ctx.fillText("ORIGINAL / LICENSED AUDIO",w/2,635);
-        ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.fillRect(180,665,920,5);
-        ctx.fillStyle = "#8c9eff"; ctx.fillRect(180,665,920*Math.min(1,elapsed/duration),5);
-      };
-      recorder.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
-      const finished = new Promise((resolve,reject)=>{
-        recorder.onstop=resolve;
-        recorder.onerror=()=>reject(new Error("Perekaman video gagal."));
-      });
-      const started = performance.now();
-      const frame = () => {
-        const elapsed = Math.min(duration,(performance.now()-started)/1000);
-        draw(elapsed);
-        if(elapsed < duration && recorder.state === "recording") raf=requestAnimationFrame(frame);
-        else if(recorder.state === "recording") recorder.stop();
-      };
-      draw(0);
-      recorder.start(500);
-      await audio.play();
-      frame();
-      await finished;
-      cancelAnimationFrame(raf);
-      stream.getTracks().forEach(track=>track.stop());
-      audio.pause();
-      if(previousUrl) URL.revokeObjectURL(previousUrl);
-      const blob = new Blob(chunks,{type:"video/webm"});
-      previousUrl = URL.createObjectURL(blob);
-      const preview = $l("lyricsStudioPreview");
-      preview.src = previousUrl;
-      preview.style.display = "block";
-      const download = $l("lyricsStudioDownload");
-      download.href = previousUrl;
-      download.download = (title.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "darksoul-lyrics")+".webm";
-      download.hidden = false;
-      status.textContent = "Video selesai dibuat. Putar pratinjau atau unduh file WebM.";
-    } catch(error) {
-      if(recorder && recorder.state !== "inactive") recorder.stop();
-      status.textContent = "Gagal membuat video: " + (error.message || "Terjadi kesalahan.");
-    } finally {
-      cancelAnimationFrame(raf);
-      if(audio) audio.pause();
-      if(audioUrl) URL.revokeObjectURL(audioUrl);
-      button.disabled = false;
-    }
-  });
-})();
 
 </script>
 
