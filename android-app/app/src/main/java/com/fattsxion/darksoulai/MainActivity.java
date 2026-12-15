@@ -37,7 +37,7 @@ import java.util.concurrent.Executors;
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 1001;
     private static final float REFRESH_DISTANCE = 160f;
-    private static final String FRONTEND_BASE_URL = "https://fatteh.vercel.app/";
+    private static final String FRONTEND_BASE_URL = "https://ai.fattsxion.my.id/";
     private static final String[] FRONTEND_FILES = {
             "index.html", "video.mp4", "header-bg.jpg", "qris-dana.png"
     };
@@ -300,8 +300,7 @@ public class MainActivity extends Activity {
         try {
             int response = connection.getResponseCode();
             String finalHost = connection.getURL().getHost();
-            if (!"fattsxion.my.id".equalsIgnoreCase(finalHost)
-                    && !"www.fattsxion.my.id".equalsIgnoreCase(finalHost)) {
+            if (!"ai.fattsxion.my.id".equalsIgnoreCase(finalHost)) {
                 throw new IOException("Update host is not trusted");
             }
             if (response == HttpURLConnection.HTTP_NOT_MODIFIED && destination.isFile()) {
