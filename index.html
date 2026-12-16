@@ -711,6 +711,17 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
   <div class="muted" id="ownerPersonaGithubHint" hidden>Edit konfigurasi personalisasi AI. Simpan perubahan melalui GitHub, lalu tunggu deployment Vercel selesai.</div>
   <a class="drawer-action drawer-link" id="ownerGeminiKeyLink" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" hidden>🔑 Buat API Key Gemini</a>
   <div class="muted" id="ownerGeminiKeyHint" hidden>Buka Google AI Studio untuk membuat key. Setelah dibuat, salin key dan simpan sebagai GEMINI_API_KEY di Environment Variables Vercel. Jangan kirim key ke chat atau memasukkannya ke kode HTML.</div>
+  <section class="drawer-persona" id="ownerModelSettings" hidden>
+    <div class="muted drawer-section-title">🧠 Model AI DarkSoul</div>
+    <label class="persona-label" for="ownerModelSelect">Pilih model aktif</label>
+    <select class="persona-select" id="ownerModelSelect">
+      <option value="gemini">Google Gemini</option>
+      <option value="deepseek">DeepSeek v4.1 Flash Free</option>
+    </select>
+    <button class="tool-btn persona-save" id="saveOwnerModel" type="button">Simpan Model AI</button>
+    <div class="auth-status" id="ownerModelStatus">Model aktif akan ditampilkan di sini.</div>
+  </section>
+
   <div class="muted">Obrolan sebelumnya</div>
   <div class="drawer-list" id="drawerChatList">
     <div class="drawer-empty">Belum ada obrolan tersimpan.</div>
@@ -1813,6 +1824,32 @@ csPollTimer = setInterval(() => {
   if (getCSsession().conversationId) loadVisitorSupportThread();
 }, 10000);
 
+async function loadModelSettings() {
+  const status = $("ownerModelStatus");
+  try {
+    const data = await apiRequest({ action: "model_settings" });
+    $("ownerModelSelect").value = data.provider === "deepseek" ? "deepseek" : "gemini";
+    status.textContent = "Model aktif: " + (data.provider === "deepseek" ? "DeepSeek · " + data.deepseek_model : "Gemini · " + data.model);
+  } catch (error) {
+    status.textContent = "Gagal memuat model: " + error.message;
+  }
+}
+
+$("saveOwnerModel").addEventListener("click", async () => {
+  const button = $("saveOwnerModel");
+  const provider = $("ownerModelSelect").value;
+  button.disabled = true;
+  $("ownerModelStatus").textContent = "Menyimpan pilihan model...";
+  try {
+    const data = await apiRequest({ action: "set_model", provider });
+    $("ownerModelStatus").textContent = "Berhasil. Model aktif: " + (provider === "deepseek" ? "DeepSeek · " : "Gemini · ") + data.model;
+  } catch (error) {
+    $("ownerModelStatus").textContent = "Gagal mengganti model: " + error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
 function updateQuota(quota) {
   if (!quota) return;
 
@@ -1822,6 +1859,7 @@ function updateQuota(quota) {
   $("ownerPersonaGithubHint").hidden = !quota.owner;
   $("ownerGeminiKeyLink").hidden = !quota.owner;
   $("ownerGeminiKeyHint").hidden = !quota.owner;
+  $("ownerModelSettings").hidden = !quota.owner;
 
   $("quota").textContent = quota.owner
     ? "👑 Owner: kuota unlimited"
@@ -1836,6 +1874,7 @@ async function loadQuota() {
   try {
     const data = await apiRequest({ action: "status" });
     updateQuota(data.quota || data);
+    if ((data.quota || data).owner) await loadModelSettings();
   } catch (error) {
     console.error("Quota:", error);
     $("quota").textContent = "Kuota belum dapat dimuat.";
