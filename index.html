@@ -697,7 +697,7 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
         </button>
       </div>
       <div class="auth-status" id="authStatus">Login untuk mendapatkan tambahan 10 kuota chat.</div>
-      <div class="auth-status" id="githubConnectionStatus">GitHub belum terhubung ke AI GEMEES.</div>
+      <div class="auth-status" id="githubConnectionStatus">Github Belum Terhubung Ke DarkSoul AI.</div>
       <div class="auth-row">
         <button class="tool-btn" id="githubConnectBtn" type="button" hidden>Hubungkan GitHub untuk AI</button>
         <button class="tool-btn" id="githubDisconnectBtn" type="button" hidden>Putuskan GitHub</button>
@@ -1465,7 +1465,7 @@ async function refreshGithubConnection() {
       $("githubConnectBtn").textContent = "Ganti akun GitHub";
       $("githubDisconnectBtn").hidden = false;
     } else {
-      status.textContent = "GitHub belum terhubung ke AI GEMEES.";
+      status.textContent = "Github Belum Terhubung Ke DarkSoul AI.";
       $("githubConnectBtn").textContent = "Hubungkan GitHub untuk AI";
       $("githubDisconnectBtn").hidden = true;
     }
