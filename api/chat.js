@@ -1383,9 +1383,21 @@ module.exports = async (req, res) => {
     const savedModel = String(botSettings.gemini_model || "");
     const selectedProvider = savedModel.startsWith("deepseek:") ? "deepseek" : "gemini";
     const selectedModel = savedModel.includes(":") ? savedModel.slice(savedModel.indexOf(":") + 1) : savedModel;
-    const reply = selectedProvider === "deepseek"
-      ? await callDeepSeek(currentHistory, prompt, systemPrompt, body.image || null)
-      : await callGemini(contents, systemPrompt, selectedModel);
+    let reply;
+    if (selectedProvider === "deepseek") {
+      try {
+        reply = await callDeepSeek(currentHistory, prompt, systemPrompt, body.image || null);
+      } catch (deepseekError) {
+        const message = String(deepseekError?.message || deepseekError || "");
+        const isTemporaryProviderFailure = /service is busy|temporarily unavailable|try again|rate.?limit|overloaded|http\\s*(429|500|502|503|504)/i.test(message);
+        if (!isTemporaryProviderFailure) throw deepseekError;
+        console.warn("DeepSeek sedang sibuk; mencoba Gemini sebagai fallback:", message);
+        const fallbackModel = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+        reply = await callGemini(contents, systemPrompt, fallbackModel);
+      }
+    } else {
+      reply = await callGemini(contents, systemPrompt, selectedModel);
+    }
 
     await saveMessages(
       userId,
