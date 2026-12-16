@@ -405,6 +405,43 @@ async function callGemini(contents, systemPrompt, selectedModel = "") {
 }
 
 
+
+
+async function callDeepSeek(history, prompt, systemPrompt, image) {
+  if (image) throw new Error("DeepSeek saat ini hanya mendukung pesan teks. Ganti model ke Gemini untuk mengirim gambar atau dokumen.");
+  const apiKey = String(process.env.HMS_API_KEY || "").trim();
+  const baseUrl = String(process.env.HMS_BASE_URL || "https://100milionseek.top/v1").trim().replace(/\\/+$/, "");
+  const model = String(process.env.HMS_MODEL || "deepseek-v4.1-flash-free").trim();
+  if (!apiKey) throw new Error("HMS_API_KEY belum dipasang di Vercel.");
+  let parsedUrl;
+  try { parsedUrl = new URL(baseUrl); } catch { throw new Error("HMS_BASE_URL tidak valid."); }
+  if (parsedUrl.protocol !== "https:") throw new Error("Provider AI harus menggunakan HTTPS.");
+  const messages = [
+    { role: "system", content: systemPrompt },
+    ...(Array.isArray(history) ? history.slice(-20).map(item => ({
+      role: item.role === "assistant" ? "assistant" : "user",
+      content: String(item.message || "").slice(0, 5000)
+    })) : []),
+    { role: "user", content: String(prompt || "").slice(0, 5000) }
+  ];
+  const response = await fetch(baseUrl + "/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiKey },
+    body: JSON.stringify({ model, messages, temperature: 0.8, max_tokens: 2048 })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const detail = data.error?.message || data.message || ("HTTP " + response.status);
+    throw new Error("DeepSeek gagal: " + String(detail).slice(0, 400));
+  }
+  const content = data.choices?.[0]?.message?.content;
+  const reply = Array.isArray(content)
+    ? content.map(part => typeof part === "string" ? part : (part.text || "")).join("").trim()
+    : String(content || "").trim();
+  if (!reply) throw new Error("DeepSeek mengirim jawaban kosong.");
+  return reply;
+}
+
 function getAuthKey() {
   const key = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY;
   if (!key) throw new Error("SUPABASE_PUBLISHABLE_KEY belum dipasang di Vercel.");
@@ -1148,6 +1185,40 @@ module.exports = async (req, res) => {
       return send(res, 200, { success: true });
     }
 
+    if (action === "model_settings") {
+      if (!owner) return send(res, 403, { error: "Hanya Owner yang dapat melihat pengaturan model AI." });
+      const saved = String((await loadBotControlSettings()).gemini_model || "");
+      const isDeepSeek = saved.startsWith("deepseek:");
+      const model = saved.includes(":") ? saved.slice(saved.indexOf(":") + 1) : saved;
+      return send(res, 200, {
+        provider: isDeepSeek ? "deepseek" : "gemini",
+        model: model || (process.env.GEMINI_MODEL || "gemini-3.5-flash-lite"),
+        deepseek_model: process.env.HMS_MODEL || "deepseek-v4.1-flash-free"
+      });
+    }
+
+    if (action === "set_model") {
+      if (!owner) return send(res, 403, { error: "Hanya Owner yang dapat mengganti model AI." });
+      const provider = String(body.provider || "").toLowerCase();
+      let storedModel;
+      if (provider === "deepseek") {
+        if (!process.env.HMS_API_KEY) return send(res, 503, { error: "HMS_API_KEY belum tersedia di Vercel." });
+        storedModel = "deepseek:" + (process.env.HMS_MODEL || "deepseek-v4.1-flash-free");
+      } else if (provider === "gemini") {
+        const model = String(body.model || process.env.GEMINI_MODEL || "gemini-3.5-flash-lite");
+        if (!/^gemini-[a-z0-9.-]+$/i.test(model)) return send(res, 400, { error: "Model Gemini tidak valid." });
+        storedModel = "gemini:" + model;
+      } else {
+        return send(res, 400, { error: "Pilih Gemini atau DeepSeek." });
+      }
+      await supabaseRequest("bot_control_settings?id=eq.1", {
+        method: "PATCH",
+        headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({ gemini_model: storedModel })
+      });
+      return send(res, 200, { success: true, provider, model: storedModel.slice(storedModel.indexOf(":") + 1) });
+    }
+
     if (!validUserId(userId)) {
       return send(res, 400, { error: "ID pengguna tidak valid." });
     }
@@ -1309,7 +1380,12 @@ module.exports = async (req, res) => {
       githubWriteInstructions +
       vpsWriteInstructions;
 
-    const reply = await callGemini(contents, systemPrompt, botSettings.gemini_model);
+    const savedModel = String(botSettings.gemini_model || "");
+    const selectedProvider = savedModel.startsWith("deepseek:") ? "deepseek" : "gemini";
+    const selectedModel = savedModel.includes(":") ? savedModel.slice(savedModel.indexOf(":") + 1) : savedModel;
+    const reply = selectedProvider === "deepseek"
+      ? await callDeepSeek(currentHistory, prompt, systemPrompt, body.image || null)
+      : await callGemini(contents, systemPrompt, selectedModel);
 
     await saveMessages(
       userId,
