@@ -1591,19 +1591,21 @@ async function finishSocialLogin() {
     if (!tokenResponse.ok || !session.access_token) {
       throw new Error(session.msg || session.message || session.error_description || "Pertukaran kode login gagal.");
     }
-    const userResponse = await fetch(API_URL, {
-      method: "POST",
+    // Validasi token langsung ke Supabase Auth. Jangan lewat /api/chat,
+    // agar proses login sosial tidak bergantung pada validasi token backend kedua.
+    const userResponse = await fetch(config.supabaseUrl.replace(/\\/+$/, "") + "/auth/v1/user", {
+      method: "GET",
       headers: {
-        "Content-Type": "application/json",
+        apikey: config.publishableKey,
         Authorization: "Bearer " + session.access_token
       },
-      body: JSON.stringify({ action: "auth_user" })
+      cache: "no-store"
     });
     const userData = await userResponse.json().catch(() => ({}));
-    if (!userResponse.ok || !userData.user) {
-      throw new Error(userData.error || "Tidak bisa memverifikasi akun.");
+    if (!userResponse.ok || !userData.id) {
+      throw new Error(userData.msg || userData.message || userData.error_description || userData.error || ("Supabase gagal memverifikasi akun (HTTP " + userResponse.status + ")."));
     }
-    setAuthSession(session, userData.user);
+    setAuthSession(session, userData);
     sessionStorage.removeItem("fattsxion_oauth_verifier");
     sessionStorage.removeItem("fattsxion_oauth_provider");
     window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
