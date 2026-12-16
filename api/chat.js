@@ -410,7 +410,7 @@ async function callGemini(contents, systemPrompt, selectedModel = "") {
 async function callDeepSeek(history, prompt, systemPrompt, image) {
   if (image) throw new Error("DeepSeek saat ini hanya mendukung pesan teks. Ganti model ke Gemini untuk mengirim gambar atau dokumen.");
   const apiKey = String(process.env.HMS_API_KEY || "").trim();
-  const baseUrl = String(process.env.HMS_BASE_URL || "https://100milionseek.top/v1").trim().replace(/\\/+$/, "");
+  const baseUrl = String(process.env.HMS_BASE_URL || "https://100milionseek.top/v1").trim().replace(/\/+$/, "");
   const model = String(process.env.HMS_MODEL || "deepseek-v4.1-flash-free").trim();
   if (!apiKey) throw new Error("HMS_API_KEY belum dipasang di Vercel.");
   let parsedUrl;
