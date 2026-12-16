@@ -1,6 +1,6 @@
 const crypto = require("crypto");
 
-const SITE_URL = "https://fattsxion.my.id";
+const SITE_URL = "https://fatteh.vercel.app";
 
 function send(res, status, data) {
   return res.status(status).json(data);
