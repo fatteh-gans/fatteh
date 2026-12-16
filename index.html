@@ -1593,7 +1593,7 @@ async function finishSocialLogin() {
     }
     // Validasi token langsung ke Supabase Auth. Jangan lewat /api/chat,
     // agar proses login sosial tidak bergantung pada validasi token backend kedua.
-    const userResponse = await fetch(config.supabaseUrl.replace(/\\/+$/, "") + "/auth/v1/user", {
+    const userResponse = await fetch(config.supabaseUrl.replace(/\/+$/, "") + "/auth/v1/user", {
       method: "GET",
       headers: {
         apikey: config.publishableKey,
@@ -1610,7 +1610,7 @@ async function finishSocialLogin() {
     sessionStorage.removeItem("fattsxion_oauth_provider");
     window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
     await Promise.all([loadHistory(), loadQuota()]);
-    $("authStatus").textContent = "Login " + provider + " berhasil: " + (userData.user.email || userData.user.id);
+    $("authStatus").textContent = "Login " + provider + " berhasil: " + (userData.email || userData.id);
   } catch (error) {
     $("authStatus").textContent = error.message || "Login sosial gagal.";
     sessionStorage.removeItem("fattsxion_oauth_verifier");
