@@ -1,6 +1,13 @@
 const crypto = require("crypto");
 
-const SITE_URL = "https://fatteh.vercel.app";
+const SITE_URL = "https://fattsxion.my.id";
+const ALLOWED_ORIGINS = [
+  "https://fattsxion.my.id",
+  "https://www.fattsxion.my.id",
+  "https://fatteh-gans.github.io",
+  "https://fatteh.vercel.app",
+  "https://appassets.androidplatform.net"
+];
 
 function send(res, status, data) {
   return res.status(status).json(data);
@@ -139,15 +146,8 @@ async function githubUser(token) {
   return data;
 }
 
-const ALLOWED_ORIGINS = [
-  "https://fattsxion.my.id",
-  "https://www.fattsxion.my.id",
-  "https://fatteh-gans.github.io",
-  "https://fatteh.vercel.app",
-  "https://appassets.androidplatform.net"
-];
-
 module.exports = async (req, res) => {
+  let callbackReturnUrl = SITE_URL;
   const origin = req.headers.origin || "";
   if (ALLOWED_ORIGINS.includes(origin)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
@@ -165,6 +165,7 @@ module.exports = async (req, res) => {
         return res.redirect(302, SITE_URL + "/?github_error=" + encodeURIComponent(String(req.query.error).slice(0, 80)));
       }
       const state = verifyState(req.query?.state);
+      if (state?.return_url && ALLOWED_ORIGINS.includes(state.return_url)) callbackReturnUrl = state.return_url;
       if (!state) return res.redirect(302, SITE_URL + "/?github_error=invalid_state");
       const validStates = await dbRequest("github_oauth_states?nonce=eq." + encodeURIComponent(state.nonce) + "&user_id=eq." + encodeURIComponent(state.uid) + "&expires_at=gt." + encodeURIComponent(new Date().toISOString()), {
         method: "DELETE", headers: { Prefer: "return=representation" }
@@ -187,7 +188,7 @@ module.exports = async (req, res) => {
           connected_at: new Date().toISOString()
         })
       });
-      return res.redirect(302, SITE_URL + "/?github_connected=1");
+      return res.redirect(302, callbackReturnUrl + "/?github_connected=1");
     }
 
     if (req.method !== "POST") return send(res, 405, { error: "Method not allowed." });
@@ -202,7 +203,9 @@ module.exports = async (req, res) => {
         method: "POST", headers: { Prefer: "return=minimal" },
         body: JSON.stringify({ user_id: user.id, nonce, expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString() })
       });
-      const state = signState({ uid: user.id, nonce, iat: Date.now() });
+      const requestOrigin = req.headers.origin || "";
+      const returnUrl = ALLOWED_ORIGINS.includes(requestOrigin) ? requestOrigin : SITE_URL;
+      const state = signState({ uid: user.id, nonce, iat: Date.now(), return_url: returnUrl });
       const params = new URLSearchParams({
         client_id: clientId,
         redirect_uri: "https://fatteh.vercel.app/api/github-auth?action=callback",
@@ -226,7 +229,7 @@ module.exports = async (req, res) => {
   } catch (error) {
     console.error("GitHub OAuth error:", error.message);
     if (req.method === "GET" && action === "callback") {
-      return res.redirect(302, SITE_URL + "/?github_error=" + encodeURIComponent("callback_failed"));
+      return res.redirect(302, callbackReturnUrl + "/?github_error=" + encodeURIComponent("callback_failed"));
     }
     return send(res, error.status || 500, { error: error.message || "GitHub OAuth gagal." });
   }
