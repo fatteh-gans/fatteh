@@ -30,8 +30,6 @@ jobs:
           test -n "$DARKSOUL_KEYSTORE_PASSWORD" || (echo "Missing DARKSOUL_KEYSTORE_PASSWORD secret" && exit 1)
 
       - name: Restore persistent signing key
-        env:
-          DARKSOUL_KEYSTORE_BASE64: ${{ secrets.DARKSOUL_KEYSTORE_BASE64 }}
         run: |
           mkdir -p app
           printf '%s' "$DARKSOUL_KEYSTORE_BASE64" | base64 --decode > app/darksoul-release.jks
