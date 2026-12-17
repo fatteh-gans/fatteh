@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   build:
+    environment: DarkSoul_Release
     runs-on: ubuntu-latest
     defaults:
       run:
