@@ -298,9 +298,12 @@ function extractOwnerActionProposal(reply, owner) {
         ((action === "write_file" && safePath(proposal.path) && typeof proposal.content === "string" && proposal.content.length <= 400000 && typeof proposal.message === "string") ||
          (action === "delete_file" && safePath(proposal.path) && typeof proposal.message === "string") ||
          (action === "rename_file" && safePath(proposal.path) && safePath(proposal.new_path) && proposal.path !== proposal.new_path && typeof proposal.message === "string") ||
-         (action === "create_pull_request" && typeof proposal.title === "string" && proposal.title.trim().length > 0));
+         (action === "create_pull_request" && typeof proposal.title === "string" && proposal.title.trim().length > 0) ||
+         (action === "run_file" && safePath(proposal.path) &&
+          ((proposal.runtime === "python" && /\.py$/i.test(proposal.path)) ||
+           (proposal.runtime === "node" && /\.(?:js|mjs|cjs)$/i.test(proposal.path)))));
     if (!valid) throw new Error("Proposal GitHub tidak lolos validasi server.");
-    return { actionType: "github", payload: proposal, summary: "Aksi GitHub: " + action + " · " + (proposal.repository || proposal.name) + " · " + (proposal.path || "") };
+    return { actionType: "github", payload: proposal, summary: "Aksi GitHub: " + action + " · " + (proposal.repository || proposal.name) + " · " + (proposal.path || "") + (action === "run_file" ? " · runtime " + proposal.runtime : "") };
   }
   const task = proposal.task;
   const readOnly = ["status", "disk", "memory", "processes", "pwd", "list_projects", "tools", "cpu", "network", "ports", "agent_logs", "docker", "services"];
@@ -1398,6 +1401,8 @@ module.exports = async (req, res) => {
           "Untuk membuat atau mengedit file, keluarkan proposal action=write_file dengan repository, path, content (isi file final lengkap), dan message.",
           "Untuk membuat repository baru, keluarkan proposal action=create_repository dengan name, description, dan private. Gunakan private=true secara default kecuali pengguna secara jelas meminta repository public.",
           "Untuk menghapus file, keluarkan proposal action=delete_file dengan repository, path, dan message. Untuk rename/pindah file, gunakan action=rename_file dengan repository, path sumber, new_path tujuan, dan message. Untuk Pull Request, gunakan action=create_pull_request dengan repository, title, dan body.",
+          "Untuk menjalankan satu file di repository, gunakan proposal action=run_file dengan repository, path, dan runtime. Runtime hanya python untuk .py atau node untuk .js/.mjs/.cjs. File harus sudah ada pada branch default, maksimal 256 KB.",
+          "Eksekusi hanya melalui workflow GitHub Actions khusus di container tanpa jaringan, tanpa secrets, repository read-only, batas memori/CPU/proses, dan timeout. Tidak ada shell bebas atau instalasi dependensi. Eksekusi tetap memerlukan persetujuan Telegram Owner.",
           "Setiap proposal wajib dibungkus persis [[FATTSXION_GITHUB_PROPOSAL]] dan [[/FATTSXION_GITHUB_PROPOSAL]] dengan JSON valid di antaranya. Repository wajib nama lengkap owner/repository yang benar-benar terlihat pada konteks akun pengguna.",
           "Proposal perubahan akan dikirim ke sistem persetujuan Telegram dan hanya dieksekusi setelah disetujui. Jangan mengaku perubahan sudah dilakukan sebelum backend mengembalikan hasil sukses.",
           "Path harus relatif dan aman. Dilarang menyentuh .env, .pem, .key, secrets, credentials, atau folder .git. Jangan mengusulkan penghapusan repository, branch utama, atau file rahasia.",
@@ -1415,7 +1420,7 @@ module.exports = async (req, res) => {
           "Untuk melihat struktur project, gunakan task=inspect_project dengan project_name. Untuk membuka preview website, gunakan task=preview_project dengan project_name; file index.html wajib ada dan style.css opsional. Preview menjalankan JavaScript inline dalam iframe sandbox terisolasi, tetapi akses jaringan, cookie, origin parent, dan navigasi keluar diblokir. Buat preview self-contained: gunakan CSS dan JavaScript inline; jangan mengandalkan API eksternal, CDN, atau backend runtime.",
           "Setiap proposal wajib dibungkus persis [[FATTSXION_VPS_PROPOSAL]] dan [[/FATTSXION_VPS_PROPOSAL]] dengan JSON valid di antaranya. Jangan mengarang hasil.",
           "Project disimpan di /opt/darksoul-projects. Batas 40 file dan total 1 MB. Path harus relatif. Dilarang membuat file rahasia, .env, credential, key, atau .git.",
-          "Jangan pernah mengeluarkan perintah shell bebas. Tidak ada eksekusi kode project, instalasi paket, deployment publik, akses file di luar workspace, penghapusan folder, atau pembacaan secret. Jika diminta, jelaskan batasannya."
+          "Jangan pernah mengeluarkan perintah shell bebas. Tidak ada eksekusi kode project melalui VPS, instalasi paket, deployment publik, akses file di luar workspace, penghapusan folder, atau pembacaan secret. Eksekusi file GitHub hanya melalui workflow terisolasi yang dijelaskan pada aturan GitHub."
         ].join("\\n")
       : "";
     const systemPrompt = buildSystemPrompt(mode, memories, customPersona, recallContext, owner) +
