@@ -50,7 +50,7 @@ jobs:
               "releaseUrl": os.environ.get("RELEASE_URL", ""),
               "changelog": changelog or [os.environ.get("RELEASE_NAME") or f"DarkSoul AI {tag}"]
           })
-          old_path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\\n")
+          old_path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
           PY
 
       - name: Commit website release manifest
