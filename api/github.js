@@ -145,7 +145,7 @@ module.exports = async (req, res) => {
     }
 
     const action = body.action;
-    if (!["repositories", "read_file", "write_file", "delete_file", "rename_file", "create_pull_request", "create_repository"].includes(action)) {
+    if (!["repositories", "read_file", "write_file", "delete_file", "rename_file", "create_pull_request", "create_repository", "run_file"].includes(action)) {
       return send(res, 400, { error: "Aksi GitHub tidak dikenal." });
     }
 
@@ -153,7 +153,7 @@ module.exports = async (req, res) => {
     if (!connected) return send(res, 403, { error: "Hubungkan akun GitHub milikmu terlebih dahulu." });
     const token = connected.token;
     const branch = "ai/fattsxion-" + String(user.id).slice(0, 8);
-    if (["write_file", "delete_file", "rename_file", "create_pull_request", "create_repository"].includes(action)) {
+    if (["write_file", "delete_file", "rename_file", "create_pull_request", "create_repository", "run_file"].includes(action)) {
       await consumeApproval(req, "github", body);
     }
 
@@ -188,6 +188,34 @@ module.exports = async (req, res) => {
         })),
         total_count: Array.isArray(repos) ? repos.length : 0
       });
+    }
+
+    if (action === "run_file") {
+      if (body.confirm !== true) return send(res, 400, { error: "Eksekusi belum dikonfirmasi." });
+      const repository = String(body.repository || "");
+      const filePath = String(body.path || "");
+      const runtime = String(body.runtime || "");
+      const safePath = filePath.length > 0 && filePath.length <= 300 && !filePath.startsWith("/") &&
+        !filePath.split("/").some(part => !part || part === "." || part === "..") &&
+        !/(^|\/)(\.env(?:\..*)?|.*\.(?:pem|key)|secrets?|credentials?|\.git|\.github)(\/|$)/i.test(filePath);
+      const runtimeValid = (runtime === "python" && /\.py$/i.test(filePath)) ||
+        (runtime === "node" && /\.(?:js|mjs|cjs)$/i.test(filePath));
+      if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository) || !safePath || !runtimeValid) {
+        return send(res, 400, { error: "Repository, path, atau runtime tidak valid. Runtime hanya Python (.py) atau Node.js (.js, .mjs, .cjs)." });
+      }
+      const repositoryInfo = await githubRequest("/repos/" + repository, token);
+      const encodedPath = filePath.split("/").map(encodeURIComponent).join("/");
+      const source = await githubRequest("/repos/" + repository + "/contents/" + encodedPath + "?ref=" + encodeURIComponent(repositoryInfo.default_branch), token);
+      if (Array.isArray(source) || source.type !== "file" || Number(source.size || 0) > 262144) {
+        return send(res, 400, { error: "Target harus satu file teks maksimal 256 KB pada branch default." });
+      }
+      const workflow = await githubRequest("/repos/" + repository + "/actions/workflows/darksoul-run-file.yml", token);
+      if (!workflow?.id) return send(res, 503, { error: "Workflow runner DarkSoul belum tersedia di repository." });
+      await githubRequest("/repos/" + repository + "/actions/workflows/darksoul-run-file.yml/dispatches", token, {
+        method: "POST",
+        body: JSON.stringify({ ref: repositoryInfo.default_branch, inputs: { path: filePath, runtime } })
+      });
+      return send(res, 202, { success: true, action, repository, path: filePath, runtime, ref: repositoryInfo.default_branch, status: "queued", message: "Workflow eksekusi berhasil dikirim ke GitHub Actions. Pantau tab Actions pada repository." });
     }
 
     if (action === "write_file") {
