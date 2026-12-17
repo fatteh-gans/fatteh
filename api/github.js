@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 const { getGithubToken } = require("./_github-user");
+const consumeApproval = require("../lib/consume-approval");
 
 const ALLOWED_ORIGINS = [
   "https://fattsxion.my.id",
@@ -135,6 +136,7 @@ module.exports = async (req, res) => {
   try {
     const user = await getAuthenticatedUser(req);
     if (!user) return send(res, 401, { error: "Silakan login terlebih dahulu." });
+    if (!isOwner(user)) return send(res, 403, { error: "Hanya akun Owner terverifikasi yang dapat menjalankan tindakan GitHub." });
 
     let body = req.body || {};
     if (typeof body === "string") {
@@ -151,6 +153,9 @@ module.exports = async (req, res) => {
     if (!connected) return send(res, 403, { error: "Hubungkan akun GitHub milikmu terlebih dahulu." });
     const token = connected.token;
     const branch = "ai/fattsxion-" + String(user.id).slice(0, 8);
+    if (["write_file", "delete_file", "rename_file", "create_pull_request", "create_repository"].includes(action)) {
+      await consumeApproval(req, "github", body);
+    }
 
     if (action === "create_repository") {
       if (body.confirm !== true) return send(res, 400, { error: "Pembuatan repository belum dikonfirmasi." });
