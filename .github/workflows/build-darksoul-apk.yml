@@ -5,7 +5,6 @@ on:
   push:
     paths:
       - 'android-app/**'
-      - '.github/workflows/build-darksoul-apk.yml'
 
 permissions:
   contents: write
@@ -98,6 +97,36 @@ jobs:
           files: android-app/app/build/outputs/apk/release/app-release.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Update website release manifest
+        working-directory: .
+        env:
+          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+        run: |
+          python - <<'PY'
+          import json, os, pathlib, datetime
+          path = pathlib.Path("apk-update.json")
+          data = json.loads(path.read_text())
+          data.update({
+              "appName": "DarkSoul AI",
+              "packageName": "com.fattsxion.darksoulai",
+              "versionName": os.environ["VERSION_NAME"],
+              "versionCode": int(os.environ["VERSION_CODE"]),
+              "updatedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              "minAndroid": "Android 6.0+",
+              "published": True,
+              "downloadUrl": "https://github.com/fatteh-gans/fatteh/releases/latest/download/app-release.apk",
+              "changelog": ["Pembaruan DarkSoul AI terbaru."]
+          })
+          path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\\n")
+          PY
+
+      - name: Commit release manifest
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "chore: update DarkSoul APK release manifest"
+          file_pattern: apk-update.json
 
       - name: Keep APK as workflow artifact
         uses: actions/upload-artifact@v4
