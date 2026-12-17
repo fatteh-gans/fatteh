@@ -33,8 +33,13 @@ jobs:
         env:
           DARKSOUL_KEYSTORE_BASE64: ${{ secrets.DARKSOUL_KEYSTORE_BASE64 }}
         run: |
-          printf '%s' "$DARKSOUL_KEYSTORE_BASE64" | base64 --decode > darksoul-release.jks
-          test -s darksoul-release.jks
+          mkdir -p app
+          printf '%s' "$DARKSOUL_KEYSTORE_BASE64" | base64 --decode > app/darksoul-release.jks
+          test -s app/darksoul-release.jks
+          keytool -list -keystore app/darksoul-release.jks -storepass "$DARKSOUL_KEYSTORE_PASSWORD" -alias darksoul-release >/dev/null
+        env:
+          DARKSOUL_KEYSTORE_BASE64: ${{ secrets.DARKSOUL_KEYSTORE_BASE64 }}
+          DARKSOUL_KEYSTORE_PASSWORD: ${{ secrets.DARKSOUL_KEYSTORE_PASSWORD }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -83,8 +88,8 @@ jobs:
           DARKSOUL_KEY_ALIAS: darksoul-release
         run: |
           gradle assembleRelease \
-            -PversionCode=${{ steps.meta.outputs.version_code }} \
-            -PversionName=${{ steps.meta.outputs.version_name }}
+            -PdarksoulVersionCode=${{ steps.meta.outputs.version_code }} \
+            -PdarksoulVersionName=${{ steps.meta.outputs.version_name }}
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
