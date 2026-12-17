@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const consumeApproval = require("../lib/consume-approval");
 
 const ALLOWED_ORIGINS = [
   "https://fattsxion.my.id",
@@ -171,6 +172,7 @@ module.exports = async (req, res) => {
           }
         }
       }
+      await consumeApproval(req, "vps", body);
       const rows = await db("vps_commands", {
         method: "POST",
         headers: { Prefer: "return=representation" },
