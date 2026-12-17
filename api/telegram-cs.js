@@ -709,10 +709,10 @@ module.exports = async (req, res) => {
 
     if (commandToken === "/persona") {
       if (!args) {
-        await telegramSend(token, chatId, "Format: /persona tulis gaya/instruksi tambahan\\n/persona lihat untuk melihat tambahan aktif\\n/persona reset untuk menghapus tambahan. Karakter asli DarkSoul tetap tersimpan.");
+        await telegramSend(token, chatId, "Format: /persona tulis gaya/instruksi tambahan\n/persona lihat untuk melihat tambahan aktif\n/persona reset untuk menghapus tambahan. Karakter asli DarkSoul tetap tersimpan.");
       } else if (args.toLowerCase() === "lihat") {
         const settings = await getSettings();
-        await telegramSend(token, chatId, "🧩 PERSONALISASI TAMBAHAN\\n" + (settings.ai_persona || "Belum ada tambahan. Karakter asli DarkSoul tetap aktif."));
+        await telegramSend(token, chatId, "🧩 PERSONALISASI TAMBAHAN\n" + (settings.ai_persona || "Belum ada tambahan. Karakter asli DarkSoul tetap aktif."));
       } else if (args.toLowerCase() === "reset") {
         await updateSettings({ ai_persona: "" });
         await telegramSend(token, chatId, "♻️ Personalisasi tambahan direset. Karakter asli DarkSoul tetap aktif.");
