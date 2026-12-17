@@ -1599,7 +1599,7 @@ function setAuthSession(session, user) {
 
 async function refreshSupabaseSession(config) {
   if (!authSession?.refresh_token) throw new Error("Refresh token tidak tersedia.");
-  const response = await fetch(config.supabaseUrl.replace(/\\/+$/, "") + "/auth/v1/token?grant_type=refresh_token", {
+  const response = await fetch(config.supabaseUrl.replace(/\/+$/, "") + "/auth/v1/token?grant_type=refresh_token", {
     method: "POST",
     headers: { "Content-Type": "application/json", apikey: config.publishableKey },
     body: JSON.stringify({ refresh_token: authSession.refresh_token })
@@ -1625,7 +1625,7 @@ async function restoreAuthSession() {
     if (authSession.refresh_token && expiresAt && expiresAt * 1000 < Date.now() + 90000) {
       await refreshSupabaseSession(config);
     }
-    const userUrl = config.supabaseUrl.replace(/\\/+$/, "") + "/auth/v1/user";
+    const userUrl = config.supabaseUrl.replace(/\/+$/, "") + "/auth/v1/user";
     let userResponse = await fetch(userUrl, {
       headers: { apikey: config.publishableKey, Authorization: "Bearer " + authSession.access_token },
       cache: "no-store"
