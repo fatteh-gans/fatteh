@@ -213,10 +213,10 @@ async function menuText(section) {
         "Status: " + (s.ai_enabled ? "🟢 AKTIF" : "🔴 NONAKTIF"),
         "Mode: " + s.ai_mode,
         "Model: " + (s.gemini_model || process.env.GEMINI_MODEL || "gemini-3.5-flash-lite"),
-        "Persona tambahan: " + (s.ai_persona ? s.ai_persona.slice(0, 180) : "Belum diatur"),
+        "Personalisasi tambahan: " + (s.ai_persona ? s.ai_persona.slice(0, 180) : "Kosong · karakter asli tetap aktif"),
         "",
         "Perintah cepat: /ai_on, /ai_off, /aistatus",
-        "Persona: /persona isi persona baru · reset: /persona reset",
+        "Ubah gaya tambahan: /persona isi instruksi · lihat: /persona lihat · reset: /persona reset",
         "Model: /model gemini-3.5-flash-lite"
       ].join("\n"),
       keyboard: { inline_keyboard: [
@@ -709,13 +709,16 @@ module.exports = async (req, res) => {
 
     if (commandToken === "/persona") {
       if (!args) {
-        await telegramSend(token, chatId, "Format: /persona Persona baru untuk DarkSoul AI\nGunakan /persona reset untuk menghapus persona tambahan.");
+        await telegramSend(token, chatId, "Format: /persona tulis gaya/instruksi tambahan\\n/persona lihat untuk melihat tambahan aktif\\n/persona reset untuk menghapus tambahan. Karakter asli DarkSoul tetap tersimpan.");
+      } else if (args.toLowerCase() === "lihat") {
+        const settings = await getSettings();
+        await telegramSend(token, chatId, "🧩 PERSONALISASI TAMBAHAN\\n" + (settings.ai_persona || "Belum ada tambahan. Karakter asli DarkSoul tetap aktif."));
       } else if (args.toLowerCase() === "reset") {
         await updateSettings({ ai_persona: "" });
-        await telegramSend(token, chatId, "♻️ Persona tambahan DarkSoul AI direset.");
+        await telegramSend(token, chatId, "♻️ Personalisasi tambahan direset. Karakter asli DarkSoul tetap aktif.");
       } else {
         await updateSettings({ ai_persona: args.slice(0, 500) });
-        await telegramSend(token, chatId, "✅ Persona AI diperbarui.");
+        await telegramSend(token, chatId, "✅ Personalisasi tambahan disimpan. Karakter asli DarkSoul tidak ditimpa.");
       }
       return send(res, 200, { ok: true });
     }
