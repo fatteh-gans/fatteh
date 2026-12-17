@@ -495,7 +495,47 @@ async function handleCallback(token, callback) {
   const data = String(callback.data || "");
   const messageId = callback.message?.message_id;
   try {
-    if (data.startsWith("menu:")) {
+    if (data.startsWith("approval:")) {
+      const parts = data.split(":");
+      const decision = parts[1];
+      const approvalId = parts[2] || "";
+      if (!["yes", "no"].includes(decision) || !/^[0-9a-f-]{36}$/i.test(approvalId)) {
+        throw new Error("Permintaan persetujuan tidak valid.");
+      }
+      const nextStatus = decision === "yes" ? "approved" : "rejected";
+      const rows = await supabaseRequest(
+        "darksoul_action_approvals?id=eq." + encodeURIComponent(approvalId) +
+        "&status=eq.pending&expires_at=gt." + encodeURIComponent(new Date().toISOString()),
+        {
+          method: "PATCH",
+          headers: { Prefer: "return=representation" },
+          body: JSON.stringify({ status: nextStatus, decided_at: new Date().toISOString() })
+        }
+      );
+      if (!Array.isArray(rows) || rows.length !== 1) {
+        await telegramEdit(token, chatId, messageId,
+          "⌛ Permintaan sudah diproses, ditolak, atau kedaluwarsa. Tidak ada perubahan yang dijalankan.",
+          { inline_keyboard: [] });
+        await telegramCall(token, "answerCallbackQuery", {
+          callback_query_id: callback.id, text: "Permintaan tidak lagi aktif.", show_alert: true
+        });
+        return;
+      }
+      await telegramEdit(token, chatId, messageId,
+        (decision === "yes" ? "✅ DISETUJUI" : "❌ DITOLAK") +
+        "\\n\\nID: " + approvalId +
+        "\\nJenis: " + String(rows[0].action_type || "aksi").toUpperCase() +
+        "\\nStatus: " + nextStatus.toUpperCase() +
+        (decision === "yes"
+          ? "\\n\\nPersetujuan tercatat. Aplikasi dapat melanjutkan eksekusi melalui endpoint status persetujuan."
+          : "\\n\\nTidak ada eksekusi yang dilakukan."),
+        { inline_keyboard: [] });
+      await telegramCall(token, "answerCallbackQuery", {
+        callback_query_id: callback.id,
+        text: decision === "yes" ? "Persetujuan tersimpan." : "Permintaan ditolak."
+      });
+      return;
+    } else if (data.startsWith("menu:")) {
       await showMenu(token, chatId, messageId, data.slice(5));
     } else if (data === "lyrics:start:title" || data === "lyrics:start:url") {
       await startLyrics(token, chatId, data.endsWith(":title") ? "title" : "url");
