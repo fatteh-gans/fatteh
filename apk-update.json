@@ -1,14 +1,14 @@
 {
   "appName": "DarkSoul AI",
   "packageName": "com.fattsxion.darksoulai",
-  "versionName": "1.0",
-  "versionCode": 1,
-  "updatedAt": null,
+  "versionName": "1.0.36",
+  "versionCode": 37,
+  "updatedAt": "2026-12-17T16:45:37.651423+00:00",
   "minAndroid": "Android 6.0+",
   "fileSize": null,
-  "published": false,
-  "downloadUrl": "",
+  "published": true,
+  "downloadUrl": "https://github.com/fatteh-gans/fatteh/releases/latest/download/app-release.apk",
   "changelog": [
-    "Informasi rilis awal DarkSoul AI."
+    "Pembaruan DarkSoul AI terbaru."
   ]
-}
+}\n
