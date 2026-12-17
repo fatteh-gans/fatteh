@@ -1,0 +1,97 @@
+name: DarkSoul Isolated File Runner
+
+on:
+  workflow_dispatch:
+    inputs:
+      path:
+        description: Repository-relative Python or Node.js file path
+        required: true
+        type: string
+      runtime:
+        description: Runtime
+        required: true
+        type: choice
+        options:
+          - python
+          - node
+
+permissions:
+  contents: read
+
+concurrency:
+  group: darksoul-run-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  run-file:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Validate target
+        shell: bash
+        env:
+          TARGET_PATH: ${{ inputs.path }}
+          RUNTIME: ${{ inputs.runtime }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TARGET_PATH" =~ ^[A-Za-z0-9_./-]+$ ]] || [[ "$TARGET_PATH" == /* ]] || [[ "$TARGET_PATH" == *$'\n'* ]]; then
+            echo "Invalid file path."
+            exit 2
+          fi
+          if [[ "$TARGET_PATH" == *".."* || "$TARGET_PATH" == *".git"* || "$TARGET_PATH" == *".github"* || "$TARGET_PATH" == *".env"* ]]; then
+            echo "Protected path."
+            exit 2
+          fi
+          case "$RUNTIME:$TARGET_PATH" in
+            python:*.py|node:*.js|node:*.mjs|node:*.cjs) ;;
+            *) echo "Runtime and file extension do not match."; exit 2 ;;
+          esac
+          if [[ ! -f "$TARGET_PATH" || -L "$TARGET_PATH" ]]; then
+            echo "Target must be a regular file, not a symlink."
+            exit 2
+          fi
+          RESOLVED="$(realpath "$TARGET_PATH")"
+          case "$RESOLVED" in
+            "$GITHUB_WORKSPACE"/*) ;;
+            *) echo "Target is outside the repository."; exit 2 ;;
+          esac
+          SIZE="$(stat -c '%s' "$TARGET_PATH")"
+          if (( SIZE > 262144 )); then
+            echo "File exceeds 256 KB."
+            exit 2
+          fi
+
+      - name: Execute in restricted container
+        shell: bash
+        env:
+          TARGET_PATH: ${{ inputs.path }}
+          RUNTIME: ${{ inputs.runtime }}
+        run: |
+          set -euo pipefail
+          IMAGE="python:3.12-alpine"
+          if [[ "$RUNTIME" == "node" ]]; then IMAGE="node:22-alpine"; fi
+          set +e
+          timeout 60s docker run --rm \
+            --network none \
+            --read-only \
+            --tmpfs /tmp:rw,noexec,nosuid,size=32m \
+            --memory=256m --cpus=0.5 --pids-limit=64 \
+            --cap-drop=ALL --security-opt=no-new-privileges \
+            --user 65534:65534 \
+            -e PYTHONDONTWRITEBYTECODE=1 \
+            -v "$GITHUB_WORKSPACE:/workspace:ro" \
+            -w /workspace "$IMAGE" \
+            sh -lc 'if [ "$1" = "python" ]; then exec python "$2"; else exec node "$2"; fi' \
+            runner "$RUNTIME" "$TARGET_PATH" \
+            > "$RUNNER_TEMP/darksoul-output.log" 2>&1
+          STATUS=$?
+          set -e
+          head -c 12000 "$RUNNER_TEMP/darksoul-output.log" || true
+          echo
+          echo "Runner exit code: $STATUS"
+          exit "$STATUS"
