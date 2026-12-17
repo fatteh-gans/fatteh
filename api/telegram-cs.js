@@ -492,7 +492,8 @@ async function handleLyricsText(token, chatId, text) {
 
 async function handleCallback(token, callback) {
   const chatId = String(callback.message?.chat?.id || "");
-  if (chatId !== String(process.env.TELEGRAM_ADMIN_CHAT_ID || "")) return;
+  const adminChatId = String(process.env.TELEGRAM_ADMIN_CHAT_ID || "");
+  if (chatId !== adminChatId || String(callback.from?.id || "") !== adminChatId) return;
   const data = String(callback.data || "");
   const messageId = callback.message?.message_id;
   try {
@@ -642,7 +643,8 @@ module.exports = async (req, res) => {
     if (typeof update === "string") update = JSON.parse(update);
 
     if (update.callback_query) {
-      if (String(update.callback_query.message?.chat?.id || "") === adminChatId) {
+      if (String(update.callback_query.message?.chat?.id || "") === adminChatId &&
+          String(update.callback_query.from?.id || "") === adminChatId) {
         await handleCallback(token, update.callback_query);
       }
       return send(res, 200, { ok: true });
@@ -651,7 +653,7 @@ module.exports = async (req, res) => {
     const message = update.message;
     if (!message?.text || !message?.chat?.id) return send(res, 200, { ok: true });
     const chatId = String(message.chat.id);
-    if (chatId !== adminChatId) return send(res, 200, { ok: true });
+    if (chatId !== adminChatId || String(message.from?.id || "") !== adminChatId) return send(res, 200, { ok: true });
 
     if (message.reply_to_message?.message_id) {
       await telegramReplyToVisitor(token, chatId, Number(message.reply_to_message.message_id), message.text);
