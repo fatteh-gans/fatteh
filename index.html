@@ -1300,7 +1300,7 @@ async function githubWriteRequest(payload) {
 async function requestTelegramApproval(actionType, payload, summary, statusNode) {
   if (!authSession?.access_token) throw new Error("Login Owner terlebih dahulu.");
   const headers = { "Content-Type": "application/json", Authorization: "Bearer " + authSession.access_token };
-  const response = await fetch("https://fatteh.vercel.app/api/action-approval", {
+  const response = await fetch("https://fatteh.vercel.app/api/telegram-cs?approval=1", {
     method: "POST", headers, body: JSON.stringify({ action_type: actionType, payload, summary })
   });
   const created = await response.json().catch(() => ({}));
@@ -1309,7 +1309,7 @@ async function requestTelegramApproval(actionType, payload, summary, statusNode)
   const deadline = Date.now() + 10 * 60 * 1000;
   while (Date.now() < deadline) {
     await new Promise(resolve => setTimeout(resolve, 2500));
-    const check = await fetch("https://fatteh.vercel.app/api/action-approval?id=" + encodeURIComponent(created.approval_id), { headers, cache: "no-store" });
+    const check = await fetch("https://fatteh.vercel.app/api/telegram-cs?approval=1?id=" + encodeURIComponent(created.approval_id), { headers, cache: "no-store" });
     const data = await check.json().catch(() => ({}));
     if (!check.ok) throw new Error(data.error || "Gagal memeriksa status persetujuan.");
     const state = data.approval?.status;
