@@ -1322,7 +1322,7 @@ async function requestTelegramApproval(actionType, payload, summary, statusNode)
 
 function addGithubProposalControl(proposal) {
   const bubble = chatBox.lastElementChild;
-  if (!bubble || !authSession?.access_token) return;
+  if (!bubble) return;
   const action = proposal.action || "write_file";
   const labels = { write_file: "membuat atau mengedit", delete_file: "menghapus", rename_file: "mengganti nama/memindahkan", create_pull_request: "membuat Pull Request", create_repository: "membuat repository" };
   const panel = document.createElement("div");
@@ -1349,17 +1349,25 @@ function addGithubProposalControl(proposal) {
   }
   const button = document.createElement("button");
   button.type = "button";
-  button.textContent = "Konfirmasi & jalankan";
+  button.textContent = authSession?.access_token ? "Konfirmasi & jalankan" : "Login Owner terlebih dahulu";
   button.style.cssText = "margin-top:10px;padding:9px 12px;border:0;border-radius:8px;cursor:pointer";
   const status = document.createElement("div");
   status.style.cssText = "margin-top:8px;font-size:13px";
+  if (!authSession?.access_token) {
+    button.disabled = true;
+    status.textContent = "Sesi login Owner belum terbaca. Login terlebih dahulu, lalu kirim ulang permintaan.";
+    panel.append(button, status);
+    bubble.append(panel);
+    scrollChat();
+    return;
+  }
   button.addEventListener("click", async () => {
     button.disabled = true;
     status.textContent = "Mengirim permintaan persetujuan ke Telegram...";
     try {
-      await requestTelegramApproval("github", proposal, "Aksi GitHub: " + (labels[action] || action) + " · " + target + " · " + (proposal.repository || "repository baru"), status);
+      const approvalId = await requestTelegramApproval("github", proposal, "Aksi GitHub: " + (labels[action] || action) + " · " + target + " · " + (proposal.repository || "repository baru"), status);
       status.textContent = "Disetujui melalui Telegram. Menjalankan tindakan GitHub...";
-      const result = await githubWriteRequest({ ...proposal, confirm: true });
+      const result = await githubWriteRequest({ ...proposal, confirm: true, approval_id: approvalId });
       if (action === "create_repository") status.textContent = "Repository berhasil dibuat: " + result.html_url + (result.private ? " (private)" : " (public)");
       else if (action === "create_pull_request") status.textContent = "Draft Pull Request berhasil dibuat: " + result.url;
       else if (action === "delete_file") status.textContent = "File berhasil dihapus dari branch " + result.branch + ". Commit: " + String(result.commit_sha || "").slice(0, 10);
@@ -1446,9 +1454,9 @@ function addVpsProposalControl(proposal) {
           if (task === "update_project") payload.replace = proposal.replace === true;
         }
       }
-      await requestTelegramApproval("vps", payload, "Aksi VPS: " + labels[task] + (projectTask ? " · " + projectName + " · " + files.length + " file" : ""), status);
+      const approvalId = await requestTelegramApproval("vps", payload, "Aksi VPS: " + labels[task] + (projectTask ? " · " + projectName + " · " + files.length + " file" : ""), status);
       status.textContent = "Disetujui melalui Telegram. Mengirim tugas ke antrean VPS...";
-      const queued = await vpsRequest(payload);
+      const queued = await vpsRequest({ ...payload, approval_id: approvalId });
       status.textContent = "Perintah #" + queued.command_id + " masuk antrean. Menunggu agent VPS...";
       button.textContent = "Terkirim";
       for (let attempt = 0; attempt < 20; attempt++) {
