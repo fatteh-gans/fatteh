@@ -279,8 +279,8 @@ function buildRecallContext(conversations) {
 
 function extractOwnerActionProposal(reply, owner) {
   if (!owner || typeof reply !== "string") return null;
-  const github = reply.match(/\\[\\[FATTSXION_GITHUB_PROPOSAL\\]\\]([\\s\\S]*?)\\[\\[\\/FATTSXION_GITHUB_PROPOSAL\\]\\]/);
-  const vps = reply.match(/\\[\\[FATTSXION_VPS_PROPOSAL\\]\\]([\\s\\S]*?)\\[\\[\\/FATTSXION_VPS_PROPOSAL\\]\\]/);
+  const github = reply.match(/\[\[FATTSXION_GITHUB_PROPOSAL\]\]([\s\S]*?)\[\[\/FATTSXION_GITHUB_PROPOSAL\]\]/);
+  const vps = reply.match(/\[\[FATTSXION_VPS_PROPOSAL\]\]([\s\S]*?)\[\[\/FATTSXION_VPS_PROPOSAL\]\]/);
   if (github && vps) throw new Error("AI mengirim lebih dari satu proposal tindakan. Pisahkan menjadi permintaan.");
   const match = github || vps;
   if (!match) return null;
@@ -291,10 +291,10 @@ function extractOwnerActionProposal(reply, owner) {
     const action = proposal.action || "write_file";
     const safePath = value => typeof value === "string" && value.length > 0 && value.length <= 500 &&
       !value.startsWith("/") && !value.split("/").some(part => !part || part === "." || part === "..") &&
-      !/(^|\\/)(\\.env(?:\\..*)?|.*\\.(?:pem|key)|secrets?|credentials?|\\.git)(\\/|$)/i.test(value);
+      !/(^|\/)(\.env(?:\..*)?|.*\.(?:pem|key)|secrets?|credentials?|\.git)(\/|$)/i.test(value);
     const valid = action === "create_repository"
       ? typeof proposal.name === "string" && /^[A-Za-z0-9_.-]{1,100}$/.test(proposal.name)
-      : typeof proposal.repository === "string" && /^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/.test(proposal.repository) &&
+      : typeof proposal.repository === "string" && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(proposal.repository) &&
         ((action === "write_file" && safePath(proposal.path) && typeof proposal.content === "string" && proposal.content.length <= 400000 && typeof proposal.message === "string") ||
          (action === "delete_file" && safePath(proposal.path) && typeof proposal.message === "string") ||
          (action === "rename_file" && safePath(proposal.path) && safePath(proposal.new_path) && proposal.path !== proposal.new_path && typeof proposal.message === "string") ||
@@ -310,7 +310,7 @@ function extractOwnerActionProposal(reply, owner) {
     (Array.isArray(proposal.files) && proposal.files.length >= 1 && proposal.files.length <= 40 &&
       proposal.files.every(file => file && typeof file.path === "string" && file.path.length <= 160 &&
         !file.path.startsWith("/") && !file.path.split("/").some(part => !part || part === "." || part === "..") &&
-        !/(^|\\/)(\\.env(?:\\..*)?|.*\\.(?:pem|key)|secrets?|credentials?|\\.git)(\\/|$)/i.test(file.path) &&
+        !/(^|\/)(\.env(?:\..*)?|.*\.(?:pem|key)|secrets?|credentials?|\.git)(\/|$)/i.test(file.path) &&
         typeof file.content === "string" && file.content.length <= 100000) &&
       (task !== "update_project" || proposal.replace === true));
   if (!readOnly.includes(task) && !(projectTask && projectName && filesValid)) throw new Error("Proposal VPS tidak lolos validasi server.");
