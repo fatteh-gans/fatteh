@@ -119,7 +119,7 @@ jobs:
               "downloadUrl": "https://github.com/fatteh-gans/fatteh/releases/latest/download/app-release.apk",
               "changelog": ["Pembaruan DarkSoul AI terbaru."]
           })
-          path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\\n")
+          path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
           PY
 
       - name: Commit release manifest
