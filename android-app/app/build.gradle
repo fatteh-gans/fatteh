@@ -10,8 +10,25 @@ android {
         applicationId 'com.fattsxion.darksoulai'
         minSdk 23
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        versionCode (project.findProperty('versionCode') ?: '2').toInteger()
+        versionName (project.findProperty('versionName') ?: '1.0.1')
+    }
+
+    signingConfigs {
+        darksoulRelease {
+            storeFile file('darksoul-release.jks')
+            storePassword System.getenv('DARKSOUL_KEYSTORE_PASSWORD')
+            keyAlias System.getenv('DARKSOUL_KEY_ALIAS') ?: 'darksoul-release'
+            keyPassword System.getenv('DARKSOUL_KEYSTORE_PASSWORD')
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.darksoulRelease
+            minifyEnabled false
+            shrinkResources false
+        }
     }
 }
 
