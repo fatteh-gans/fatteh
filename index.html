@@ -635,6 +635,17 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
 
 
 
+
+.apk-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+.apk-info-item{background:#111b31;border:1px solid var(--border);border-radius:12px;padding:13px}
+.apk-info-item span{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}
+.apk-info-item strong{display:block;color:#eaf2ff;font-size:14px;overflow-wrap:anywhere}
+.apk-release-status{padding:12px;border:1px solid var(--border);border-radius:12px;background:#111b31;color:#cbd8f0;font-size:13px;line-height:1.5}
+.apk-download-button{display:inline-flex;align-items:center;justify-content:center;margin-top:14px;padding:12px 18px;border:0;border-radius:11px;background:linear-gradient(100deg,#168fe9,#8555ef);color:white;font-weight:800;text-decoration:none}
+.apk-download-button[aria-disabled="true"]{opacity:.45;pointer-events:none}
+.apk-changelog{padding-left:20px;color:#cbd8f0;font-size:13px;line-height:1.8}
+@media(max-width:520px){.apk-info-grid{grid-template-columns:1fr 1fr}}
+
 </style>
 </head>
 
@@ -733,6 +744,7 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
   <nav class="page-tabs" role="tablist" aria-label="Navigasi halaman">
     <button class="page-tab active" id="tabAi" type="button" role="tab" aria-selected="true">☠️ DarkSoul AI</button>
     <button class="page-tab" id="tabNames" type="button" role="tab" aria-selected="false">👥 Pengguna</button>
+    <button class="page-tab" id="tabApk" type="button" role="tab" aria-selected="false">📲 Info & Update APK</button>
     <button class="page-tab" id="tabDonate" type="button" role="tab" aria-selected="false">💙 Donasi Developer</button>
   </nav>
 
@@ -833,6 +845,28 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
     </p>
   </section>
   </div>
+
+  <section class="page-tab-panel" id="apkTabPanel" role="tabpanel" hidden>
+    <section class="card">
+      <h2 class="section-title">📲 DarkSoul AI Android</h2>
+      <p class="muted">Pusat informasi versi dan pembaruan aplikasi resmi DarkSoul AI.</p>
+      <div class="apk-info-grid">
+        <div class="apk-info-item"><span>Versi terbaru</span><strong id="apkVersion">Memuat...</strong></div>
+        <div class="apk-info-item"><span>Build</span><strong id="apkBuild">-</strong></div>
+        <div class="apk-info-item"><span>Terakhir diperbarui</span><strong id="apkUpdatedAt">-</strong></div>
+        <div class="apk-info-item"><span>Ukuran file</span><strong id="apkFileSize">-</strong></div>
+        <div class="apk-info-item"><span>Android minimum</span><strong id="apkMinAndroid">-</strong></div>
+        <div class="apk-info-item"><span>Status rilis</span><strong id="apkReleaseState">Memeriksa...</strong></div>
+      </div>
+      <div class="apk-release-status" id="apkReleaseStatus" aria-live="polite">Memeriksa informasi rilis terbaru...</div>
+      <a class="apk-download-button" id="apkDownloadButton" href="https://github.com/fatteh-gans/fatteh/releases" target="_blank" rel="noopener noreferrer" aria-disabled="true">APK belum tersedia</a>
+    </section>
+    <section class="card">
+      <h2 class="section-title">📝 Catatan Pembaruan</h2>
+      <ul class="apk-changelog" id="apkChangelog"><li>Memuat catatan pembaruan...</li></ul>
+      <p class="muted">Informasi versi ini diperbarui dari pusat rilis DarkSoul.</p>
+    </section>
+  </section>
 
   <section class="page-tab-panel" id="donateTabPanel" role="tabpanel" hidden>
     <section class="card donate">
@@ -2194,11 +2228,61 @@ $("chatForm").addEventListener("submit", async event => {
   }
 });
 
+
+async function loadApkReleaseInfo() {
+  const status = document.getElementById("apkReleaseStatus");
+  const download = document.getElementById("apkDownloadButton");
+  const changelog = document.getElementById("apkChangelog");
+  try {
+    const response = await fetch("https://fatteh-gans.github.io/fatteh/apk-update.json?t=" + Date.now(), { cache: "no-store" });
+    if (!response.ok) throw new Error("Informasi rilis belum dapat dimuat.");
+    const data = await response.json();
+    document.getElementById("apkVersion").textContent = data.versionName || "-";
+    document.getElementById("apkBuild").textContent = data.versionCode == null ? "-" : String(data.versionCode);
+    document.getElementById("apkUpdatedAt").textContent = data.updatedAt || "Belum ada tanggal rilis";
+    document.getElementById("apkFileSize").textContent = data.fileSize || "Belum tersedia";
+    document.getElementById("apkMinAndroid").textContent = data.minAndroid || "-";
+    document.getElementById("apkReleaseState").textContent = data.published ? "Tersedia" : "Belum dirilis";
+    status.textContent = data.published
+      ? "Versi terbaru DarkSoul AI tersedia. Unduh hanya dari tautan rilis resmi."
+      : "Belum ada file APK yang dipublikasikan. Informasi versi akan tampil otomatis setelah rilis resmi diterbitkan.";
+    changelog.replaceChildren();
+    (Array.isArray(data.changelog) ? data.changelog : []).forEach(item => {
+      const li = document.createElement("li");
+      li.textContent = String(item);
+      changelog.append(li);
+    });
+    if (!changelog.children.length) {
+      const li = document.createElement("li");
+      li.textContent = "Belum ada catatan pembaruan.";
+      changelog.append(li);
+    }
+    let safeUrl = "";
+    try {
+      const parsed = new URL(data.downloadUrl || "");
+      if (parsed.protocol === "https:" && data.published === true) safeUrl = parsed.href;
+    } catch {}
+    if (safeUrl) {
+      download.href = safeUrl;
+      download.textContent = "⬇️ Download APK terbaru";
+      download.setAttribute("aria-disabled", "false");
+    } else {
+      download.href = "https://github.com/fatteh-gans/fatteh/releases";
+      download.textContent = "APK belum tersedia";
+      download.setAttribute("aria-disabled", "true");
+    }
+  } catch (error) {
+    status.textContent = error.message || "Gagal memuat informasi APK.";
+    document.getElementById("apkReleaseState").textContent = "Tidak diketahui";
+  }
+}
+
 function activatePageTab(activeTab, activePanel) {
   const tabs = [
     ["tabAi", "aiTabPanel"],
     ["tabDonate", "donateTabPanel"],
-    ["tabNames", "namesTabPanel"]
+    ["tabNames", "namesTabPanel"],
+    ["tabApk", "apkTabPanel"]
   ];
   tabs.forEach(([tabId, panelId]) => {
     const active = tabId === activeTab;
@@ -2212,6 +2296,10 @@ function activatePageTab(activeTab, activePanel) {
 $("tabAi").addEventListener("click", () => activatePageTab("tabAi", "aiTabPanel"));
 $("tabDonate").addEventListener("click", () => activatePageTab("tabDonate", "donateTabPanel"));
 $("tabNames").addEventListener("click", () => activatePageTab("tabNames", "namesTabPanel"));
+$("tabApk").addEventListener("click", () => {
+  activatePageTab("tabApk", "apkTabPanel");
+  loadApkReleaseInfo();
+});
 
 async function loadVisitorNames() {
   const list = $("visitorNamesList");
