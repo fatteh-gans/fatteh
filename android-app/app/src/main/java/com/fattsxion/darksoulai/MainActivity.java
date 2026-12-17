@@ -19,6 +19,8 @@ import android.webkit.WebViewClient;
 
 import androidx.webkit.WebViewAssetLoader;
 
+import org.json.JSONObject;
+
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.File;
@@ -157,6 +159,66 @@ public class MainActivity extends Activity {
 
         webView.loadUrl("https://appassets.androidplatform.net/assets/index.html");
         checkForFrontendUpdates();
+        checkForApkUpdate();
+    }
+
+
+    private void checkForApkUpdate() {
+        updateExecutor.execute(() -> {
+            HttpURLConnection connection = null;
+            try {
+                URL manifestUrl = new URL("https://fatteh-gans.github.io/fatteh/apk-update.json");
+                connection = (HttpURLConnection) manifestUrl.openConnection();
+                connection.setConnectTimeout(10000);
+                connection.setReadTimeout(10000);
+                connection.setInstanceFollowRedirects(true);
+                connection.setRequestProperty("Cache-Control", "no-cache");
+                if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) return;
+                if (!"fatteh-gans.github.io".equalsIgnoreCase(connection.getURL().getHost())) return;
+
+                StringBuilder body = new StringBuilder();
+                try (InputStream input = new BufferedInputStream(connection.getInputStream())) {
+                    byte[] buffer = new byte[4096];
+                    int count;
+                    while ((count = input.read(buffer)) != -1) {
+                        body.append(new String(buffer, 0, count, java.nio.charset.StandardCharsets.UTF_8));
+                        if (body.length() > 100000) return;
+                    }
+                }
+
+                JSONObject release = new JSONObject(body.toString());
+                if (!release.optBoolean("published", false)) return;
+                int latestCode = release.optInt("versionCode", 0);
+                int currentCode = getPackageManager()
+                        .getPackageInfo(getPackageName(), 0).versionCode;
+                String latestName = release.optString("versionName", "terbaru");
+                String downloadUrl = release.optString("downloadUrl", "");
+                Uri uri = Uri.parse(downloadUrl);
+                if (latestCode <= currentCode || !"https".equalsIgnoreCase(uri.getScheme())
+                        || !"github.com".equalsIgnoreCase(uri.getHost())) return;
+
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    new AlertDialog.Builder(MainActivity.this)
+                            .setTitle("Pembaruan DarkSoul AI tersedia")
+                            .setMessage("Versi " + latestName + " sudah tersedia. Buka halaman rilis resmi untuk mengunduh dan memasangnya?")
+                            .setNegativeButton("Nanti", (dialog, which) -> dialog.dismiss())
+                            .setPositiveButton("Lihat update", (dialog, which) -> {
+                                Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+                                try {
+                                    startActivity(intent);
+                                } catch (Exception ignored) {
+                                    // No browser available.
+                                }
+                            })
+                            .show();
+                });
+            } catch (Exception error) {
+                android.util.Log.d("DarkSoulUpdater", "Pemeriksaan update APK dilewati: " + error.getMessage());
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        });
     }
 
     private boolean isAllowedFrontendFile(String name) {
