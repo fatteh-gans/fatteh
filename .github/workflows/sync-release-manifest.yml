@@ -1,0 +1,60 @@
+name: Sync DarkSoul Release to Website
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  sync-release:
+    if: github.event.release.prerelease == false
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Update website release manifest
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_NAME: ${{ github.event.release.name }}
+          RELEASE_BODY: ${{ github.event.release.body }}
+          RELEASE_PUBLISHED_AT: ${{ github.event.release.published_at }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
+          RELEASE_ASSETS: ${{ toJson(github.event.release.assets) }}
+        run: |
+          python - <<'PY'
+          import json, os, pathlib, re
+          tag = os.environ["RELEASE_TAG"]
+          version = tag.removeprefix("v")
+          assets = json.loads(os.environ.get("RELEASE_ASSETS") or "[]")
+          apk = next((a for a in assets if a.get("name", "").lower().endswith(".apk")), None)
+          old_path = pathlib.Path("apk-update.json")
+          data = json.loads(old_path.read_text()) if old_path.exists() else {}
+          body = (os.environ.get("RELEASE_BODY") or "").strip()
+          changelog = [line.strip().lstrip("-*• ").strip() for line in body.splitlines() if line.strip()]
+          changelog = [line for line in changelog if not line.lower().startswith("**full changelog**")]
+          data.update({
+              "appName": "DarkSoul AI",
+              "packageName": "com.fattsxion.darksoulai",
+              "versionName": version,
+              "versionCode": int(data.get("versionCode", 0)) + 1,
+              "updatedAt": os.environ.get("RELEASE_PUBLISHED_AT") or "",
+              "minAndroid": data.get("minAndroid") or "Android 6.0+",
+              "fileSize": (f'{apk["size"] / (1024 * 1024):.1f} MB' if apk else None),
+              "published": True,
+              "downloadUrl": (apk.get("browser_download_url") if apk else os.environ.get("RELEASE_URL", "")),
+              "releaseUrl": os.environ.get("RELEASE_URL", ""),
+              "changelog": changelog or [os.environ.get("RELEASE_NAME") or f"DarkSoul AI {tag}"]
+          })
+          old_path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\\n")
+          PY
+
+      - name: Commit website release manifest
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "chore: sync published DarkSoul release to website"
+          file_pattern: apk-update.json
