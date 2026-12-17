@@ -583,6 +583,7 @@ async function handleCallback(token, callback) {
     }
     await telegramCall(token, "answerCallbackQuery", { callback_query_id: callback.id });
   } catch (error) {
+    console.error("Telegram callback error:", error.message);
     await telegramCall(token, "answerCallbackQuery", {
       callback_query_id: callback.id,
       text: String(error.message || "Aksi gagal").slice(0, 180),
