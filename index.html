@@ -1597,6 +1597,57 @@ function setAuthSession(session, user) {
   }
 }
 
+async function refreshSupabaseSession(config) {
+  if (!authSession?.refresh_token) throw new Error("Refresh token tidak tersedia.");
+  const response = await fetch(config.supabaseUrl.replace(/\\/+$/, "") + "/auth/v1/token?grant_type=refresh_token", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: config.publishableKey },
+    body: JSON.stringify({ refresh_token: authSession.refresh_token })
+  });
+  const refreshed = await response.json().catch(() => ({}));
+  if (!response.ok || !refreshed.access_token) {
+    throw new Error(refreshed.msg || refreshed.message || "Sesi login sudah berakhir. Login kembali.");
+  }
+  authSession = refreshed;
+  localStorage.setItem("fattsxion_auth_session", JSON.stringify(authSession));
+  return authSession;
+}
+
+async function restoreAuthSession() {
+  if (!authSession?.access_token) return;
+  try {
+    const configResponse = await fetch("https://fatteh.vercel.app/api/auth-config", { cache: "no-store" });
+    const config = await configResponse.json().catch(() => ({}));
+    if (!configResponse.ok || !config.supabaseUrl || !config.publishableKey) {
+      throw new Error(config.error || "Konfigurasi autentikasi tidak tersedia.");
+    }
+    const expiresAt = Number(authSession.expires_at || 0);
+    if (authSession.refresh_token && expiresAt && expiresAt * 1000 < Date.now() + 90000) {
+      await refreshSupabaseSession(config);
+    }
+    const userUrl = config.supabaseUrl.replace(/\\/+$/, "") + "/auth/v1/user";
+    let userResponse = await fetch(userUrl, {
+      headers: { apikey: config.publishableKey, Authorization: "Bearer " + authSession.access_token },
+      cache: "no-store"
+    });
+    if (!userResponse.ok && authSession.refresh_token) {
+      await refreshSupabaseSession(config);
+      userResponse = await fetch(userUrl, {
+        headers: { apikey: config.publishableKey, Authorization: "Bearer " + authSession.access_token },
+        cache: "no-store"
+      });
+    }
+    const user = await userResponse.json().catch(() => ({}));
+    if (!userResponse.ok || !user.id) throw new Error("Sesi login tidak valid. Silakan login kembali.");
+    setAuthSession(authSession, user);
+    await Promise.all([loadHistory(), loadQuota()]);
+  } catch (error) {
+    setAuthSession(null, null);
+    $("authStatus").textContent = (error.message || "Sesi login berakhir.") + " Login ulang sebagai Owner.";
+    await Promise.all([loadHistory(), loadQuota()]);
+  }
+}
+
 async function startSocialLogin(provider) {
   const status = $("authStatus");
   const buttons = [$("googleLoginBtn"), $("githubLoginBtn")];
@@ -1740,7 +1791,7 @@ if (authSession?.access_token) {
   $("githubLoginBtn").hidden = true;
   $("authStatus").textContent = "Memulihkan sesi login...";
   $("githubConnectBtn").hidden = false;
-  refreshGithubConnection().catch(error => console.warn("GitHub connection:", error));
+  restoreAuthSession().catch(error => console.warn("Session restore:", error));
 }
 
 
