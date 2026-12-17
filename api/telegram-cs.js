@@ -1,3 +1,4 @@
+const actionApprovalHandler = require("../lib/action-approval");
 const crypto = require("crypto");
 
 function send(res, status, data) {
@@ -590,6 +591,7 @@ async function handleCallback(token, callback) {
 }
 
 module.exports = async (req, res) => {
+  if (String(req.query?.approval || "") === "1") return actionApprovalHandler(req, res);
   if (req.method === "GET") {
     const checks = {
       botToken: Boolean(process.env.TELEGRAM_BOT_TOKEN),
