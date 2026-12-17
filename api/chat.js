@@ -1,6 +1,7 @@
 const { getGithubToken } = require("./_github-user");
 const AI_PERSONALIZATION = require("../config/ai-personalization.json");
 const DARKSOUL_ORIGINAL_PERSONALITY = require("../config/darksoul-original-personality.json");
+const createTelegramApproval = require("../lib/create-telegram-approval");
 
 const ALLOWED_ORIGINS = [
   "https://fattsxion.my.id",
@@ -274,6 +275,54 @@ function buildRecallContext(conversations) {
   }
 
   return sections.join("\n\n");
+}
+
+function extractOwnerActionProposal(reply, owner) {
+  if (!owner || typeof reply !== "string") return null;
+  const github = reply.match(/\\[\\[FATTSXION_GITHUB_PROPOSAL\\]\\]([\\s\\S]*?)\\[\\[\\/FATTSXION_GITHUB_PROPOSAL\\]\\]/);
+  const vps = reply.match(/\\[\\[FATTSXION_VPS_PROPOSAL\\]\\]([\\s\\S]*?)\\[\\[\\/FATTSXION_VPS_PROPOSAL\\]\\]/);
+  if (github && vps) throw new Error("AI mengirim lebih dari satu proposal tindakan. Pisahkan menjadi permintaan.");
+  const match = github || vps;
+  if (!match) return null;
+  let proposal;
+  try { proposal = JSON.parse(match[1].trim()); } catch { throw new Error("Proposal AI bukan JSON yang valid."); }
+  if (!proposal || typeof proposal !== "object" || Array.isArray(proposal)) throw new Error("Format proposal AI tidak valid.");
+  if (github) {
+    const action = proposal.action || "write_file";
+    const safePath = value => typeof value === "string" && value.length > 0 && value.length <= 500 &&
+      !value.startsWith("/") && !value.split("/").some(part => !part || part === "." || part === "..") &&
+      !/(^|\\/)(\\.env(?:\\..*)?|.*\\.(?:pem|key)|secrets?|credentials?|\\.git)(\\/|$)/i.test(value);
+    const valid = action === "create_repository"
+      ? typeof proposal.name === "string" && /^[A-Za-z0-9_.-]{1,100}$/.test(proposal.name)
+      : typeof proposal.repository === "string" && /^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/.test(proposal.repository) &&
+        ((action === "write_file" && safePath(proposal.path) && typeof proposal.content === "string" && proposal.content.length <= 400000 && typeof proposal.message === "string") ||
+         (action === "delete_file" && safePath(proposal.path) && typeof proposal.message === "string") ||
+         (action === "rename_file" && safePath(proposal.path) && safePath(proposal.new_path) && proposal.path !== proposal.new_path && typeof proposal.message === "string") ||
+         (action === "create_pull_request" && typeof proposal.title === "string" && proposal.title.trim().length > 0));
+    if (!valid) throw new Error("Proposal GitHub tidak lolos validasi server.");
+    return { actionType: "github", payload: proposal, summary: "Aksi GitHub: " + action + " · " + (proposal.repository || proposal.name) + " · " + (proposal.path || "") };
+  }
+  const task = proposal.task;
+  const readOnly = ["status", "disk", "memory", "processes", "pwd", "list_projects", "tools", "cpu", "network", "ports", "agent_logs", "docker", "services"];
+  const projectTask = ["create_project", "update_project", "inspect_project", "preview_project"].includes(task);
+  const projectName = typeof proposal.project_name === "string" && /^[a-z0-9][a-z0-9_-]{1,39}$/.test(proposal.project_name);
+  const filesValid = ["inspect_project", "preview_project"].includes(task) ||
+    (Array.isArray(proposal.files) && proposal.files.length >= 1 && proposal.files.length <= 40 &&
+      proposal.files.every(file => file && typeof file.path === "string" && file.path.length <= 160 &&
+        !file.path.startsWith("/") && !file.path.split("/").some(part => !part || part === "." || part === "..") &&
+        !/(^|\\/)(\\.env(?:\\..*)?|.*\\.(?:pem|key)|secrets?|credentials?|\\.git)(\\/|$)/i.test(file.path) &&
+        typeof file.content === "string" && file.content.length <= 100000) &&
+      (task !== "update_project" || proposal.replace === true));
+  if (!readOnly.includes(task) && !(projectTask && projectName && filesValid)) throw new Error("Proposal VPS tidak lolos validasi server.");
+  const payload = { action: "enqueue", task };
+  if (projectTask) {
+    payload.project_name = proposal.project_name;
+    if (!["inspect_project", "preview_project"].includes(task)) {
+      payload.files = proposal.files;
+      if (task === "update_project") payload.replace = proposal.replace === true;
+    }
+  }
+  return { actionType: "vps", payload, summary: "Aksi VPS: " + task + (projectTask ? " · " + proposal.project_name : "") };
 }
 
 function getLatestUserMessage(messages) {
@@ -1398,6 +1447,17 @@ module.exports = async (req, res) => {
       reply = await callGemini(contents, systemPrompt, selectedModel);
     }
 
+    let actionApproval = null;
+    const actionProposal = extractOwnerActionProposal(reply, owner);
+    if (actionProposal) {
+      actionApproval = await createTelegramApproval(
+        authUser,
+        actionProposal.actionType,
+        actionProposal.payload,
+        actionProposal.summary
+      );
+    }
+
     await saveMessages(
       userId,
       prompt || "[Pengguna mengirim gambar]",
@@ -1406,7 +1466,8 @@ module.exports = async (req, res) => {
 
     return send(res, 200, {
       reply,
-      quota
+      quota,
+      ...(actionApproval ? { action_approval: actionApproval } : {})
     });
 
   } catch (error) {
