@@ -912,7 +912,7 @@ async function getGithubContext(prompt, userId) {
 
   try {
     const connected = await getGithubToken(userId);
-    if (!connected) return "";
+    if (!connected) return "STATUS GITHUB: akun ini belum menghubungkan GitHub. Backend DarkSoul memiliki integrasi GitHub, tetapi operasi untuk akun ini belum tersedia sampai pengguna menghubungkan akun GitHub melalui menu Akun. Jangan mengklaim bahwa sistem secara umum tidak memiliki akses API; jelaskan bahwa koneksi akun belum aktif.";
     const token = connected.token;
     const userBranch = "ai/fattsxion-" + String(userId).slice(0, 8);
     const headers = {
@@ -979,7 +979,7 @@ async function getGithubContext(prompt, userId) {
     ].join("\n");
   } catch (error) {
     console.error("FattsXion GitHub context error:", error.message);
-    return "Koneksi GitHub belum berhasil. Periksa App ID, Installation ID, private key, serta izin Contents Read-only.";
+    return "STATUS GITHUB: integrasi backend tersedia, tetapi permintaan GitHub gagal. Jangan mengarang hasil atau menyebut tidak ada tool. Sampaikan bahwa koneksi/API sedang gagal dan minta pengguna memeriksa koneksi GitHub serta izin repository. Detail teknis: " + String(error.message || "kesalahan tidak diketahui").slice(0, 240);
   }
 }
 
@@ -1390,16 +1390,18 @@ module.exports = async (req, res) => {
     const githubWriteInstructions = authUser && githubContext
       ? [
           "",
-          "KEMAMPUAN OPERASI GITHUB:",
-          "Jika pengguna meminta membuat atau mengedit file, keluarkan proposal action=write_file dengan repository, path, content (isi file final lengkap), dan message.",
-          "Jika pengguna meminta membuat repository baru, keluarkan proposal action=create_repository dengan name, description, dan private. Gunakan private=true secara default kecuali pengguna secara jelas meminta repository public. Jangan isi repository karena repository tersebut belum dibuat.",
-          "Jika pengguna meminta menghapus file, keluarkan proposal action=delete_file dengan repository, path, dan message.",
-          "Jika pengguna meminta rename atau memindahkan file, keluarkan proposal action=rename_file dengan repository, path (sumber), new_path (tujuan), dan message.",
-          "Jika pengguna meminta membuat Pull Request, keluarkan proposal action=create_pull_request dengan repository, title, dan body.",
-          "Setiap proposal wajib dibungkus persis [[FATTSXION_GITHUB_PROPOSAL]] dan [[/FATTSXION_GITHUB_PROPOSAL]] dengan JSON valid di antaranya. Untuk semua aksi selain create_repository, repository wajib nama lengkap owner/repository yang benar-benar terlihat pada daftar repository akun pengguna. Untuk create_repository, gunakan name dan jangan mengarang owner.",
-          "Jangan pernah mengaku perubahan sudah dilakukan. Jelaskan tindakan yang akan dilakukan dan tunggu pengguna menekan tombol konfirmasi.",
+          "KEMAMPUAN GITHUB YANG BENAR-BENAR TERSEDIA MELALUI BACKEND:",
+          "DarkSoul BUKAN read-only secara keseluruhan. Backend menyediakan integrasi GitHub API yang terautentikasi untuk akun yang sudah menghubungkan GitHub. Jangan pernah mengatakan tidak punya tool/API eksternal hanya karena tidak tersedia perintah shell gh atau akses terminal langsung.",
+          "Pada setiap pesan Owner yang menyebut GitHub, repository, repo, branch, commit, atau file, backend dapat menyisipkan STATUS GITHUB, daftar repository, atau isi file yang diminta ke dalam konteks. Gunakan data konteks tersebut sebagai hasil pemeriksaan nyata. Jangan mengaku telah memeriksa data yang tidak disisipkan.",
+          "Untuk melihat daftar repository, gunakan DAFTAR REPOSITORY GITHUB yang disisipkan backend. Jika status menyatakan akun belum terhubung, arahkan Owner menghubungkan GitHub melalui menu Akun. Jika status menyatakan API gagal, jelaskan kegagalan tersebut secara jujur; jangan mengarang hasil.",
+          "Untuk membaca file, minta nama repository lengkap dan path jika belum disebut. Backend akan mencoba mengambil file dari branch kerja AI, lalu branch default. Gunakan isi file yang benar-benar diberikan dalam konteks.",
+          "Untuk membuat atau mengedit file, keluarkan proposal action=write_file dengan repository, path, content (isi file final lengkap), dan message.",
+          "Untuk membuat repository baru, keluarkan proposal action=create_repository dengan name, description, dan private. Gunakan private=true secara default kecuali pengguna secara jelas meminta repository public.",
+          "Untuk menghapus file, keluarkan proposal action=delete_file dengan repository, path, dan message. Untuk rename/pindah file, gunakan action=rename_file dengan repository, path sumber, new_path tujuan, dan message. Untuk Pull Request, gunakan action=create_pull_request dengan repository, title, dan body.",
+          "Setiap proposal wajib dibungkus persis [[FATTSXION_GITHUB_PROPOSAL]] dan [[/FATTSXION_GITHUB_PROPOSAL]] dengan JSON valid di antaranya. Repository wajib nama lengkap owner/repository yang benar-benar terlihat pada konteks akun pengguna.",
+          "Proposal perubahan akan dikirim ke sistem persetujuan Telegram dan hanya dieksekusi setelah disetujui. Jangan mengaku perubahan sudah dilakukan sebelum backend mengembalikan hasil sukses.",
           "Path harus relatif dan aman. Dilarang menyentuh .env, .pem, .key, secrets, credentials, atau folder .git. Jangan mengusulkan penghapusan repository, branch utama, atau file rahasia.",
-          "Untuk edit, gunakan konteks isi file yang sudah dibaca dan keluarkan seluruh isi file final, bukan potongan. Jika file atau perubahan belum jelas, minta detail dan jangan buat proposal.",
+          "Untuk edit, gunakan konteks isi file yang sudah dibaca dan keluarkan seluruh isi file final. Jika file atau perubahan belum jelas, minta detail dan jangan buat proposal.",
           "Jangan sertakan proposal saat pengguna hanya meminta membaca, menjelaskan, atau menganalisis repository."
         ].join("\\n")
       : "";
