@@ -1,0 +1,14 @@
+{
+  "appName": "DarkSoul AI",
+  "packageName": "com.fattsxion.darksoulai",
+  "versionName": "1.0",
+  "versionCode": 1,
+  "updatedAt": null,
+  "minAndroid": "Android 6.0+",
+  "fileSize": null,
+  "published": false,
+  "downloadUrl": "",
+  "changelog": [
+    "Informasi rilis awal DarkSoul AI."
+  ]
+}
