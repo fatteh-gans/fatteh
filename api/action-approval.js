@@ -28,7 +28,8 @@ async function authUser(req) {
   if (!key) throw new Error("Supabase publishable key is missing.");
   const response = await fetch(url + "/auth/v1/user", { headers: { apikey: key, Authorization: "Bearer " + token } });
   const user = await response.json().catch(() => ({}));
-  return response.ok && user.id ? user : null;
+  const ownerEmail = String(process.env.OWNER_EMAIL || "").trim().toLowerCase();
+  return response.ok && user.id && ownerEmail && String(user.email || "").toLowerCase() === ownerEmail ? user : null;
 }
 async function telegram(method, payload) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
