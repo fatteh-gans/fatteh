@@ -1387,6 +1387,7 @@ function addGithubProposalControl(proposal, existingApprovalId) {
   panel.append(button, status);
   bubble.append(panel);
   scrollChat();
+  if (existingApprovalId) button.click();
 }
 
 async function vpsRequest(payload) {
