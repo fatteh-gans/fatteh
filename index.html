@@ -1210,8 +1210,11 @@ async function speakDarkSoul(text, onPlaybackStart) {
 
     if (avatar && typeof avatar.speak === "function") {
       if (avatarStateText) avatarStateText.textContent = "Syaaa sedang berbicara...";
+      const playback = avatar.speak(audioBlob);
+      // Give the avatar audio pipeline time to start before revealing the matching reply.
+      await new Promise(resolve => setTimeout(resolve, 350));
       showReply();
-      await avatar.speak(audioBlob);
+      await playback;
     } else {
       const audioUrl = URL.createObjectURL(audioBlob);
       const audio = new Audio(audioUrl);
