@@ -650,7 +650,7 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
 /* DARKSOUL HUMAN AVATAR + VOICE */
 .avatar-stage{display:flex;align-items:center;gap:18px;padding:16px;margin:14px 0 16px;border:1px solid rgba(145,25,43,.38);border-radius:16px;background:radial-gradient(ellipse at 30% 20%,rgba(111,25,43,.25),transparent 65%),linear-gradient(135deg,#130b10,#080709);overflow:hidden}
 .avatar-portrait{width:132px;height:156px;flex:0 0 132px;display:grid;place-items:center;border-radius:48% 48% 16px 16px;background:radial-gradient(ellipse at 50% 35%,#40202a,#160e14 72%);box-shadow:inset 0 0 25px #0009,0 0 25px #8c1b3540}
-.avatar-portrait svg{width:124px;height:150px;overflow:visible}
+.avatar-portrait svg{width:124px;height:150px;overflow:visible}.avatar-photo{width:100%;height:100%;object-fit:cover;object-position:center 30%;border-radius:inherit;display:block}
 .avatar-copy{min-width:0;flex:1}.avatar-name{font-weight:800;font-size:17px;letter-spacing:1px;color:#f3e8eb}
 .avatar-state{font:12px Arial,sans-serif;color:#c49aa6;margin:6px 0 12px}
 .avatar-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -797,20 +797,9 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
 
 
     <section class="avatar-stage" id="avatarStage" aria-label="Avatar DarkSoul">
-      <div class="avatar-portrait" aria-hidden="true">
-        <svg viewBox="0 0 160 190" role="img">
-          <defs><linearGradient id="skinTone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0c6ad"/><stop offset="1" stop-color="#b8796f"/></linearGradient><linearGradient id="hairTone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#21151b"/><stop offset="1" stop-color="#080709"/></linearGradient></defs>
-          <path d="M28 190 Q30 145 51 139 L109 139 Q132 149 134 190Z" fill="#17131a"/><path d="M58 137 L58 154 Q80 171 102 154 L102 137Z" fill="#b8796f"/>
-          <path d="M33 78 Q25 14 80 12 Q139 13 128 91 L121 145 Q107 160 80 160 Q49 158 37 137Z" fill="url(#hairTone)"/>
-          <path d="M43 76 Q42 34 80 30 Q119 31 119 78 L114 121 Q108 145 80 148 Q51 145 46 120Z" fill="url(#skinTone)"/>
-          <path d="M42 75 Q34 38 60 22 Q88 4 116 29 Q132 45 120 88 Q111 59 96 49 Q73 65 43 60Z" fill="url(#hairTone)"/>
-          <path d="M44 83 Q32 78 36 99 Q40 111 48 105Z M116 83 Q128 78 124 99 Q120 111 112 105Z" fill="#c68f7d"/>
-          <path d="M55 88 Q65 81 73 88 M87 88 Q97 81 105 88" stroke="#4b2b2b" stroke-width="3" fill="none" stroke-linecap="round"/>
-          <ellipse class="eye" cx="65" cy="96" rx="5" ry="3.4" fill="#211820"/><ellipse class="eye" cx="95" cy="96" rx="5" ry="3.4" fill="#211820"/><circle cx="66" cy="95" r="1.2" fill="#fff"/><circle cx="96" cy="95" r="1.2" fill="#fff"/>
-          <path d="M80 96 Q75 111 81 113" stroke="#9d655c" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M70 125 Q80 130 90 125" stroke="#8e414e" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse class="mouth" cx="80" cy="126" rx="7" ry="2.1" fill="#57232e"/>
-          <path d="M45 79 Q39 48 59 36 Q48 70 50 91Z M115 77 Q124 47 105 34 Q117 67 110 91Z" fill="#100b10"/>
-          <path d="M54 151 Q80 164 106 151 L119 190 L41 190Z" fill="#21131b"/><path d="M65 155 L80 174 L95 155" fill="none" stroke="#633044" stroke-width="2"/>
-        </svg>
+      <div class="avatar-portrait">
+        <img class="avatar-photo" src="darksoul-avatar.jpg" alt="Avatar perempuan DarkSoul">
+      </div>
       </div>
       <div class="avatar-copy">
         <div class="avatar-name">DARKSOUL</div>
