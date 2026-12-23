@@ -666,6 +666,18 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
 @keyframes avatar-mouth{from{transform:scaleY(.55)}to{transform:scaleY(1.8)}}
 @media(max-width:480px){.avatar-stage{gap:12px;padding:12px}.avatar-portrait{width:105px;height:132px;flex-basis:105px}.avatar-portrait svg{width:100px;height:126px}.avatar-name{font-size:15px}}
 
+
+/* Syaaa voice call modal */
+.syaaa-call-modal{position:fixed;inset:0;z-index:1500;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.82);backdrop-filter:blur(8px)}
+.syaaa-call-modal[hidden]{display:none}
+.syaaa-call-panel{width:min(760px,100%);max-height:94dvh;overflow:hidden;display:flex;flex-direction:column;background:#100b0e;border:1px solid rgba(185,45,75,.5);border-radius:18px;box-shadow:0 20px 70px #000c}
+.syaaa-call-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border-bottom:1px solid rgba(185,45,75,.28)}
+.syaaa-call-header h2{margin:0;font-size:18px;color:#fff}
+.syaaa-call-header p,.syaaa-call-note{margin:4px 0 0;color:#b9aab0;font-size:12px;line-height:1.45}
+#syaaaCallFrame{display:block;width:100%;height:min(72dvh,680px);min-height:430px;border:0;background:#080608}
+.syaaa-call-note{padding:0 15px 12px}
+@media(max-width:600px){.syaaa-call-modal{padding:0}.syaaa-call-panel{width:100%;height:100dvh;max-height:100dvh;border-radius:0}.syaaa-call-header{padding:12px}.syaaa-call-header h2{font-size:16px}#syaaaCallFrame{height:calc(100dvh - 112px);min-height:0;flex:1}.syaaa-call-note{padding:5px 12px 10px}}
+
 </style>
 </head>
 
@@ -807,6 +819,7 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
         <div class="avatar-controls">
           <label class="avatar-toggle"><input id="avatarVoiceToggle" type="checkbox" checked> Suara aktif</label>
           <button class="avatar-speech-btn" id="avatarReplayBtn" type="button">▶ Tes suara</button>
+          <button class="avatar-speech-btn" id="syaaaCallOpen" type="button" aria-haspopup="dialog">☎ Panggil Syaaa</button>
         </div>
       </div>
     </section>
@@ -944,6 +957,18 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
     </section>
   </section>
 </main>
+
+<!-- Panggilan suara Syaaa: chat teks DarkSoul tetap tersedia terpisah -->
+<section class="syaaa-call-modal" id="syaaaCallModal" role="dialog" aria-modal="true" aria-labelledby="syaaaCallTitle" hidden>
+  <div class="syaaa-call-panel">
+    <div class="syaaa-call-header">
+      <div><h2 id="syaaaCallTitle">☎ Panggilan Syaaa</h2><p>Ngobrol langsung dengan agen suara Syaaa.</p></div>
+      <button class="tool-btn" id="syaaaCallClose" type="button" aria-label="Tutup panggilan">✕</button>
+    </div>
+    <iframe id="syaaaCallFrame" title="Agen suara Syaaa" allow="microphone; autoplay" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <p class="syaaa-call-note">Izinkan akses mikrofon saat browser memintanya. Chat teks DarkSoul tetap bisa digunakan setelah jendela panggilan ditutup.</p>
+  </div>
+</section>
 
 <section class="support-widget" id="customerService" aria-label="Menu kontak">
   <div class="support-popup" id="csVisitorPopup" hidden>
@@ -2722,6 +2747,35 @@ setInterval(loadStats, 30000);
 })();
 
 
+
+
+
+/* Integrasi agen suara Syaaa */
+(function setupSyaaaVoiceCall(){
+  const modal=document.getElementById("syaaaCallModal");
+  const frame=document.getElementById("syaaaCallFrame");
+  const openButton=document.getElementById("syaaaCallOpen");
+  const closeButton=document.getElementById("syaaaCallClose");
+  if(!modal||!frame||!openButton||!closeButton)return;
+  const agentUrl="https://app.talking-avatar.dev/agent/281ecdeb-f241-43f1-92b5-3b20075f28db?embed=1";
+  function openCall(){
+    if(!frame.src)frame.src=agentUrl;
+    modal.hidden=false;
+    document.body.style.overflow="hidden";
+    closeButton.focus();
+  }
+  function closeCall(){
+    modal.hidden=true;
+    document.body.style.overflow="";
+    // Stop microphone/audio when the call panel is closed.
+    frame.src="about:blank";
+    openButton.focus();
+  }
+  openButton.addEventListener("click",openCall);
+  closeButton.addEventListener("click",closeCall);
+  modal.addEventListener("click",event=>{if(event.target===modal)closeCall();});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!modal.hidden)closeCall();});
+})();
 
 </script>
 
