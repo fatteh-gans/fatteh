@@ -661,7 +661,10 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
 .avatar-portrait .eye{transform-box:fill-box;transform-origin:center;animation:avatar-blink 5s infinite}
 .avatar-portrait .mouth{transform-box:fill-box;transform-origin:center;transition:transform .08s ease}
 .avatar-stage.speaking .mouth{animation:avatar-mouth .18s infinite alternate}
+.avatar-stage.speaking .avatar-photo{animation:avatar-photo-talk .32s ease-in-out infinite alternate;filter:brightness(1.08)}
+.avatar-stage.speaking .avatar-portrait{box-shadow:inset 0 0 25px #0009,0 0 30px #d52b594f}
 .avatar-stage.speaking .avatar-state{color:#ff9bb5}
+@keyframes avatar-photo-talk{from{transform:translateY(0) scale(1)}to{transform:translateY(-2px) scale(1.025)}}
 @keyframes avatar-blink{0%,45%,48%,100%{transform:scaleY(1)}46%,47%{transform:scaleY(.08)}}
 @keyframes avatar-mouth{from{transform:scaleY(.55)}to{transform:scaleY(1.8)}}
 @media(max-width:480px){.avatar-stage{gap:12px;padding:12px}.avatar-portrait{width:105px;height:132px;flex-basis:105px}.avatar-portrait svg{width:100px;height:126px}.avatar-name{font-size:15px}}
