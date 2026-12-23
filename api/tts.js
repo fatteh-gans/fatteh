@@ -1,8 +1,23 @@
 const TTS_URL = "https://8001-agrf22vwgfxrajo6xtc5e3lkfy.instabox.tech/tts";
 const MAX_TEXT_LENGTH = 3500;
+const ALLOWED_ORIGINS = new Set([
+  "https://fatteh-gans.github.io",
+  "https://fattsxion.my.id",
+  "https://www.fattsxion.my.id",
+  "https://fatteh.vercel.app",
+  "https://appassets.androidplatform.net"
+]);
 
 module.exports = async (req, res) => {
+  const origin = req.headers.origin || "";
+  if (ALLOWED_ORIGINS.has(origin)) res.setHeader("Access-Control-Allow-Origin", origin);
+  res.setHeader("Vary", "Origin");
   res.setHeader("Cache-Control", "no-store");
+  if (req.method === "OPTIONS") {
+    res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    return res.status(204).end();
+  }
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed." });
