@@ -667,6 +667,16 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
 @media(max-width:480px){.avatar-stage{gap:12px;padding:12px}.avatar-portrait{width:105px;height:132px;flex-basis:105px}.avatar-portrait svg{width:100px;height:126px}.avatar-name{font-size:15px}}
 
 
+/* Syaaa VRM presentation + idle motion */
+.avatar-stage{align-items:center;min-height:248px}
+.avatar-portrait{width:190px;height:228px;flex:0 0 190px;border-radius:46% 46% 18px 18px}
+#talkingAvatarContainer canvas{animation:syaaa-idle 4.8s ease-in-out infinite;transform-origin:50% 82%}
+.avatar-stage.speaking #talkingAvatarContainer canvas{animation:syaaa-talk 1.15s ease-in-out infinite}
+@keyframes syaaa-idle{0%,100%{transform:translateY(0) rotate(-.7deg)}50%{transform:translateY(-5px) rotate(.7deg)}}
+@keyframes syaaa-talk{0%,100%{transform:translateY(0) rotate(-.5deg)}50%{transform:translateY(-3px) rotate(.5deg)}}
+@media(max-width:480px){.avatar-stage{min-height:196px}.avatar-portrait{width:145px;height:180px;flex-basis:145px}}
+@media(prefers-reduced-motion:reduce){#talkingAvatarContainer canvas{animation:none!important}}
+ 
 /* Syaaa voice call modal */
 .syaaa-call-modal{position:fixed;inset:0;z-index:1500;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.82);backdrop-filter:blur(8px)}
 .syaaa-call-modal[hidden]{display:none}
@@ -1177,6 +1187,7 @@ async function speakDarkSoul(text) {
 
   lastDarkSoulReply = clean;
   const avatar = window.darksoulTalkingAvatar;
+  avatarStage?.classList.add("speaking");
   if (avatarStateText) avatarStateText.textContent = "Syaaa sedang menyiapkan suara...";
   try {
     const response = await fetch("https://fatteh.vercel.app/api/chat", {
@@ -1192,6 +1203,7 @@ async function speakDarkSoul(text) {
     if (!audioBlob.size) throw new Error("Audio TTS kosong.");
 
     if (avatar && typeof avatar.speak === "function") {
+      if (avatarStateText) avatarStateText.textContent = "Syaaa sedang berbicara...";
       await avatar.speak(audioBlob);
     } else {
       const audioUrl = URL.createObjectURL(audioBlob);
