@@ -1169,7 +1169,7 @@ async function speakDarkSoul(text) {
   const tick = String.fromCharCode(96);
   const clean = String(text || "")
     .replace(new RegExp(tick + "{3}[\\\\s\\\\S]*?" + tick + "{3}", "g"), " kode ")
-    .replace(/https?:\\/\\/\\S+/g, " tautan ")
+    .replace(/https?:\/\/\S+/g, " tautan ")
     .replace(/[*_#>]/g, "")
     .trim()
     .slice(0, 3500);
