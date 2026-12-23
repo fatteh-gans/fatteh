@@ -1160,7 +1160,7 @@ let lastDarkSoulReply = "";
 if (avatarVoiceToggle) avatarVoiceToggle.checked = localStorage.getItem("darksoul_voice_enabled") !== "false";
 avatarVoiceToggle?.addEventListener("change", () => {
   localStorage.setItem("darksoul_voice_enabled", String(avatarVoiceToggle.checked));
-  if (!avatarVoiceToggle.checked && "speechSynthesis" in window) window.speechSynthesis.cancel();
+  if (!avatarVoiceToggle.checked) window.darksoulTalkingAvatar?.stopSpeaking?.();
   if (avatarStateText) avatarStateText.textContent = avatarVoiceToggle.checked ? "Siap berbicara · Suara Indonesia" : "Suara dinonaktifkan";
   avatarStage?.classList.remove("speaking");
 });
