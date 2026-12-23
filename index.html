@@ -679,6 +679,24 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
 @media(max-width:600px){.syaaa-call-modal{padding:0}.syaaa-call-panel{width:100%;height:100dvh;max-height:100dvh;border-radius:0}.syaaa-call-header{padding:12px}.syaaa-call-header h2{font-size:16px}#syaaaCallFrame{height:calc(100dvh - 112px);min-height:0;flex:1}.syaaa-call-note{padding:5px 12px 10px}}
 
 </style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+    "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/",
+    "@interviewflowai/talking-avatar": "https://cdn.jsdelivr.net/npm/@interviewflowai/talking-avatar@0.3.2/dist/index.js"
+  }
+}
+</script>
+
+
+<style>
+#talkingAvatarContainer{position:relative;isolation:isolate}
+#talkingAvatarContainer canvas{position:absolute!important;inset:0;width:100%!important;height:100%!important;display:block;z-index:1}
+#avatarFallbackPhoto{z-index:0}
+</style>
+
 </head>
 
 <body>
@@ -810,8 +828,8 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
 
 
     <section class="avatar-stage" id="avatarStage" aria-label="Avatar DarkSoul">
-      <div class="avatar-portrait">
-        <img class="avatar-photo" src="./darksoul-avatar.jpg" alt="Avatar perempuan DarkSoul" decoding="async" fetchpriority="high" onerror="if(this.dataset.fallback){this.hidden=true}else{this.dataset.fallback='1';this.src='https://raw.githubusercontent.com/fatteh-gans/fatteh/main/darksoul-avatar.jpg'}">
+      <div class="avatar-portrait" id="talkingAvatarContainer" aria-label="Avatar 3D Syaaa">
+        <img class="avatar-photo" id="avatarFallbackPhoto" src="./darksoul-avatar.jpg" alt="Avatar perempuan DarkSoul" decoding="async" fetchpriority="high" onerror="if(this.dataset.fallback){this.hidden=true}else{this.dataset.fallback='1';this.src='https://raw.githubusercontent.com/fatteh-gans/fatteh/main/darksoul-avatar.jpg'}">
       </div>
       <div class="avatar-copy">
         <div class="avatar-name">DARKSOUL</div>
@@ -2779,5 +2797,7 @@ setInterval(loadStats, 30000);
 
 </script>
 
+
+<script type="module" src="./avatar.js?v=1"></script>
 </body>
 </html>
