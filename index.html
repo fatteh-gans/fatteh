@@ -667,7 +667,7 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
 /* Lip overlay calibrated to the face in darksoul-avatar.jpg */
 .avatar-mouth-sync{position:absolute;z-index:3;left:51.5%;top:41.8%;width:19%;height:5.4%;border-radius:50%;opacity:.88;transform:translate(-50%,-50%) scaleY(.24);transform-origin:center;background:radial-gradient(ellipse at center,#4b1724 0 30%,#9b4e5c 43%,#c17b83 57%,rgba(193,123,131,0) 74%);transition:transform .075s ease-out;pointer-events:none}
 .avatar-stage.speaking .avatar-mouth-sync{animation:avatar-lipsync-fallback .24s infinite alternate}
-.avatar-stage.speaking .avatar-mouth-sync.mouth-open{transform:translate(-50%,-50%) scaleY(1.55)}
+.avatar-stage.speaking .avatar-mouth-sync.mouth-open{animation:none;transform:translate(-50%,-50%) scaleY(1.55)}
 @keyframes avatar-lipsync-fallback{from{transform:translate(-50%,-50%) scaleY(.22)}to{transform:translate(-50%,-50%) scaleY(1.15)}}
 @keyframes avatar-photo-talk{from{transform:translateY(0) scale(1)}to{transform:translateY(-2px) scale(1.025)}}
 @keyframes avatar-blink{0%,45%,48%,100%{transform:scaleY(1)}46%,47%{transform:scaleY(.08)}}
