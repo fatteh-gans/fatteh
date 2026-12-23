@@ -1174,7 +1174,7 @@ avatarVoiceToggle?.addEventListener("change", () => {
   if (avatarStateText) avatarStateText.textContent = avatarVoiceToggle.checked ? "Siap berbicara · Suara Indonesia" : "Suara dinonaktifkan";
   avatarStage?.classList.remove("speaking");
 });
-async function speakDarkSoul(text) {
+async function speakDarkSoul(text, onPlaybackStart) {
   if (avatarVoiceToggle && !avatarVoiceToggle.checked) return;
   const tick = String.fromCharCode(96);
   const clean = String(text || "")
@@ -1187,6 +1187,12 @@ async function speakDarkSoul(text) {
 
   lastDarkSoulReply = clean;
   const avatar = window.darksoulTalkingAvatar;
+  let replyShown = false;
+  const showReply = () => {
+    if (replyShown) return;
+    replyShown = true;
+    if (typeof onPlaybackStart === "function") onPlaybackStart();
+  };
   avatarStage?.classList.add("speaking");
   if (avatarStateText) avatarStateText.textContent = "Syaaa sedang menyiapkan suara...";
   try {
@@ -1204,6 +1210,7 @@ async function speakDarkSoul(text) {
 
     if (avatar && typeof avatar.speak === "function") {
       if (avatarStateText) avatarStateText.textContent = "Syaaa sedang berbicara...";
+      showReply();
       await avatar.speak(audioBlob);
     } else {
       const audioUrl = URL.createObjectURL(audioBlob);
@@ -1212,6 +1219,7 @@ async function speakDarkSoul(text) {
       if (avatarStateText) avatarStateText.textContent = "Syaaa sedang berbicara...";
       try {
         await audio.play();
+        showReply();
         await new Promise(resolve => {
           audio.addEventListener("ended", resolve, { once: true });
           audio.addEventListener("error", resolve, { once: true });
@@ -1222,6 +1230,7 @@ async function speakDarkSoul(text) {
     }
     if (avatarStateText) avatarStateText.textContent = "Syaaa 3D aktif · siap mendengarkan";
   } catch (error) {
+    showReply();
     console.error("[DarkSoul TTS]", error);
     if (avatarStateText) avatarStateText.textContent = "Suara gagal diputar: " + error.message;
   } finally {
@@ -2454,8 +2463,12 @@ $("chatForm").addEventListener("submit", async event => {
       }
     }
 
-    addMessage("assistant", assistantReply || "AI menyiapkan usulan tindakan.");
-    if (avatarVoiceToggle?.checked) speakDarkSoul(assistantReply || "AI menyiapkan usulan tindakan.");
+    const finalReply = assistantReply || "AI menyiapkan usulan tindakan.";
+    if (avatarVoiceToggle?.checked) {
+      speakDarkSoul(finalReply, () => addMessage("assistant", finalReply));
+    } else {
+      addMessage("assistant", finalReply);
+    }
     if (githubProposal) addGithubProposalControl(githubProposal, data.action_approval?.approval_id);
     if (vpsProposal) addVpsProposalControl(vpsProposal, data.action_approval?.approval_id);
 
