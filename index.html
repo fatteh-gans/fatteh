@@ -661,15 +661,7 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
 .avatar-portrait .eye{transform-box:fill-box;transform-origin:center;animation:avatar-blink 5s infinite}
 .avatar-portrait .mouth{transform-box:fill-box;transform-origin:center;transition:transform .08s ease}
 .avatar-stage.speaking .mouth{animation:avatar-mouth .18s infinite alternate}
-.avatar-stage.speaking .avatar-photo{animation:avatar-photo-talk .32s ease-in-out infinite alternate;filter:brightness(1.08)}
-.avatar-stage.speaking .avatar-portrait{box-shadow:inset 0 0 25px #0009,0 0 30px #d52b594f}
 .avatar-stage.speaking .avatar-state{color:#ff9bb5}
-/* Lip overlay calibrated to the face in darksoul-avatar.jpg */
-.avatar-mouth-sync{position:absolute;z-index:3;left:51.5%;top:41.8%;width:19%;height:5.4%;border-radius:50%;opacity:.88;transform:translate(-50%,-50%) scaleY(.24);transform-origin:center;background:radial-gradient(ellipse at center,#4b1724 0 30%,#9b4e5c 43%,#c17b83 57%,rgba(193,123,131,0) 74%);transition:transform .075s ease-out;pointer-events:none}
-.avatar-stage.speaking .avatar-mouth-sync{animation:avatar-lipsync-fallback .24s infinite alternate}
-.avatar-stage.speaking .avatar-mouth-sync.mouth-open{animation:none;transform:translate(-50%,-50%) scaleY(1.55)}
-@keyframes avatar-lipsync-fallback{from{transform:translate(-50%,-50%) scaleY(.22)}to{transform:translate(-50%,-50%) scaleY(1.15)}}
-@keyframes avatar-photo-talk{from{transform:translateY(0) scale(1)}to{transform:translateY(-2px) scale(1.025)}}
 @keyframes avatar-blink{0%,45%,48%,100%{transform:scaleY(1)}46%,47%{transform:scaleY(.08)}}
 @keyframes avatar-mouth{from{transform:scaleY(.55)}to{transform:scaleY(1.8)}}
 @media(max-width:480px){.avatar-stage{gap:12px;padding:12px}.avatar-portrait{width:105px;height:132px;flex-basis:105px}.avatar-portrait svg{width:100px;height:126px}.avatar-name{font-size:15px}}
@@ -808,7 +800,6 @@ footer{padding:18px 12px!important;margin-top:18px!important;font-size:10px!impo
     <section class="avatar-stage" id="avatarStage" aria-label="Avatar DarkSoul">
       <div class="avatar-portrait">
         <img class="avatar-photo" src="./darksoul-avatar.jpg" alt="Avatar perempuan DarkSoul" decoding="async" fetchpriority="high" onerror="if(this.dataset.fallback){this.hidden=true}else{this.dataset.fallback='1';this.src='https://raw.githubusercontent.com/fatteh-gans/fatteh/main/darksoul-avatar.jpg'}">
-        <span class="avatar-mouth-sync" id="avatarMouthSync" aria-hidden="true"></span>
       </div>
       <div class="avatar-copy">
         <div class="avatar-name">DARKSOUL</div>
@@ -1123,29 +1114,11 @@ const avatarVoiceToggle = document.getElementById("avatarVoiceToggle");
 const avatarStage = document.getElementById("avatarStage");
 const avatarStateText = document.getElementById("avatarStateText");
 let lastDarkSoulReply = "";
-const avatarMouthSync = document.getElementById("avatarMouthSync");
-let avatarMouthTimers = [];
-function clearAvatarMouth() {
-  avatarMouthTimers.forEach(timer => clearTimeout(timer));
-  avatarMouthTimers = [];
-  avatarMouthSync?.classList.remove("mouth-open");
-}
-function animateAvatarWord(word) {
-  if (!avatarMouthSync || !word) return;
-  clearAvatarMouth();
-  const vowelGroups = String(word).toLowerCase().match(/[aiueo]+/g) || [word];
-  vowelGroups.forEach((_, index) => {
-    const openTimer = setTimeout(() => avatarMouthSync.classList.add("mouth-open"), index * 115);
-    const closeTimer = setTimeout(() => avatarMouthSync.classList.remove("mouth-open"), index * 115 + 85);
-    avatarMouthTimers.push(openTimer, closeTimer);
-  });
-}
 if (avatarVoiceToggle) avatarVoiceToggle.checked = localStorage.getItem("darksoul_voice_enabled") !== "false";
 avatarVoiceToggle?.addEventListener("change", () => {
   localStorage.setItem("darksoul_voice_enabled", String(avatarVoiceToggle.checked));
   if (!avatarVoiceToggle.checked && "speechSynthesis" in window) window.speechSynthesis.cancel();
   if (avatarStateText) avatarStateText.textContent = avatarVoiceToggle.checked ? "Siap berbicara · Suara Indonesia" : "Suara dinonaktifkan";
-  clearAvatarMouth();
   avatarStage?.classList.remove("speaking");
 });
 function speakDarkSoul(text) {
@@ -1166,15 +1139,8 @@ function speakDarkSoul(text) {
   const indoVoice = window.speechSynthesis.getVoices().find(voice => /^id(-|_)/i.test(voice.lang));
   if (indoVoice) utterance.voice = indoVoice;
   utterance.onstart = () => { avatarStage?.classList.add("speaking"); if (avatarStateText) avatarStateText.textContent = "DarkSoul sedang berbicara..."; };
-  utterance.onboundary = event => {
-    if (event.name === "word" || typeof event.charIndex === "number") {
-      const start = event.charIndex || 0;
-      const end = event.charLength ? start + event.charLength : clean.indexOf(" ", start);
-      animateAvatarWord(clean.slice(start, end > start ? end : start + 8));
-    }
-  };
-  utterance.onend = () => { clearAvatarMouth(); avatarStage?.classList.remove("speaking"); if (avatarStateText) avatarStateText.textContent = "Siap berbicara · Suara Indonesia"; };
-  utterance.onerror = () => { clearAvatarMouth(); avatarStage?.classList.remove("speaking"); if (avatarStateText) avatarStateText.textContent = "Suara tidak dapat diputar di browser ini"; };
+  utterance.onend = () => { avatarStage?.classList.remove("speaking"); if (avatarStateText) avatarStateText.textContent = "Siap berbicara · Suara Indonesia"; };
+  utterance.onerror = () => { avatarStage?.classList.remove("speaking"); if (avatarStateText) avatarStateText.textContent = "Suara tidak dapat diputar di browser ini"; };
   window.speechSynthesis.speak(utterance);
 }
 document.getElementById("avatarReplayBtn")?.addEventListener("click", () => speakDarkSoul(lastDarkSoulReply || "Halo Tuan. Gue DarkSoul, siap membantu."));
