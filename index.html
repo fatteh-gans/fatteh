@@ -1160,31 +1160,61 @@ let lastDarkSoulReply = "";
 if (avatarVoiceToggle) avatarVoiceToggle.checked = localStorage.getItem("darksoul_voice_enabled") !== "false";
 avatarVoiceToggle?.addEventListener("change", () => {
   localStorage.setItem("darksoul_voice_enabled", String(avatarVoiceToggle.checked));
-  if (!avatarVoiceToggle.checked && "speechSynthesis" in window) window.speechSynthesis.cancel();
+  if (!avatarVoiceToggle.checked) window.darksoulTalkingAvatar?.stopSpeaking?.();
   if (avatarStateText) avatarStateText.textContent = avatarVoiceToggle.checked ? "Siap berbicara · Suara Indonesia" : "Suara dinonaktifkan";
   avatarStage?.classList.remove("speaking");
 });
-function speakDarkSoul(text) {
-  if (!("speechSynthesis" in window)) {
-    if (avatarStateText) avatarStateText.textContent = "Browser ini belum mendukung suara";
-    return;
-  }
+async function speakDarkSoul(text) {
   if (avatarVoiceToggle && !avatarVoiceToggle.checked) return;
   const tick = String.fromCharCode(96);
-  const clean = String(text || "").replace(new RegExp(tick + "{3}[\\s\\S]*?" + tick + "{3}", "g"), " kode ").replace(/https?:\/\/\S+/g, " tautan ").replace(/[*_#>]/g, "").trim().slice(0, 3500);
+  const clean = String(text || "")
+    .replace(new RegExp(tick + "{3}[\\\\s\\\\S]*?" + tick + "{3}", "g"), " kode ")
+    .replace(/https?:\\/\\/\\S+/g, " tautan ")
+    .replace(/[*_#>]/g, "")
+    .trim()
+    .slice(0, 3500);
   if (!clean) return;
+
   lastDarkSoulReply = clean;
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(clean);
-  utterance.lang = "id-ID";
-  utterance.rate = 1;
-  utterance.pitch = 0.94;
-  const indoVoice = window.speechSynthesis.getVoices().find(voice => /^id(-|_)/i.test(voice.lang));
-  if (indoVoice) utterance.voice = indoVoice;
-  utterance.onstart = () => { avatarStage?.classList.add("speaking"); if (avatarStateText) avatarStateText.textContent = "DarkSoul sedang berbicara..."; };
-  utterance.onend = () => { avatarStage?.classList.remove("speaking"); if (avatarStateText) avatarStateText.textContent = "Siap berbicara · Suara Indonesia"; };
-  utterance.onerror = () => { avatarStage?.classList.remove("speaking"); if (avatarStateText) avatarStateText.textContent = "Suara tidak dapat diputar di browser ini"; };
-  window.speechSynthesis.speak(utterance);
+  const avatar = window.darksoulTalkingAvatar;
+  if (avatarStateText) avatarStateText.textContent = "Syaaa sedang menyiapkan suara...";
+  try {
+    const response = await fetch("https://fatteh.vercel.app/api/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: clean })
+    });
+    if (!response.ok) {
+      const detail = await response.json().catch(() => ({}));
+      throw new Error(detail.error || "TTS gagal (" + response.status + ")");
+    }
+    const audioBlob = await response.blob();
+    if (!audioBlob.size) throw new Error("Audio TTS kosong.");
+
+    if (avatar && typeof avatar.speak === "function") {
+      await avatar.speak(audioBlob);
+    } else {
+      const audioUrl = URL.createObjectURL(audioBlob);
+      const audio = new Audio(audioUrl);
+      avatarStage?.classList.add("speaking");
+      if (avatarStateText) avatarStateText.textContent = "Syaaa sedang berbicara...";
+      try {
+        await audio.play();
+        await new Promise(resolve => {
+          audio.addEventListener("ended", resolve, { once: true });
+          audio.addEventListener("error", resolve, { once: true });
+        });
+      } finally {
+        URL.revokeObjectURL(audioUrl);
+      }
+    }
+    if (avatarStateText) avatarStateText.textContent = "Syaaa 3D aktif · siap mendengarkan";
+  } catch (error) {
+    console.error("[DarkSoul TTS]", error);
+    if (avatarStateText) avatarStateText.textContent = "Suara gagal diputar: " + error.message;
+  } finally {
+    avatarStage?.classList.remove("speaking");
+  }
 }
 document.getElementById("avatarReplayBtn")?.addEventListener("click", () => speakDarkSoul(lastDarkSoulReply || "Halo Tuan. Gue DarkSoul, siap membantu."));
 
