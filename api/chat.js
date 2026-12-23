@@ -1074,6 +1074,35 @@ module.exports = async (req, res) => {
 
     const action = body.action || "chat";
 
+    if (action === "tts") {
+      const text = typeof body.text === "string" ? body.text.trim() : "";
+      if (!text) return send(res, 400, { error: "Teks tidak boleh kosong." });
+      if (text.length > 3500) return send(res, 413, { error: "Teks terlalu panjang." });
+      try {
+        const upstream = await fetch("https://8001-agrf22vwgfxrajo6xtc5e3lkfy.instabox.tech/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text }),
+          signal: AbortSignal.timeout(30000)
+        });
+        if (!upstream.ok) {
+          const detail = await upstream.text().catch(() => "");
+          console.error("[TTS upstream]", upstream.status, detail.slice(0, 300));
+          return send(res, 502, { error: "Server suara Syaaa sedang tidak tersedia." });
+        }
+        const audio = Buffer.from(await upstream.arrayBuffer());
+        if (!audio.length) return send(res, 502, { error: "Server TTS mengirim audio kosong." });
+        res.setHeader("Content-Type", "audio/mpeg");
+        res.setHeader("Content-Length", String(audio.length));
+        res.setHeader("Content-Disposition", 'inline; filename="syaaa.mp3"');
+        res.setHeader("Cache-Control", "no-store");
+        return res.status(200).send(audio);
+      } catch (error) {
+        console.error("[DarkSoul TTS]", error);
+        return send(res, 502, { error: "Tidak dapat menghubungi server suara Syaaa." });
+      }
+    }
+
     if (action === "signup" || action === "login") {
       const guestIdentity = getGuestIdentity(req);
       await enforceGuestRateLimit(guestIdentity.ipHash);
