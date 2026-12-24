@@ -278,6 +278,28 @@ function buildRecallContext(conversations) {
   return sections.join("\n\n");
 }
 
+function parseSSHCredentialMessage(message) {
+  const text = String(message || "");
+  if (!/(?:ssh\s*(?:vps|server|credentials?)|akses\s*vps|kredensial\s*vps)/i.test(text)) return null;
+  const read = (...labels) => {
+    for (const label of labels) {
+      const re = new RegExp("^\\s*" + label + "\\s*[:=]\\s*(.*?)\\s*$", "im");
+      const match = text.match(re);
+      if (match) return match[1].trim();
+    }
+    return "";
+  };
+  const host = read("host", "ip(?:\\s*vps)?", "hostname");
+  const username = read("username", "user");
+  const password = read("password", "pass");
+  const privateKey = read("private\\s*key", "ssh\\s*key");
+  const port = Number(read("port") || 22);
+  const hostKeyFingerprint = read("fingerprint", "host\\s*key\\s*fingerprint");
+  if (!host || !username || (!password && !privateKey)) throw new Error("Format akses SSH belum lengkap. Diperlukan Host, Username, dan Password atau Private key.");
+  if (!hostKeyFingerprint) throw new Error("Kredensial diterima, tetapi fingerprint host key SHA256 diperlukan untuk memverifikasi server VPS.");
+  return { host, username, port, authType: privateKey ? "privateKey" : "password", password, privateKey, hostKeyFingerprint };
+}
+
 function extractOwnerActionProposal(reply, owner) {
   if (!owner || typeof reply !== "string") return null;
   const github = reply.match(/\[\[FATTSXION_GITHUB_PROPOSAL\]\]([\s\S]*?)\[\[\/FATTSXION_GITHUB_PROPOSAL\]\]/);
@@ -1391,6 +1413,19 @@ module.exports = async (req, res) => {
 
     const prompt = getLatestUserMessage(body.messages);
 
+    // Rahasia SSH diproses server-side sebelum kuota, Gemini, maupun penyimpanan riwayat.
+    if (owner && authUser) {
+      const sshCredentials = parseSSHCredentialMessage(prompt);
+      if (sshCredentials) {
+        const saved = await sshAgent.saveCredentials(authUser.id, sshCredentials);
+        return send(res, 200, {
+          reply: "Kredensial SSH VPS diterima dan disimpan terenkripsi. Data rahasia tidak diteruskan ke Gemini dan tidak disimpan ke riwayat chat.\n\nHost: " + saved.host + "\nUsername: " + saved.username + "\nPort: " + saved.port + "\n\nKoneksi siap diuji. Perintah diagnostik SSH yang tersedia: status, disk, memory, processes, ports, tools, services.",
+          ssh_connected: false,
+          ssh_credentials_saved: true
+        });
+      }
+    }
+
     if (!prompt && !body.image) {
       return send(res, 400, { error: "Pesan tidak boleh kosong." });
     }
@@ -1463,7 +1498,7 @@ module.exports = async (req, res) => {
           "DarkSoul dapat terhubung langsung ke VPS Owner melalui kredensial SSH yang disimpan terenkripsi di backend. Kredensial tidak pernah dikirim ke Gemini.",
           "Jika Owner meminta pemeriksaan server, gunakan hanya task: status, disk, memory, processes, ports, tools, services.",
           "Keluarkan satu aksi dengan format persis [[DARKSOUL_SSH_ACTION]]{\"task\":\"status\"}[[/DARKSOUL_SSH_ACTION]]. Ganti status dengan task yang sesuai. Jangan tulis shell command atau kode di dalam proposal.",
-          "Backend akan menjalankan pemeriksaan read-only dan mengembalikan output nyata. Jika koneksi belum disetel, minta Owner menyimpan host, username, password/private key, dan fingerprint host key di Pengaturan SSH. Jangan pernah meminta kredensial dikirim melalui chat.",
+          "Jika Owner mengirim kredensial dengan format SSH VPS, Host, Username, Password (atau Private key), Port opsional, dan Fingerprint opsional, backend akan menangkapnya sebelum prompt mencapai Gemini. Jangan pernah meminta atau mengulang kredensial dalam balasan.",
           "Jangan mengaku berhasil sebelum hasil SSH benar-benar tersedia."
         ].join("\n")
       : "";
