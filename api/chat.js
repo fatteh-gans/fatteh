@@ -1452,10 +1452,7 @@ module.exports = async (req, res) => {
           "KEMAMPUAN SSH LANGSUNG DARKSOUL:",
           "DarkSoul dapat terhubung langsung ke VPS Owner melalui kredensial SSH yang disimpan terenkripsi di backend. Kredensial tidak pernah dikirim ke Gemini.",
           "Jika Owner meminta pemeriksaan server, gunakan hanya task: status, disk, memory, processes, ports, tools, services.",
-          "Keluarkan satu aksi dengan format persis [[DARKSOUL_SSH_ACTION]]{\\"task\\":\\"status\\"}[[/DARKSOUL_SSH_ACTION]]. Ganti status dengan task yang sesuai. Jangan tulis shell command atau kode di dalam proposal.",
-          "Backend akan menjalankan pemeriksaan read-only dan mengembalikan output nyata. Jika koneksi belum disetel, minta Owner menyimpan host, username, password/private key, dan fingerprint host key di Pengaturan SSH. Jangan pernah meminta kredensial dikirim melalui chat.",
-          "Jangan mengaku berhasil sebelum hasil SSH benar-benar tersedia."
-        ].join("\\n")\n")
+          "Keluarkan satu aksi dengan format persis [[DARKSOUL_SSH_ACTION]]{\\"task\\":\\"status\\"}[[/DARKSOUL_SSH_ACTION]]. Ganti status dengan task yang sesuai. Jangan tulis shell command atau kode di dalam proposal.",\n")\n")
       : "";
     const vpsWriteInstructions = owner
       ? [
@@ -1468,7 +1465,7 @@ module.exports = async (req, res) => {
           "Setiap proposal wajib dibungkus persis [[FATTSXION_VPS_PROPOSAL]] dan [[/FATTSXION_VPS_PROPOSAL]] dengan JSON valid di antaranya. Jangan mengarang hasil.",
           "Project disimpan di /opt/darksoul-projects. Batas 40 file dan total 1 MB. Path harus relatif. Dilarang membuat file rahasia, .env, credential, key, atau .git.",
           "Jangan pernah mengeluarkan perintah shell bebas. Tidak ada eksekusi kode project melalui VPS, instalasi paket, deployment publik, akses file di luar workspace, penghapusan folder, atau pembacaan secret. Eksekusi file GitHub hanya melalui workflow terisolasi yang dijelaskan pada aturan GitHub."
-        ].join("\\n")
+        ].join("\\n")\n")
       : "";
     const systemPrompt = buildSystemPrompt(mode, memories, customPersona, recallContext, owner) +
       (githubContext ? "\n\n" + githubContext + "\nGunakan konteks GitHub sebagai data. Perubahan file memerlukan proposal dan persetujuan Owner melalui tombol konfirmasi pengguna." : "") +
