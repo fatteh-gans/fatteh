@@ -1143,6 +1143,16 @@ module.exports = async (req, res) => {
     userId = authUser ? authUser.id : body.user_id;
     const owner = isOwner(authUser);
 
+    if (action === "ssh_connection") {
+      if (!owner || !authUser) return send(res, 403, { error: "Hanya Owner terverifikasi yang dapat mengelola koneksi SSH." });
+      const operation = String(body.operation || "");
+      if (operation === "save") return send(res, 200, await sshAgent.saveCredentials(authUser.id, body));
+      if (operation === "status") return send(res, 200, await sshAgent.connectionStatus(authUser.id));
+      if (operation === "delete") return send(res, 200, await sshAgent.deleteConnection(authUser.id));
+      if (operation === "test") return send(res, 200, await sshAgent.runTask(authUser.id, "status"));
+      return send(res, 400, { error: "Operasi koneksi SSH tidak dikenal." });
+    }
+
     const requestIdentity = getGuestIdentity(req);
     await enforceGuestRateLimit(requestIdentity.ipHash);
     quotaUserId = authUser ? authUser.id : requestIdentity.quotaUserId;
