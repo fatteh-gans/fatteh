@@ -1452,7 +1452,10 @@ module.exports = async (req, res) => {
           "KEMAMPUAN SSH LANGSUNG DARKSOUL:",
           "DarkSoul dapat terhubung langsung ke VPS Owner melalui kredensial SSH yang disimpan terenkripsi di backend. Kredensial tidak pernah dikirim ke Gemini.",
           "Jika Owner meminta pemeriksaan server, gunakan hanya task: status, disk, memory, processes, ports, tools, services.",
-          "Keluarkan satu aksi dengan format persis [[DARKSOUL_SSH_ACTION]]{\\"task\\":\\"status\\"}[[/DARKSOUL_SSH_ACTION]]. Ganti status dengan task yang sesuai. Jangan tulis shell command atau kode di dalam proposal.",\n")\n")
+          "Keluarkan satu aksi dengan format persis [[DARKSOUL_SSH_ACTION]]{\\"task\\":\\"status\\"}[[/DARKSOUL_SSH_ACTION]]. Ganti status dengan task yang sesuai. Jangan tulis shell command atau kode di dalam proposal.",
+          "Backend akan menjalankan pemeriksaan read-only dan mengembalikan output nyata. Jika koneksi belum disetel, minta Owner menyimpan host, username, password/private key, dan fingerprint host key di Pengaturan SSH. Jangan pernah meminta kredensial dikirim melalui chat.",
+          "Jangan mengaku berhasil sebelum hasil SSH benar-benar tersedia."
+        ].join("\\n")
       : "";
     const vpsWriteInstructions = owner
       ? [
@@ -1514,7 +1517,8 @@ module.exports = async (req, res) => {
     }
 
 
-    await saveMessages(\n      userId,
+    await saveMessages(
+      userId,
       prompt || "[Pengguna mengirim gambar]",
       reply
     );
