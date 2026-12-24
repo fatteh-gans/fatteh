@@ -1480,7 +1480,8 @@ module.exports = async (req, res) => {
         linkContext
       ].join("\n") : "") +
       githubWriteInstructions +
-      vpsWriteInstructions +\n      sshWriteInstructions;
+      vpsWriteInstructions +
+      sshWriteInstructions;
 
     const savedModel = String(botSettings.gemini_model || "");
     const selectedProvider = savedModel.startsWith("deepseek:") ? "deepseek" : "gemini";
