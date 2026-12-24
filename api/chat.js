@@ -2,6 +2,7 @@ const { getGithubToken } = require("./_github-user");
 const AI_PERSONALIZATION = require("../config/ai-personalization.json");
 const DARKSOUL_ORIGINAL_PERSONALITY = require("../config/darksoul-original-personality.json");
 const createTelegramApproval = require("../lib/create-telegram-approval");
+const sshAgent = require("../lib/ssh-agent");
 
 const ALLOWED_ORIGINS = [
   "https://fattsxion.my.id",
@@ -1462,7 +1463,7 @@ module.exports = async (req, res) => {
         linkContext
       ].join("\n") : "") +
       githubWriteInstructions +
-      vpsWriteInstructions;
+      vpsWriteInstructions +\n      sshWriteInstructions;
 
     const savedModel = String(botSettings.gemini_model || "");
     const selectedProvider = savedModel.startsWith("deepseek:") ? "deepseek" : "gemini";
