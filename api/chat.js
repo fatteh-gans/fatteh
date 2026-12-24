@@ -282,12 +282,18 @@ function extractOwnerActionProposal(reply, owner) {
   if (!owner || typeof reply !== "string") return null;
   const github = reply.match(/\[\[FATTSXION_GITHUB_PROPOSAL\]\]([\s\S]*?)\[\[\/FATTSXION_GITHUB_PROPOSAL\]\]/);
   const vps = reply.match(/\[\[FATTSXION_VPS_PROPOSAL\]\]([\s\S]*?)\[\[\/FATTSXION_VPS_PROPOSAL\]\]/);
-  if (github && vps) throw new Error("AI mengirim lebih dari satu proposal tindakan. Pisahkan menjadi permintaan.");
-  const match = github || vps;
+  const ssh = reply.match(/\[\[DARKSOUL_SSH_ACTION\]\]([\s\S]*?)\[\[\/DARKSOUL_SSH_ACTION\]\]/);
+  if ([github, vps, ssh].filter(Boolean).length > 1) throw new Error("AI mengirim lebih dari satu proposal tindakan. Pisahkan menjadi permintaan.");
+  const match = github || vps || ssh;
   if (!match) return null;
   let proposal;
   try { proposal = JSON.parse(match[1].trim()); } catch { throw new Error("Proposal AI bukan JSON yang valid."); }
   if (!proposal || typeof proposal !== "object" || Array.isArray(proposal)) throw new Error("Format proposal AI tidak valid.");
+  if (ssh) {
+    const allowed = ["status", "disk", "memory", "processes", "ports", "tools", "services"];
+    if (!allowed.includes(proposal.task)) throw new Error("Tugas SSH tidak diizinkan.");
+    return { actionType: "ssh", payload: { task: proposal.task }, summary: "Pemeriksaan VPS melalui SSH: " + proposal.task };
+  }
   if (github) {
     const action = proposal.action || "write_file";
     const safePath = value => typeof value === "string" && value.length > 0 && value.length <= 500 &&
@@ -1440,6 +1446,17 @@ module.exports = async (req, res) => {
           "Jangan sertakan proposal saat pengguna hanya meminta membaca, menjelaskan, atau menganalisis repository."
         ].join("\\n")
       : "";
+    const sshWriteInstructions = owner
+      ? [
+          "",
+          "KEMAMPUAN SSH LANGSUNG DARKSOUL:",
+          "DarkSoul dapat terhubung langsung ke VPS Owner melalui kredensial SSH yang disimpan terenkripsi di backend. Kredensial tidak pernah dikirim ke Gemini.",
+          "Jika Owner meminta pemeriksaan server, gunakan hanya task: status, disk, memory, processes, ports, tools, services.",
+          "Keluarkan satu aksi dengan format persis [[DARKSOUL_SSH_ACTION]]{\\"task\\":\\"status\\"}[[/DARKSOUL_SSH_ACTION]]. Ganti status dengan task yang sesuai. Jangan tulis shell command atau kode di dalam proposal.",
+          "Backend akan menjalankan pemeriksaan read-only dan mengembalikan output nyata. Jika koneksi belum disetel, minta Owner menyimpan host, username, password/private key, dan fingerprint host key di Pengaturan SSH. Jangan pernah meminta kredensial dikirim melalui chat.",
+          "Jangan mengaku berhasil sebelum hasil SSH benar-benar tersedia."
+        ].join("\\n")
+      : "";
     const vpsWriteInstructions = owner
       ? [
           "",
@@ -1486,7 +1503,11 @@ module.exports = async (req, res) => {
 
     let actionApproval = null;
     const actionProposal = extractOwnerActionProposal(reply, owner);
-    if (actionProposal) {
+    if (actionProposal?.actionType === "ssh") {
+      const result = await sshAgent.runTask(authUser.id, actionProposal.payload.task);
+      reply = reply.replace(/\[\[DARKSOUL_SSH_ACTION\]\][\s\S]*?\[\[\/DARKSOUL_SSH_ACTION\]\]/, "").trim();
+      reply += "\\n\\n**Hasil SSH VPS (" + result.task + ")**\\n" + (result.success ? "Selesai." : "Perintah selesai dengan status error.") + "\\n\\n\`\`\`text\\n" + String(result.output || "Tidak ada output.").slice(0, 9000) + "\\n\`\`\`";
+    } else if (actionProposal) {
       actionApproval = await createTelegramApproval(
         authUser,
         actionProposal.actionType,
@@ -1495,7 +1516,7 @@ module.exports = async (req, res) => {
       );
     }
 
-    await saveMessages(
+
       userId,
       prompt || "[Pengguna mengirim gambar]",
       reply
