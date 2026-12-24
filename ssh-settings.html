@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080b16"><title>DarkSoul · Pengaturan SSH</title>
+<style>
+:root{color-scheme:dark;--bg:#080b16;--panel:#11182a;--line:#293653;--text:#edf2ff;--muted:#9aa8c2;--blue:#6685ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172347 0,#080b16 58%);color:var(--text);font:15px/1.5 system-ui,sans-serif;min-height:100vh}.wrap{max-width:720px;margin:auto;padding:24px 14px 48px}.card{background:#111a2bea;border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}.brand{font-weight:850;letter-spacing:.08em}.brand span{color:#91a5ff}h1{font-size:27px;margin:14px 0 4px}h2{font-size:17px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px}.notice{padding:12px;border:1px solid #465b85;background:#17223a;border-radius:12px;color:#cbd8f6;font-size:13px;margin:12px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:grid;gap:6px}.wide{grid-column:1/-1}label{font-size:13px;color:#cbd8f6}input,select,textarea{width:100%;background:#090f1d;color:var(--text);border:1px solid #30405f;border-radius:10px;padding:11px;font:14px system-ui}textarea{min-height:120px;font-family:monospace}button{border:1px solid #3b4c70;background:#1b2947;color:var(--text);padding:10px 14px;border-radius:10px;font-weight:700;cursor:pointer}.primary{background:linear-gradient(120deg,#4969e8,#8055db);border:0}.danger{background:#492333;border-color:#704052}.status{padding:10px;border-radius:10px;background:#17223a;color:#cbd8f6;white-space:pre-wrap;overflow-wrap:anywhere}.ok{background:#123b32;color:#a9f3d7}.bad{background:#492333;color:#ffd1dc}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#070c17;border:1px solid #26334d;border-radius:10px;padding:12px;font:13px/1.5 monospace}@media(max-width:560px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}}
+</style></head>
+<body><main class="wrap">
+<div class="brand">DARKSOUL <span>AI</span></div><div class="muted">PENGATURAN KONEKSI VPS</div>
+<h1>Hubungkan VPS ke DarkSoul</h1><p class="muted">Simpan koneksi satu kali. Setelah tersambung, DarkSoul dapat menjalankan pemeriksaan server dari percakapan Owner.</p>
+<div id="session" class="status">Memeriksa sesi login…</div>
+<section class="card">
+<h2>Status koneksi</h2><div id="connection" class="status">Memuat status…</div>
+<div class="actions"><button id="refresh">Perbarui status</button><button id="test">Tes koneksi SSH</button><button id="remove" class="danger">Hapus koneksi tersimpan</button></div>
+</section>
+<section class="card">
+<h2>Detail VPS</h2>
+<div class="notice">Kredensial dienkripsi AES-256-GCM di backend dan tidak dikirim ke Gemini. Jangan kirim password/private key lewat chat. Gunakan user VPS khusus dengan izin minimum. Fingerprint host key wajib dicocokkan dari konsol/provider VPS sebelum disimpan.</div>
+<div class="grid">
+<div class="field"><label for="host">IP / hostname VPS</label><input id="host" placeholder="IP atau hostname VPS" autocomplete="off"></div>
+<div class="field"><label for="port">Port SSH</label><input id="port" type="number" min="1" max="65535" value="22"></div>
+<div class="field"><label for="username">Username SSH</label><input id="username" placeholder="ubuntu" autocomplete="username"></div>
+<div class="field"><label for="authType">Metode autentikasi</label><select id="authType"><option value="password">Password</option><option value="privateKey">Private key</option></select></div>
+<div id="passwordField" class="field wide"><label for="password">Password SSH</label><input id="password" type="password" autocomplete="new-password"></div>
+<div id="keyField" class="field wide" hidden><label for="privateKey">Private key OpenSSH / PEM</label><textarea id="privateKey" autocomplete="off"></textarea></div>
+<div class="field wide"><label for="fingerprint">Host key fingerprint (SHA256:...)</label><input id="fingerprint" placeholder="SHA256:..." autocomplete="off"></div>
+</div>
+<div class="actions"><button id="save" class="primary">Simpan koneksi terenkripsi</button></div>
+</section>
+<section class="card"><h2>Hasil tes SSH</h2><pre id="output">Belum ada tes koneksi.</pre></section>
+<p class="muted"><a href="/" style="color:#b9c8ff">← Kembali ke DarkSoul</a></p>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+let token="";
+function sessionToken(){try{return JSON.parse(localStorage.getItem("fattsxion_auth_session")||"null")?.access_token||""}catch{return ""}}
+async function api(body){const r=await fetch("/api/ssh-agent",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Permintaan gagal.");return d}
+function clearSecrets(){$("password").value="";$("privateKey").value=""}
+$("authType").addEventListener("change",()=>{const key=$("authType").value==="privateKey";$("passwordField").hidden=key;$("keyField").hidden=!key;clearSecrets()});
+$("refresh").onclick=async()=>{try{const d=await api({action:"status"});$("connection").textContent=d.connected?"Tersimpan: "+d.username+"@"+d.host+":"+d.port:"Belum ada koneksi SSH tersimpan.";$("connection").className="status "+(d.connected?"ok":"")}catch(e){$("connection").textContent=e.message;$("connection").className="status bad"}};
+$("save").onclick=async()=>{const authType=$("authType").value;const body={action:"save",host:$("host").value.trim(),port:Number($("port").value||22),username:$("username").value.trim(),authType,hostKeyFingerprint:$("fingerprint").value.trim()};if(authType==="password")body.password=$("password").value;else body.privateKey=$("privateKey").value;$("save").disabled=true;try{const d=await api(body);$("connection").textContent="Koneksi tersimpan terenkripsi untuk "+d.username+"@"+d.host+":"+d.port;$("connection").className="status ok";$("output").textContent="Kredensial berhasil disimpan. Jalankan tes koneksi untuk memeriksa SSH.";clearSecrets();}catch(e){$("connection").textContent=e.message;$("connection").className="status bad"}finally{$("save").disabled=false}};
+$("test").onclick=async()=>{$("test").disabled=true;try{const d=await api({action:"execute",task:"status"});$("output").textContent=(d.success?"SSH terhubung.":"SSH terhubung, tetapi pemeriksaan mengembalikan status error.")+"\n\n"+(d.output||"Tidak ada output.");}catch(e){$("output").textContent="Tes gagal: "+e.message}finally{$("test").disabled=false}};
+$("remove").onclick=async()=>{try{await api({action:"delete"});$("connection").textContent="Koneksi SSH dihapus.";$("connection").className="status";$("output").textContent="Kredensial terenkripsi dihapus dari database."}catch(e){$("connection").textContent=e.message;$("connection").className="status bad"}};
+(async()=>{token=sessionToken();if(!token){$("session").textContent="Belum login. Login sebagai Owner terlebih dahulu.";$("session").className="status bad";return}try{await $("refresh").onclick();$("session").textContent="Sesi login terdeteksi.";$("session").className="status ok"}catch(e){$("session").textContent=e.message;$("session").className="status bad"}})();
+</script></body></html>
