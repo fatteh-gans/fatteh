@@ -2,6 +2,7 @@ const { getGithubToken } = require("./_github-user");
 const AI_PERSONALIZATION = require("../config/ai-personalization.json");
 const DARKSOUL_ORIGINAL_PERSONALITY = require("../config/darksoul-original-personality.json");
 const createTelegramApproval = require("../lib/create-telegram-approval");
+const sshAgent = require("../lib/ssh-agent");
 
 const ALLOWED_ORIGINS = [
   "https://fattsxion.my.id",
@@ -277,16 +278,44 @@ function buildRecallContext(conversations) {
   return sections.join("\n\n");
 }
 
+function parseSSHCredentialMessage(message) {
+  const text = String(message || "");
+  if (!/(?:ssh\s*(?:vps|server|credentials?)|akses\s*vps|kredensial\s*vps)/i.test(text)) return null;
+  const read = (...labels) => {
+    for (const label of labels) {
+      const re = new RegExp("^\\s*" + label + "\\s*[:=]\\s*(.*?)\\s*$", "im");
+      const match = text.match(re);
+      if (match) return match[1].trim();
+    }
+    return "";
+  };
+  const host = read("host", "ip(?:\\s*vps)?", "hostname");
+  const username = read("username", "user");
+  const password = read("password", "pass");
+  const privateKey = read("private\\s*key", "ssh\\s*key");
+  const port = Number(read("port") || 22);
+  const hostKeyFingerprint = read("fingerprint", "host\\s*key\\s*fingerprint");
+  if (!host || !username || (!password && !privateKey)) throw new Error("Format akses SSH belum lengkap. Diperlukan Host, Username, dan Password atau Private key.");
+  if (!hostKeyFingerprint) throw new Error("Kredensial diterima, tetapi fingerprint host key SHA256 diperlukan untuk memverifikasi server VPS.");
+  return { host, username, port, authType: privateKey ? "privateKey" : "password", password, privateKey, hostKeyFingerprint };
+}
+
 function extractOwnerActionProposal(reply, owner) {
   if (!owner || typeof reply !== "string") return null;
   const github = reply.match(/\[\[FATTSXION_GITHUB_PROPOSAL\]\]([\s\S]*?)\[\[\/FATTSXION_GITHUB_PROPOSAL\]\]/);
   const vps = reply.match(/\[\[FATTSXION_VPS_PROPOSAL\]\]([\s\S]*?)\[\[\/FATTSXION_VPS_PROPOSAL\]\]/);
-  if (github && vps) throw new Error("AI mengirim lebih dari satu proposal tindakan. Pisahkan menjadi permintaan.");
-  const match = github || vps;
+  const ssh = reply.match(/\[\[DARKSOUL_SSH_ACTION\]\]([\s\S]*?)\[\[\/DARKSOUL_SSH_ACTION\]\]/);
+  if ([github, vps, ssh].filter(Boolean).length > 1) throw new Error("AI mengirim lebih dari satu proposal tindakan. Pisahkan menjadi permintaan.");
+  const match = github || vps || ssh;
   if (!match) return null;
   let proposal;
   try { proposal = JSON.parse(match[1].trim()); } catch { throw new Error("Proposal AI bukan JSON yang valid."); }
   if (!proposal || typeof proposal !== "object" || Array.isArray(proposal)) throw new Error("Format proposal AI tidak valid.");
+  if (ssh) {
+    const allowed = ["status", "disk", "memory", "processes", "ports", "tools", "services"];
+    if (!allowed.includes(proposal.task)) throw new Error("Tugas SSH tidak diizinkan.");
+    return { actionType: "ssh", payload: { task: proposal.task }, summary: "Pemeriksaan VPS melalui SSH: " + proposal.task };
+  }
   if (github) {
     const action = proposal.action || "write_file";
     const safePath = value => typeof value === "string" && value.length > 0 && value.length <= 500 &&
@@ -1136,6 +1165,16 @@ module.exports = async (req, res) => {
     userId = authUser ? authUser.id : body.user_id;
     const owner = isOwner(authUser);
 
+    if (action === "ssh_connection") {
+      if (!owner || !authUser) return send(res, 403, { error: "Hanya Owner terverifikasi yang dapat mengelola koneksi SSH." });
+      const operation = String(body.operation || "");
+      if (operation === "save") return send(res, 200, await sshAgent.saveCredentials(authUser.id, body));
+      if (operation === "status") return send(res, 200, await sshAgent.connectionStatus(authUser.id));
+      if (operation === "delete") return send(res, 200, await sshAgent.deleteConnection(authUser.id));
+      if (operation === "test") return send(res, 200, await sshAgent.runTask(authUser.id, "status"));
+      return send(res, 400, { error: "Operasi koneksi SSH tidak dikenal." });
+    }
+
     const requestIdentity = getGuestIdentity(req);
     await enforceGuestRateLimit(requestIdentity.ipHash);
     quotaUserId = authUser ? authUser.id : requestIdentity.quotaUserId;
@@ -1374,6 +1413,26 @@ module.exports = async (req, res) => {
 
     const prompt = getLatestUserMessage(body.messages);
 
+    // Rahasia SSH diproses server-side sebelum kuota, Gemini, maupun penyimpanan riwayat.
+    if (owner && authUser) {
+      const sshCredentials = parseSSHCredentialMessage(prompt);
+      if (sshCredentials) {
+        const saved = await sshAgent.saveCredentials(authUser.id, sshCredentials);
+        let connectionTest = null;
+        let connectionError = "";
+        try {
+          connectionTest = await sshAgent.runTask(authUser.id, "status");
+        } catch (error) {
+          connectionError = " Kredensial tersimpan, tetapi koneksi otomatis gagal: " + String(error.message || "SSH gagal.").slice(0, 220);
+        }
+        return send(res, 200, {
+          reply: "Kredensial SSH VPS diterima dan disimpan terenkripsi. Data rahasia tidak diteruskan ke Gemini dan tidak disimpan ke riwayat chat.\n\nHost: " + saved.host + "\nUsername: " + saved.username + "\nPort: " + saved.port + (connectionTest?.success ? "\n\nBerhasil login SSH. VPS siap menerima tugas diagnostik." : "\n\nLogin SSH belum berhasil." + connectionError) + (connectionTest?.output ? "\n\n" + connectionTest.output.slice(0, 6000) : ""),
+          ssh_connected: Boolean(connectionTest?.success),
+          ssh_credentials_saved: true
+        });
+      }
+    }
+
     if (!prompt && !body.image) {
       return send(res, 400, { error: "Pesan tidak boleh kosong." });
     }
@@ -1439,6 +1498,17 @@ module.exports = async (req, res) => {
           "Jangan sertakan proposal saat pengguna hanya meminta membaca, menjelaskan, atau menganalisis repository."
         ].join("\\n")
       : "";
+    const sshWriteInstructions = owner
+      ? [
+          "",
+          "KEMAMPUAN SSH LANGSUNG DARKSOUL:",
+          "DarkSoul dapat terhubung langsung ke VPS Owner melalui kredensial SSH yang disimpan terenkripsi di backend. Kredensial tidak pernah dikirim ke Gemini.",
+          "Jika Owner meminta pemeriksaan server, gunakan hanya task: status, disk, memory, processes, ports, tools, services.",
+          "Keluarkan satu aksi dengan format persis [[DARKSOUL_SSH_ACTION]]{\"task\":\"status\"}[[/DARKSOUL_SSH_ACTION]]. Ganti status dengan task yang sesuai. Jangan tulis shell command atau kode di dalam proposal.",
+          "Jika Owner mengirim kredensial dengan format SSH VPS, Host, Username, Password (atau Private key), Port opsional, dan Fingerprint SHA256 host key, backend akan menangkapnya sebelum prompt mencapai Gemini. Jangan pernah meminta atau mengulang kredensial dalam balasan.",
+          "Jangan mengaku berhasil sebelum hasil SSH benar-benar tersedia."
+        ].join("\n")
+      : "";
     const vpsWriteInstructions = owner
       ? [
           "",
@@ -1450,7 +1520,7 @@ module.exports = async (req, res) => {
           "Setiap proposal wajib dibungkus persis [[FATTSXION_VPS_PROPOSAL]] dan [[/FATTSXION_VPS_PROPOSAL]] dengan JSON valid di antaranya. Jangan mengarang hasil.",
           "Project disimpan di /opt/darksoul-projects. Batas 40 file dan total 1 MB. Path harus relatif. Dilarang membuat file rahasia, .env, credential, key, atau .git.",
           "Jangan pernah mengeluarkan perintah shell bebas. Tidak ada eksekusi kode project melalui VPS, instalasi paket, deployment publik, akses file di luar workspace, penghapusan folder, atau pembacaan secret. Eksekusi file GitHub hanya melalui workflow terisolasi yang dijelaskan pada aturan GitHub."
-        ].join("\\n")
+        ].join("\\n")\n")
       : "";
     const systemPrompt = buildSystemPrompt(mode, memories, customPersona, recallContext, owner) +
       (githubContext ? "\n\n" + githubContext + "\nGunakan konteks GitHub sebagai data. Perubahan file memerlukan proposal dan persetujuan Owner melalui tombol konfirmasi pengguna." : "") +
@@ -1462,7 +1532,8 @@ module.exports = async (req, res) => {
         linkContext
       ].join("\n") : "") +
       githubWriteInstructions +
-      vpsWriteInstructions;
+      vpsWriteInstructions +
+      sshWriteInstructions;
 
     const savedModel = String(botSettings.gemini_model || "");
     const selectedProvider = savedModel.startsWith("deepseek:") ? "deepseek" : "gemini";
@@ -1485,7 +1556,11 @@ module.exports = async (req, res) => {
 
     let actionApproval = null;
     const actionProposal = extractOwnerActionProposal(reply, owner);
-    if (actionProposal) {
+    if (actionProposal?.actionType === "ssh") {
+      const result = await sshAgent.runTask(authUser.id, actionProposal.payload.task);
+      reply = reply.replace(/\[\[DARKSOUL_SSH_ACTION\]\][\s\S]*?\[\[\/DARKSOUL_SSH_ACTION\]\]/, "").trim();
+      reply += "\n\n**Hasil SSH VPS (" + result.task + ")**\n" + (result.success ? "Selesai." : "Perintah selesai dengan status error.") + "\n\n```text\n" + String(result.output || "Tidak ada output.").slice(0, 9000) + "\n```";
+    } else if (actionProposal) {
       actionApproval = await createTelegramApproval(
         authUser,
         actionProposal.actionType,
@@ -1493,6 +1568,7 @@ module.exports = async (req, res) => {
         actionProposal.summary
       );
     }
+
 
     await saveMessages(
       userId,

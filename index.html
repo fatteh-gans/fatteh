@@ -1242,10 +1242,20 @@ async function speakDarkSoul(text, onPlaybackStart) {
 }
 document.getElementById("avatarReplayBtn")?.addEventListener("click", () => speakDarkSoul(lastDarkSoulReply || "Halo Tuan. Gue DarkSoul, siap membantu."));
 
+function isSSHCredentialMessage(text) {
+  const value = String(text || "");
+  return /(?:ssh\\s*(?:vps|server|credentials?)|akses\\s*vps|kredensial\\s*vps)/i.test(value) &&
+    /(?:^|\\n)\\s*(?:host|ip(?:\\s*vps)?|hostname)\\s*[:=]/im.test(value) &&
+    /(?:^|\\n)\\s*(?:username|user)\\s*[:=]/im.test(value) &&
+    /(?:^|\\n)\\s*(?:password|pass|private\\s*key|ssh\\s*key)\\s*[:=]/im.test(value);
+}
+
 function addMessage(role, text, save = true) {
+  const rawText = String(text || "");
+  const sensitiveSSH = role === "user" && isSSHCredentialMessage(rawText);
   const item = {
     role: role === "user" ? "user" : "assistant",
-    text: String(text || "")
+    text: sensitiveSSH ? "[Kredensial SSH dikirim aman dan tidak disimpan di riwayat chat]" : rawText
   };
 
   if (save) {
@@ -2376,9 +2386,10 @@ $("chatForm").addEventListener("submit", async event => {
     const recallRequested = /\b(ingat|inget|mengingat|ingat-ingat|inget-inget|ingatkan|sebelumnya|obrolan lama|chat lama|percakapan lama|riwayat chat|riwayat obrolan|bahas yang kemarin|topik kemarin)\b/i.test(promptText);
     const payload = {
       // Kirim konteks hanya dari obrolan yang sedang dibuka.
-      messages: history.slice(-20).map(item => ({
+      messages: history.slice(-20).map((item, index, list) => ({
         role: item.role,
-        text: item.text
+        // Rahasia hanya dikirim sekali ke endpoint HTTPS untuk diproses server-side; riwayat lokal tetap tersamarkan.
+        text: index === list.length - 1 && item.role === "user" ? promptText : item.text
       })),
       mode: "imut",
       customPersona: ""
