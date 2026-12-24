@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080b16"><title>DarkSoul · SSH Connect</title>
+<style>
+:root{color-scheme:dark;--bg:#080b16;--panel:#11182a;--line:#26334d;--text:#edf2ff;--muted:#9aa8c2;--blue:#6685ff;--purple:#9b72ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172347 0,#080b16 55%);color:var(--text);font:15px/1.5 system-ui,sans-serif;min-height:100vh}.wrap{max-width:850px;margin:auto;padding:22px 14px 50px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}.brand{font-weight:850;letter-spacing:.08em}.brand span{color:#91a5ff}.sub,.muted{color:var(--muted);font-size:13px}.card{background:linear-gradient(145deg,#141d33f5,#0c111ff7);border:1px solid var(--line);border-radius:17px;padding:17px;margin-bottom:14px;box-shadow:0 18px 50px #0004}h1{font-size:clamp(24px,5vw,34px);margin:0 0 6px}h2{font-size:17px;margin:0 0 12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:grid;gap:6px;min-width:0}.wide{grid-column:1/-1}label{font-size:13px;color:#cbd8f6}input,textarea,select{width:100%;background:#090f1d;color:var(--text);border:1px solid #30405f;border-radius:10px;padding:11px;font:14px ui-monospace,monospace}textarea{min-height:130px;resize:vertical}button{border:1px solid #3b4c70;background:#1b2947;color:var(--text);padding:10px 14px;border-radius:11px;font-weight:700;cursor:pointer}.primary{background:linear-gradient(120deg,#4969e8,#8055db);border:0}.notice{padding:12px;border:1px solid #465b85;background:#17223a;border-radius:12px;color:#cbd8f6;font-size:13px}.status{padding:8px 11px;border-radius:10px;background:#17223a;color:#cbd8f6;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.status.bad{background:#492333;color:#ffd1dc}.status.ok{background:#123b32;color:#a9f3d7}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#070c17;border:1px solid #26334d;border-radius:12px;padding:13px;min-height:70px;font:13px/1.5 ui-monospace,monospace}.hidden{display:none!important}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}a{color:#b9c8ff;text-decoration:none}@media(max-width:560px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}.card{padding:14px}}
+</style></head>
+<body><main class="wrap">
+<header class="top"><div><div class="brand">DARKSOUL <span>AI</span></div><div class="sub">SECURE SSH CONNECT</div></div><a href="/">← Kembali</a></header>
+<section class="card"><h1>SSH Connect</h1><p class="muted">Hubungkan DarkSoul ke VPS Ubuntu melalui SSH untuk pemeriksaan server.</p>
+<div class="notice">Kredensial hanya dikirim saat permintaan HTTPS berlangsung dan tidak disimpan di browser atau database. Gunakan user VPS khusus dengan hak minimum, bukan root. Fitur ini hanya menjalankan pemeriksaan diagnostik yang sudah ditentukan, bukan terminal perintah bebas.</div>
+<div id="session" class="status" style="margin-top:12px">Memeriksa sesi Owner…</div></section>
+<section id="formCard" class="card hidden"><h2>Detail koneksi VPS</h2>
+<div class="grid">
+<div class="field"><label for="host">IP / Hostname publik</label><input id="host" autocomplete="off" placeholder="203.0.113.10"></div>
+<div class="field"><label for="port">Port SSH</label><input id="port" type="number" min="1" max="65535" value="22"></div>
+<div class="field"><label for="username">Username</label><input id="username" autocomplete="username" placeholder="ubuntu"></div>
+<div class="field"><label for="authType">Metode autentikasi</label><select id="authType"><option value="password">Password</option><option value="privateKey">SSH Private Key</option></select></div>
+<div id="passwordField" class="field wide"><label for="password">Password SSH</label><input id="password" type="password" autocomplete="new-password" placeholder="Masukkan password VPS"></div>
+<div id="keyField" class="field wide hidden"><label for="privateKey">Private Key (PEM / OpenSSH)</label><textarea id="privateKey" autocomplete="off" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea></div>
+<div class="field wide"><label for="task">Pemeriksaan</label><select id="task"><option value="status">Ringkasan server</option><option value="disk">Penyimpanan disk</option><option value="memory">RAM dan swap</option><option value="processes">Proses aktif</option><option value="ports">Port yang listening</option><option value="tools">Tools terpasang</option><option value="services">Service aktif</option></select></div>
+</div>
+<div id="fingerprintBox" class="notice hidden" style="margin-top:12px"><b>Verifikasi host key diperlukan.</b><p>Bandingkan fingerprint berikut dengan fingerprint SSH yang ditampilkan provider atau konsol VPS. Jangan setujui jika tidak cocok.</p><code id="fingerprint"></code><label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input id="trustHost" type="checkbox" style="width:auto"> Saya sudah mencocokkan fingerprint dari sumber tepercaya.</label></div>
+<div class="actions"><button id="connect" class="primary">Connect & jalankan pemeriksaan</button><button id="clear">Bersihkan kredensial</button></div></section>
+<section id="resultCard" class="card hidden"><div class="row"><h2 style="margin:0">Hasil VPS</h2><span id="resultStatus" class="status"></span></div><pre id="output">Belum ada hasil.</pre></section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+let token="", acceptedFingerprint="";
+function sessionToken(){try{return JSON.parse(localStorage.getItem("fattsxion_auth_session")||"null")?.access_token||""}catch{return ""}}
+function clearSecrets(){$("password").value="";$("privateKey").value=""}
+$("authType").addEventListener("change",()=>{const key=$("authType").value==="privateKey";$("passwordField").classList.toggle("hidden",key);$("keyField").classList.toggle("hidden",!key);clearSecrets()});
+$("clear").addEventListener("click",()=>{clearSecrets();$("host").value="";$("username").value="";$("fingerprintBox").classList.add("hidden");acceptedFingerprint="";$("trustHost").checked=false;$("output").textContent="Kredensial dibersihkan."});
+$("trustHost").addEventListener("change",()=>{if($("trustHost").checked)acceptedFingerprint=$("fingerprint").textContent;else acceptedFingerprint=""});
+$("connect").addEventListener("click",async()=>{
+ const authType=$("authType").value;
+ const body={host:$("host").value.trim(),port:Number($("port").value||22),username:$("username").value.trim(),authType,task:$("task").value,hostKeyFingerprint:acceptedFingerprint};
+ if(authType==="password")body.password=$("password").value;else body.privateKey=$("privateKey").value;
+ if(!body.host||!body.username||(authType==="password"?!body.password:!body.privateKey)){ $("resultCard").classList.remove("hidden");$("resultStatus").textContent="Data belum lengkap";$("resultStatus").className="status bad";$("output").textContent="Isi host, username, dan kredensial SSH.";return}
+ $("connect").disabled=true;$("connect").textContent="Menghubungkan…";$("resultCard").classList.remove("hidden");$("resultStatus").textContent="Menghubungkan";$("resultStatus").className="status";$("output").textContent="Membuka koneksi SSH…";
+ try{
+  const response=await fetch("/api/ssh-connect",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(body)});
+  const data=await response.json().catch(()=>({}));
+  if(data.requires_host_key_confirmation){acceptedFingerprint="";$("fingerprint").textContent=data.host_key_fingerprint;$("fingerprintBox").classList.remove("hidden");$("trustHost").checked=false;$("resultStatus").textContent="Verifikasi host key";$("resultStatus").className="status";$("output").textContent=data.error;return}
+  if(!response.ok)throw new Error(data.error||"Koneksi SSH gagal.");
+  $("fingerprintBox").classList.add("hidden");$("resultStatus").textContent=data.success?"Terhubung · exit "+data.exit_code:"Perintah selesai dengan error";$("resultStatus").className=data.success?"status ok":"status bad";$("output").textContent=data.output||"Tidak ada output.";
+  clearSecrets();
+ }catch(error){$("resultStatus").textContent="Gagal";$("resultStatus").className="status bad";$("output").textContent=error.message}
+ finally{$("connect").disabled=false;$("connect").textContent="Connect & jalankan pemeriksaan"}
+});
+(async()=>{token=sessionToken();if(!token){$("session").textContent="Belum login. Login sebagai Owner terlebih dahulu.";$("session").className="status bad";return}
+ try{const r=await fetch("/api/ssh-connect",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({})});if(r.status===403)throw new Error("Akun ini bukan Owner terverifikasi.");if(r.status===401)throw new Error("Sesi login tidak valid.");$("session").textContent="Sesi terdeteksi. Isi kredensial VPS untuk mulai.";$("session").className="status ok";$("formCard").classList.remove("hidden")}
+ catch(e){$("session").textContent=e.message;$("session").className="status bad"}
+})();
+</script></body></html>
