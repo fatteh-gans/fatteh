@@ -1455,7 +1455,7 @@ module.exports = async (req, res) => {
           "Keluarkan satu aksi dengan format persis [[DARKSOUL_SSH_ACTION]]{\\"task\\":\\"status\\"}[[/DARKSOUL_SSH_ACTION]]. Ganti status dengan task yang sesuai. Jangan tulis shell command atau kode di dalam proposal.",
           "Backend akan menjalankan pemeriksaan read-only dan mengembalikan output nyata. Jika koneksi belum disetel, minta Owner menyimpan host, username, password/private key, dan fingerprint host key di Pengaturan SSH. Jangan pernah meminta kredensial dikirim melalui chat.",
           "Jangan mengaku berhasil sebelum hasil SSH benar-benar tersedia."
-        ].join("\\n")
+        ].join("\\n")\n")
       : "";
     const vpsWriteInstructions = owner
       ? [
@@ -1506,7 +1506,7 @@ module.exports = async (req, res) => {
     if (actionProposal?.actionType === "ssh") {
       const result = await sshAgent.runTask(authUser.id, actionProposal.payload.task);
       reply = reply.replace(/\[\[DARKSOUL_SSH_ACTION\]\][\s\S]*?\[\[\/DARKSOUL_SSH_ACTION\]\]/, "").trim();
-      reply += "\\n\\n**Hasil SSH VPS (" + result.task + ")**\\n" + (result.success ? "Selesai." : "Perintah selesai dengan status error.") + "\\n\\n\`\`\`text\\n" + String(result.output || "Tidak ada output.").slice(0, 9000) + "\\n\`\`\`";
+      reply += "\n\n**Hasil SSH VPS (" + result.task + ")**\n" + (result.success ? "Selesai." : "Perintah selesai dengan status error.") + "\n\n```text\n" + String(result.output || "Tidak ada output.").slice(0, 9000) + "\n```";
     } else if (actionProposal) {
       actionApproval = await createTelegramApproval(
         authUser,
@@ -1517,7 +1517,7 @@ module.exports = async (req, res) => {
     }
 
 
-      userId,
+    await saveMessages(\n      userId,
       prompt || "[Pengguna mengirim gambar]",
       reply
     );
