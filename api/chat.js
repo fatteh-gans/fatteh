@@ -1418,9 +1418,16 @@ module.exports = async (req, res) => {
       const sshCredentials = parseSSHCredentialMessage(prompt);
       if (sshCredentials) {
         const saved = await sshAgent.saveCredentials(authUser.id, sshCredentials);
+        let connectionTest = null;
+        let connectionError = "";
+        try {
+          connectionTest = await sshAgent.runTask(authUser.id, "status");
+        } catch (error) {
+          connectionError = " Kredensial tersimpan, tetapi koneksi otomatis gagal: " + String(error.message || "SSH gagal.").slice(0, 220);
+        }
         return send(res, 200, {
-          reply: "Kredensial SSH VPS diterima dan disimpan terenkripsi. Data rahasia tidak diteruskan ke Gemini dan tidak disimpan ke riwayat chat.\n\nHost: " + saved.host + "\nUsername: " + saved.username + "\nPort: " + saved.port + "\n\nKoneksi siap diuji. Perintah diagnostik SSH yang tersedia: status, disk, memory, processes, ports, tools, services.",
-          ssh_connected: false,
+          reply: "Kredensial SSH VPS diterima dan disimpan terenkripsi. Data rahasia tidak diteruskan ke Gemini dan tidak disimpan ke riwayat chat.\n\nHost: " + saved.host + "\nUsername: " + saved.username + "\nPort: " + saved.port + (connectionTest?.success ? "\n\nBerhasil login SSH. VPS siap menerima tugas diagnostik." : "\n\nLogin SSH belum berhasil." + connectionError) + (connectionTest?.output ? "\n\n" + connectionTest.output.slice(0, 6000) : ""),
+          ssh_connected: Boolean(connectionTest?.success),
           ssh_credentials_saved: true
         });
       }
@@ -1498,7 +1505,7 @@ module.exports = async (req, res) => {
           "DarkSoul dapat terhubung langsung ke VPS Owner melalui kredensial SSH yang disimpan terenkripsi di backend. Kredensial tidak pernah dikirim ke Gemini.",
           "Jika Owner meminta pemeriksaan server, gunakan hanya task: status, disk, memory, processes, ports, tools, services.",
           "Keluarkan satu aksi dengan format persis [[DARKSOUL_SSH_ACTION]]{\"task\":\"status\"}[[/DARKSOUL_SSH_ACTION]]. Ganti status dengan task yang sesuai. Jangan tulis shell command atau kode di dalam proposal.",
-          "Jika Owner mengirim kredensial dengan format SSH VPS, Host, Username, Password (atau Private key), Port opsional, dan Fingerprint opsional, backend akan menangkapnya sebelum prompt mencapai Gemini. Jangan pernah meminta atau mengulang kredensial dalam balasan.",
+          "Jika Owner mengirim kredensial dengan format SSH VPS, Host, Username, Password (atau Private key), Port opsional, dan Fingerprint SHA256 host key, backend akan menangkapnya sebelum prompt mencapai Gemini. Jangan pernah meminta atau mengulang kredensial dalam balasan.",
           "Jangan mengaku berhasil sebelum hasil SSH benar-benar tersedia."
         ].join("\n")
       : "";
